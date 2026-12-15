@@ -1,0 +1,2250 @@
+{
+  "standard": "1.0",
+  "sourceSha256": "F5EFE28AE2E5C8D6F793C120BE4FE1D4ACE9ACE3AC89BE5D6A7FC8542622A92A",
+  "groups": [
+    {
+      "ids": [
+        "KF-01",
+        "KF-02"
+      ],
+      "title": "Name what needs an explanation",
+      "classification": "M",
+      "method": "Use context to judge readability and decide where names would help."
+    },
+    {
+      "ids": [
+        "KF-03",
+        "KF-11"
+      ],
+      "title": "Keep the flow coherent",
+      "classification": "S",
+      "method": "Find custom helpers that take delegates. Review their purpose and the domain concepts involved."
+    },
+    {
+      "ids": [
+        "KF-04",
+        "KF-05",
+        "KF-06"
+      ],
+      "title": "Distinguish repeated expressions from repeated decisions",
+      "classification": "M",
+      "method": "The same expression can represent different business decisions."
+    },
+    {
+      "ids": [
+        "KF-07",
+        "KF-08"
+      ],
+      "title": "Expose state through a property",
+      "classification": "S",
+      "method": "Find getters that write data or call methods. Check line breaks and assess the cost of each operation."
+    },
+    {
+      "ids": [
+        "KF-09",
+        "KF-10"
+      ],
+      "title": "Choose between a method and a separate rule",
+      "classification": "S",
+      "method": "Flag clock access and I/O in getters. Assess the meaning of each part of the rule."
+    },
+    {
+      "ids": [
+        "KF-12"
+      ],
+      "title": "Prefer immutable objects",
+      "classification": "S",
+      "method": "List mutable domain properties, excluding persistence entities. Assess the need for mutation."
+    },
+    {
+      "ids": [
+        "KF-13"
+      ],
+      "title": "Make assignments predictable",
+      "classification": "S",
+      "method": "Find setters that write other fields and methods that only assign values. Indirect effects may be hidden."
+    },
+    {
+      "ids": [
+        "DB-01"
+      ],
+      "title": "Always separate domain models from persistence entities",
+      "classification": "S",
+      "method": "Match EF entities to domain types and locate computed properties. Review the purpose of their logic."
+    },
+    {
+      "ids": [
+        "DB-02"
+      ],
+      "title": "Encapsulate EF entirely behind repositories",
+      "classification": "P",
+      "method": "Disallow EF symbols and storage types outside the designated persistence layer. Include generic return types."
+    },
+    {
+      "ids": [
+        "DB-03"
+      ],
+      "title": "Define the scope of each unit of work",
+      "classification": "S",
+      "method": "Find scattered save calls. Review the intended transaction boundaries."
+    },
+    {
+      "ids": [
+        "DB-04"
+      ],
+      "title": "Combine common and model-specific repository methods",
+      "classification": "M",
+      "method": "Assess which operations the model needs."
+    },
+    {
+      "ids": [
+        "DB-05"
+      ],
+      "title": "Have each repository write method complete its unit of work",
+      "classification": "S",
+      "method": "Trace known write and save calls. Verify atomicity in an integration test."
+    },
+    {
+      "ids": [
+        "DB-06"
+      ],
+      "title": "Update the entire model by default",
+      "classification": "S",
+      "method": "Compare fields and assignments with the permitted update model. Verify the persisted data."
+    },
+    {
+      "ids": [
+        "DB-07"
+      ],
+      "title": "Use last-write-wins by default",
+      "classification": "M",
+      "method": "Business requirements determine how to handle concurrent updates."
+    },
+    {
+      "ids": [
+        "DB-08"
+      ],
+      "title": "Use Get and Find to indicate what happens when an object is missing",
+      "classification": "S",
+      "method": "Check nullability, visible returns and exceptions against Get and Find semantics. Test error paths."
+    },
+    {
+      "ids": [
+        "DB-09"
+      ],
+      "title": "Name repository methods to describe their purpose",
+      "classification": "S",
+      "method": "Find missing ById suffixes and overloaded lookups. Review other search keys."
+    },
+    {
+      "ids": [
+        "MET-01"
+      ],
+      "title": "Use control flow to decide what belongs together",
+      "classification": "M",
+      "method": "Assess whether details obscure the flow."
+    },
+    {
+      "ids": [
+        "MET-02"
+      ],
+      "title": "Choose arguments based on what the method needs from each object",
+      "classification": "S",
+      "method": "Trace multiple arguments from the same object. Assess what the receiving method needs."
+    },
+    {
+      "ids": [
+        "MET-03"
+      ],
+      "title": "Mark private methods static when possible",
+      "classification": "S",
+      "method": "Check private methods for instance dependencies. Allow cases that require instance binding."
+    },
+    {
+      "ids": [
+        "MET-04"
+      ],
+      "title": "Make control flow explicit and name intermediate results",
+      "classification": "S",
+      "method": "Find nested calls and Find results without visible handling. Assess clarity."
+    },
+    {
+      "ids": [
+        "MET-05"
+      ],
+      "title": "Group parameters by meaning",
+      "classification": "S",
+      "method": "Require a known pagination type. Flag four or five parameters for review without imposing a maximum."
+    },
+    {
+      "ids": [
+        "NAM-01"
+      ],
+      "title": "Follow the language of the codebase",
+      "classification": "M",
+      "method": "Interpret domain terminology and established conventions in context."
+    },
+    {
+      "ids": [
+        "NAM-02"
+      ],
+      "title": "Clarify names when several objects need to be distinguished",
+      "classification": "M",
+      "method": "Decide when short names need more detail."
+    },
+    {
+      "ids": [
+        "NAM-03"
+      ],
+      "title": "Use abbreviations selectively",
+      "classification": "S",
+      "method": "Check abbreviations at word boundaries against the project glossary."
+    },
+    {
+      "ids": [
+        "NAM-04"
+      ],
+      "title": "Match lambda parameter names to expression complexity",
+      "classification": "S",
+      "method": "Show short names in nested lambdas. Assess complexity in context."
+    },
+    {
+      "ids": [
+        "NAM-05"
+      ],
+      "title": "Combine English prefixes with Swedish domain terms",
+      "classification": "P",
+      "method": "Check Boolean property names against permitted prefixes and exceptions."
+    },
+    {
+      "ids": [
+        "NAM-06"
+      ],
+      "title": "Choose verbs that reflect the operation",
+      "classification": "M",
+      "method": "Determine whether the verb describes a technical or a business operation."
+    },
+    {
+      "ids": [
+        "NAM-07"
+      ],
+      "title": "Choose constructors and fields to suit the class",
+      "classification": "S",
+      "method": "Check private field names and explicit storage of mutable state. Apply no fixed dependency count."
+    },
+    {
+      "ids": [
+        "NAM-08"
+      ],
+      "title": "Treat abbreviations as words in compound names",
+      "classification": "P",
+      "method": "Check the casing of known abbreviations against the glossary."
+    },
+    {
+      "ids": [
+        "NAM-09"
+      ],
+      "title": "Use plural names and distinguish a collection from an individual item",
+      "classification": "S",
+      "method": "Identify collections and items in the same scope. Swedish inflection requires a glossary or manual review."
+    },
+    {
+      "ids": [
+        "VAR-01"
+      ],
+      "title": "Use var for local variables",
+      "classification": "A",
+      "method": "Identify types that can be replaced with var without changing binding. Account for target-typed new."
+    },
+    {
+      "ids": [
+        "VAR-02"
+      ],
+      "title": "Choose collection syntax based on the declared type",
+      "classification": "S",
+      "method": "Identify candidates for collection expressions. Review the target's concrete type, constructor and behavior before changing syntax."
+    },
+    {
+      "ids": [
+        "VAR-03"
+      ],
+      "title": "Return simple expressions directly",
+      "classification": "M",
+      "method": "Decide whether returning directly or naming intermediate steps makes the code clearer."
+    },
+    {
+      "ids": [
+        "VAR-04"
+      ],
+      "title": "Place constants in the appropriate context",
+      "classification": "M",
+      "method": "Decide whether a value should be a constant and where it belongs."
+    },
+    {
+      "ids": [
+        "VAR-05"
+      ],
+      "title": "Keep self-explanatory comparisons in the condition",
+      "classification": "M",
+      "method": "Review the clarity of comparisons used only once."
+    },
+    {
+      "ids": [
+        "FL-01"
+      ],
+      "title": "Exit early when a prerequisite is missing",
+      "classification": "M",
+      "method": "Assess when early returns and combined conditions simplify the flow."
+    },
+    {
+      "ids": [
+        "FL-02"
+      ],
+      "title": "Always use braces",
+      "classification": "A",
+      "method": "Check conditional branches and loops, including single statements. Treat else if as a single branch.",
+      "status": "covered",
+      "exceptions": "Keep else if together. An explicit conflict with local style calls for review.",
+      "limitations": "C# branches and loops only. The check excludes other statements such as using and lock.",
+      "action": "Enclose the body of the branch or loop in braces.",
+      "tests": "xUnit",
+      "checks": [
+        {
+          "id": "EG0004",
+          "message": "Branch or loop without braces",
+          "reason": "Braces make it clear which statements the condition controls."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "FL-03"
+      ],
+      "title": "Use the conditional operator for simple choices",
+      "classification": "S",
+      "method": "Find nested conditional operators and else clauses after a return. Assess complexity."
+    },
+    {
+      "ids": [
+        "FL-04"
+      ],
+      "title": "Prefer switch expressions when one key determines the result",
+      "classification": "S",
+      "method": "Identify alternatives that compare the same value and produce results. Assess side effects."
+    },
+    {
+      "ids": [
+        "FL-05"
+      ],
+      "title": "Match comparison syntax to the condition",
+      "classification": "S",
+      "method": "Identify comparison patterns and the order of null checks. Check overloaded operators before making changes."
+    },
+    {
+      "ids": [
+        "LINQ-01"
+      ],
+      "title": "Group conditions by meaning",
+      "classification": "S",
+      "method": "Find query syntax and compound filters. Assess which conditions belong together."
+    },
+    {
+      "ids": [
+        "LINQ-02"
+      ],
+      "title": "Split the chain when the task changes",
+      "classification": "S",
+      "method": "Show operations and materialization points. Identify where the task changes."
+    },
+    {
+      "ids": [
+        "LINQ-03"
+      ],
+      "title": "Choose between foreach and a separate method",
+      "classification": "S",
+      "method": "Find multi-statement lambdas in Select. Choose a loop or method based on context."
+    },
+    {
+      "ids": [
+        "LINQ-04"
+      ],
+      "title": "Apply simple filters before a loop and perform lookups inside it",
+      "classification": "S",
+      "method": "Find lookups inside filters. Check whether to skip exceptional cases and whether the source is in memory."
+    },
+    {
+      "ids": [
+        "LINQ-05"
+      ],
+      "title": "Place chained method calls on separate lines",
+      "classification": "A",
+      "method": "Resolve each call semantically and compare the physical line numbers of the method names.",
+      "status": "partial",
+      "exceptions": "The check excludes single calls and custom methods with the same names.",
+      "limitations": "Requires a project. Only directly chained extension calls to Enumerable or Queryable with method names on the same line are covered.",
+      "action": "Place each chained LINQ call on its own line, including ToList.",
+      "tests": "xUnit",
+      "checks": [
+        {
+          "id": "EG0008",
+          "message": "Multiple LINQ calls on one line",
+          "reason": "One call per line makes each processing step visible."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "LINQ-06"
+      ],
+      "title": "Expose materialized repository lists as IReadOnlyList",
+      "classification": "P",
+      "method": "Check that designated asynchronous repository contracts use Task<IReadOnlyList<T>> for materialized lists."
+    },
+    {
+      "ids": [
+        "DOM-01"
+      ],
+      "title": "Group rules and actions for the same task",
+      "classification": "M",
+      "method": "Business requirements determine who evaluates a rule and who performs the action."
+    },
+    {
+      "ids": [
+        "DOM-02"
+      ],
+      "title": "Distinguish lifecycle from responsibility for updates",
+      "classification": "M",
+      "method": "Review lifecycles, ownership and which relationships should be replaced in full."
+    },
+    {
+      "ids": [
+        "DOM-03"
+      ],
+      "title": "Centralize a recurring business operation in an application service",
+      "classification": "M",
+      "method": "Identify the same business operation across use cases."
+    },
+    {
+      "ids": [
+        "DOM-04"
+      ],
+      "title": "Let value objects enforce their own validity rules",
+      "classification": "S",
+      "method": "Find creation paths that bypass validation. Establish which values are valid."
+    },
+    {
+      "ids": [
+        "DOM-05"
+      ],
+      "title": "Use strongly typed identifiers",
+      "classification": "P",
+      "method": "Require the correct ID type at configured domain and contract locations. Exclude storage and external DTOs."
+    },
+    {
+      "ids": [
+        "DOM-06"
+      ],
+      "title": "Assess the need for value objects by meaning, rules and risk of confusion",
+      "classification": "M",
+      "method": "Consider semantics, special rules and the risk of mixing up values."
+    },
+    {
+      "ids": [
+        "TYP-01"
+      ],
+      "title": "Choose a model's form based on its size",
+      "classification": "M",
+      "method": "Use size and clarity to choose the record form. There is no general requirement to use sealed."
+    },
+    {
+      "ids": [
+        "TYP-02"
+      ],
+      "title": "Require callers to supply mandatory values",
+      "classification": "P",
+      "method": "Check for required on explicitly mandatory properties, including Boolean values, enums and collections."
+    },
+    {
+      "ids": [
+        "TYP-03"
+      ],
+      "title": "Represent IDs without additional packages",
+      "classification": "S",
+      "method": "Find uses of default for validated structs. Assess ID rules and type choice."
+    },
+    {
+      "ids": [
+        "TYP-04"
+      ],
+      "title": "Follow the project's choice of ValueOf",
+      "classification": "P",
+      "method": "Check configured types for the project's ValueOf pattern or a constructor and property."
+    },
+    {
+      "ids": [
+        "TYP-05"
+      ],
+      "title": "Keep API contracts independent of the domain",
+      "classification": "P",
+      "method": "Disallow domain references in contract projects. Check ownership of DTOs and enums."
+    },
+    {
+      "ids": [
+        "DI-01"
+      ],
+      "title": "Give each service an interface",
+      "classification": "P",
+      "method": "Require interfaces and injection through those interfaces for designated services, even with one implementation."
+    },
+    {
+      "ids": [
+        "DI-02"
+      ],
+      "title": "Start with one cohesive repository interface",
+      "classification": "S",
+      "method": "Identify separate read and write interfaces. Review the reason for the split."
+    },
+    {
+      "ids": [
+        "DI-03"
+      ],
+      "title": "Place simple calculations where they belong",
+      "classification": "M",
+      "method": "Decide which type or component naturally owns the calculation."
+    },
+    {
+      "ids": [
+        "DI-04"
+      ],
+      "title": "Assess numerous dependencies by how the service uses them",
+      "classification": "S",
+      "method": "Show which methods use each dependency. Apply no fixed count limit."
+    },
+    {
+      "ids": [
+        "DI-05"
+      ],
+      "title": "Register dependencies by business module",
+      "classification": "S",
+      "method": "Map registration calls to modules. Verify dynamic registrations separately."
+    },
+    {
+      "ids": [
+        "DI-06"
+      ],
+      "title": "Place the interface in the layer that owns its contract",
+      "classification": "P",
+      "method": "Use a project role map to check contract locations and permitted project references."
+    },
+    {
+      "ids": [
+        "DI-07"
+      ],
+      "title": "Use public interfaces and internal implementations",
+      "classification": "P",
+      "method": "Check public and internal accessibility and known explicit registrations in each project."
+    },
+    {
+      "ids": [
+        "DI-08"
+      ],
+      "title": "Organize by business area and subdivide as needed",
+      "classification": "M",
+      "method": "Decide when a business area folder needs subfolders."
+    },
+    {
+      "ids": [
+        "DRY-01"
+      ],
+      "title": "Keep distinct business flows separate when only their structure is similar",
+      "classification": "M",
+      "method": "Structural similarity alone does not justify sharing a flow."
+    },
+    {
+      "ids": [
+        "DRY-02"
+      ],
+      "title": "Let the caller combine independent operations",
+      "classification": "S",
+      "method": "Find control flags. Assess whether the operations are independent."
+    },
+    {
+      "ids": [
+        "DRY-03"
+      ],
+      "title": "Reuse a common result model when the shape is the same",
+      "classification": "S",
+      "method": "Find similarly shaped result types. Assess whether to share their contracts."
+    },
+    {
+      "ids": [
+        "DRY-04"
+      ],
+      "title": "Keep simple infrastructure code where it is used",
+      "classification": "S",
+      "method": "Show base classes that forward calls. Assess their purpose."
+    },
+    {
+      "ids": [
+        "DRY-05"
+      ],
+      "title": "Place formatting with the owner of the format",
+      "classification": "M",
+      "method": "Determine who controls the format."
+    },
+    {
+      "ids": [
+        "DRY-06"
+      ],
+      "title": "Separate technical concerns from the API operation",
+      "classification": "S",
+      "method": "Find shared SendAsync helpers and client base classes. Identify independent technical concerns."
+    },
+    {
+      "ids": [
+        "DRY-07"
+      ],
+      "title": "Prefer composition over implementation inheritance",
+      "classification": "S",
+      "method": "List inheritance relationships and dependencies. Assess whether a type is a natural specialization."
+    },
+    {
+      "ids": [
+        "DRY-08"
+      ],
+      "title": "Give helper classes a focused responsibility",
+      "classification": "M",
+      "method": "Assess the cohesion of each helper class."
+    },
+    {
+      "ids": [
+        "DRY-09"
+      ],
+      "title": "Justify custom abstractions over framework classes",
+      "classification": "M",
+      "method": "Assess specific testing needs and the value of the abstraction."
+    },
+    {
+      "ids": [
+        "FEL-01"
+      ],
+      "title": "Let the exception type determine how to handle a failure",
+      "classification": "S",
+      "method": "Find decisions based on Message, error codes or details, including catch filters. Distinguish technical error translation."
+    },
+    {
+      "ids": [
+        "FEL-02"
+      ],
+      "title": "Separate error details from user-facing messages",
+      "classification": "S",
+      "method": "Find direct display of Message and actions chosen by properties. Distinguish presentation from decision logic."
+    },
+    {
+      "ids": [
+        "FEL-03"
+      ],
+      "title": "Handle exceptions centrally unless local action is necessary",
+      "classification": "S",
+      "method": "Find logging followed by a throw and lost inner exceptions. Assess the need for local handling."
+    },
+    {
+      "ids": [
+        "FEL-04"
+      ],
+      "title": "Validate at relevant boundaries and make checks explicit",
+      "classification": "S",
+      "method": "Find repeated checks and alternative ways to throw exceptions. Assess their purpose."
+    },
+    {
+      "ids": [
+        "FEL-05"
+      ],
+      "title": "Catch input errors early and stop at the first business rule failure",
+      "classification": "S",
+      "method": "Map checks and exits. Test the order of failures and changes in state."
+    },
+    {
+      "ids": [
+        "FEL-06"
+      ],
+      "title": "Use separate exception hierarchies for business rule failures and missing resources",
+      "classification": "P",
+      "method": "Verify the declared exception hierarchies, abstract base class and custom properties."
+    },
+    {
+      "ids": [
+        "FEL-07"
+      ],
+      "title": "Translate technical errors at a clearly defined boundary",
+      "classification": "S",
+      "method": "Find broad catch filters and decisions based on InnerException. Verify the exact technical cause."
+    },
+    {
+      "ids": [
+        "FEL-08"
+      ],
+      "title": "Place user-facing error messages according to their use",
+      "classification": "S",
+      "method": "Locate strings and their owning layer. Assess usage and language requirements."
+    },
+    {
+      "ids": [
+        "NULL-01"
+      ],
+      "title": "Use ?. and ?? for optional values",
+      "classification": "S",
+      "method": "Suggest null operators when the fallback value is the same. Assess any special handling."
+    },
+    {
+      "ids": [
+        "NULL-02"
+      ],
+      "title": "Avoid the null-forgiving operator in ordinary application code",
+      "classification": "S",
+      "method": "Locate null suppression and optional projections. Review framework guarantees."
+    },
+    {
+      "ids": [
+        "NULL-03"
+      ],
+      "title": "Return an empty collection when there are no items",
+      "classification": "S",
+      "method": "Check nullable collections and known null returns. Test early exits and dynamic sources."
+    },
+    {
+      "ids": [
+        "NULL-04"
+      ],
+      "title": "Treat nullable warnings as errors in new projects",
+      "classification": "P",
+      "method": "Read evaluated nullability and warning settings in new projects. Compare warnings with a baseline in existing projects."
+    },
+    {
+      "ids": [
+        "ASYNC-01"
+      ],
+      "title": "Write async and await explicitly",
+      "classification": "A",
+      "method": "Find concrete methods that simply forward a Task without async and await. Avoid mechanical rewrites."
+    },
+    {
+      "ids": [
+        "ASYNC-02"
+      ],
+      "title": "Require cancellationToken internally",
+      "classification": "S",
+      "method": "Use a role map to check token placement, defaults and forwarding. Assess the actual cancellation boundary."
+    },
+    {
+      "ids": [
+        "ASYNC-03"
+      ],
+      "title": "Start sequentially and introduce parallelism when needed",
+      "classification": "S",
+      "method": "Show parallel calls and loops. Verify the need and the integration's limits."
+    },
+    {
+      "ids": [
+        "ASYNC-04"
+      ],
+      "title": "Check for cancellation where work would otherwise continue",
+      "classification": "S",
+      "method": "Find long loops without visible token checks. Identify suitable cancellation points."
+    },
+    {
+      "ids": [
+        "ASYNC-05"
+      ],
+      "title": "Decide when caller cancellation should stop applying",
+      "classification": "M",
+      "method": "Business requirements determine whether to keep forwarding the token, decouple the work or ensure durable delivery."
+    },
+    {
+      "ids": [
+        "EF-01"
+      ],
+      "title": "Match the context lifetime to the use case",
+      "classification": "S",
+      "method": "Trace context creation and disposal. Assess the lifetime of the unit of work."
+    },
+    {
+      "ids": [
+        "EF-02"
+      ],
+      "title": "Mark read queries with AsNoTracking",
+      "classification": "S",
+      "method": "Find read queries without AsNoTracking. Distinguish updates from reads and account for configuration."
+    },
+    {
+      "ids": [
+        "EF-03"
+      ],
+      "title": "Map complete models with a separate static class",
+      "classification": "S",
+      "method": "Find mapping before materialization or outside the persistence layer. Check whether the model is complete."
+    },
+    {
+      "ids": [
+        "EF-04"
+      ],
+      "title": "Project directly when a read model needs only some fields",
+      "classification": "S",
+      "method": "Find exposed IQueryable results and queries that load many fields. Review the data required."
+    },
+    {
+      "ids": [
+        "EF-05"
+      ],
+      "title": "Build dynamic search queries in steps",
+      "classification": "S",
+      "method": "Find compound dynamic filters. Decide whether to extract a private method."
+    },
+    {
+      "ids": [
+        "EF-06"
+      ],
+      "title": "Select a match according to the purpose of the query",
+      "classification": "S",
+      "method": "Find First calls without visible ordering. Review uniqueness requirements and how to handle duplicates."
+    },
+    {
+      "ids": [
+        "EF-07"
+      ],
+      "title": "Update with a fully mapped entity",
+      "classification": "S",
+      "method": "Identify reloads, Update calls and mapping. Test tracking and verify that the update is complete."
+    },
+    {
+      "ids": [
+        "EF-08"
+      ],
+      "title": "Make the scope of updates explicit in the contract",
+      "classification": "S",
+      "method": "Check the type boundary between the base model and its details. Test additions, removals and an empty selection."
+    },
+    {
+      "ids": [
+        "EF-09"
+      ],
+      "title": "Combine attributes with the Fluent API",
+      "classification": "S",
+      "method": "Compare configuration classes with registrations and attributes. Assess complexity."
+    },
+    {
+      "ids": [
+        "EF-10"
+      ],
+      "title": "Use direct SQL for demonstrated performance problems",
+      "classification": "S",
+      "method": "Locate direct SQL and identify its layer. Measure the performance gain."
+    },
+    {
+      "ids": [
+        "ARK-01"
+      ],
+      "title": "Start with layers and add project boundaries when they serve a purpose",
+      "classification": "S",
+      "method": "Compare the project graph and names with configuration. Assess the need for new boundaries."
+    },
+    {
+      "ids": [
+        "ARK-02"
+      ],
+      "title": "Route presentation code through application services",
+      "classification": "P",
+        "method": "Follow project references from presentation to application implementations using an explicit role profile.",
+        "status": "partial",
+        "exceptions": "Startup projects can reference implementations for registration. No role is inferred from a project name.",
+        "limitations": "Requires a complete profile and a workspace. Checks project paths, not which types or services code actually uses. One shortest path per pair.",
+        "action": "Reference the service contracts from presentation. Move implementation registration to startup.",
+        "tests": "xUnit",
+        "checks": [
+          {
+            "id": "EG0011",
+            "message": "Presentation can reach an application implementation",
+            "reason": "A direct or transitive dependency can expose repositories to presentation code."
+          }
+        ]
+    },
+    {
+      "ids": [
+        "ARK-03"
+      ],
+      "title": "Enforce boundaries with project dependencies and access modifiers",
+      "classification": "S",
+      "method": "Check visibility and references. Review which types are exposed and why."
+    },
+    {
+      "ids": [
+        "ARK-04"
+      ],
+      "title": "Keep calls between application services infrequent and directional",
+      "classification": "S",
+      "method": "Detect known cycles and call chains. Review ownership."
+    },
+    {
+      "ids": [
+        "ARK-05"
+      ],
+      "title": "Place shared types with the owner of the concept",
+      "classification": "M",
+      "method": "Determining ownership and reuse needs requires domain knowledge."
+    },
+    {
+      "ids": [
+        "MÖN-01"
+      ],
+      "title": "Start simple and consider patterns when they solve a problem",
+      "classification": "M",
+      "method": "Weigh the structural cost against the actual benefit."
+    },
+    {
+      "ids": [
+        "MÖN-02"
+      ],
+      "title": "Keep reads and writes together until they need to diverge",
+      "classification": "M",
+      "method": "Assess the need for separate read and write flows."
+    },
+    {
+      "ids": [
+        "MÖN-03"
+      ],
+      "title": "Call services directly",
+      "classification": "S",
+      "method": "Find mediator calls and indirect service calls. Review their justification."
+    },
+    {
+      "ids": [
+        "MÖN-04"
+      ],
+      "title": "Choose a strategy based on the complexity of the variation",
+      "classification": "M",
+      "method": "Consider how the behavior and dependencies vary."
+    },
+    {
+      "ids": [
+        "MÖN-05"
+      ],
+      "title": "Let delivery requirements determine how follow-up work runs",
+      "classification": "M",
+      "method": "Assess delivery guarantees. The standard does not prescribe a message broker."
+    },
+    {
+      "ids": [
+        "MÖN-06"
+      ],
+      "title": "Construct objects directly until creation becomes a separate responsibility",
+      "classification": "M",
+      "method": "Assess whether object creation has a distinct responsibility."
+    },
+    {
+      "ids": [
+        "API-01"
+      ],
+      "title": "Keep controllers thin",
+      "classification": "S",
+      "method": "Check ApiController and direct dependencies. Review business logic."
+    },
+    {
+      "ids": [
+        "API-02"
+      ],
+      "title": "Start with resources and justify special operations",
+      "classification": "M",
+      "method": "Treat resource selection and special operations as contract decisions."
+    },
+    {
+      "ids": [
+        "API-03"
+      ],
+      "title": "Use separate contracts for requests and responses",
+      "classification": "P",
+      "method": "Compare request and response symbols for known operations. Require distinct types."
+    },
+    {
+      "ids": [
+        "API-04"
+      ],
+      "title": "Group contracts by business area",
+      "classification": "S",
+      "method": "Compare folders with a map of business areas. Assess ease of navigation."
+    },
+    {
+      "ids": [
+        "API-05"
+      ],
+      "title": "Return results directly",
+      "classification": "S",
+      "method": "Identify response wrappers. Review the need for metadata."
+    },
+    {
+      "ids": [
+        "API-06"
+      ],
+      "title": "Translate ProblemDetails into specific client exceptions",
+      "classification": "S",
+      "method": "Find type comparisons, error message parsing and dependencies. Test different problem types with the same status."
+    },
+    {
+      "ids": [
+        "API-07"
+      ],
+      "title": "Write typed clients with HttpClient",
+      "classification": "S",
+      "method": "Check for injected HttpClient instances and known client patterns. Assess clarity."
+    },
+    {
+      "ids": [
+        "API-08"
+      ],
+      "title": "Tailor distribution to consumer needs",
+      "classification": "M",
+      "method": "Choose the package format based on consumer requirements."
+    },
+    {
+      "ids": [
+        "API-09"
+      ],
+      "title": "Start with explicit error handling for each operation",
+      "classification": "S",
+      "method": "Review EnsureSuccessStatusCode calls before reading error details. Test Get and Find."
+    },
+    {
+      "ids": [
+        "API-10"
+      ],
+      "title": "Preserve information about unknown problem types",
+      "classification": "S",
+      "method": "Identify the fallback branch and diagnostics. Test that the status and problem type are preserved."
+    },
+    {
+      "ids": [
+        "API-11"
+      ],
+      "title": "Keep the API client independent and let the caller map in both directions",
+      "classification": "S",
+      "method": "Check contracts, references and type boundaries. Review both mappings."
+    },
+    {
+      "ids": [
+        "BLZ-01"
+      ],
+      "title": "Match file structure to component size",
+      "classification": "S",
+      "method": "Pair components with their code-behind files. Review size, lifetime and similar components."
+    },
+    {
+      "ids": [
+        "BLZ-02"
+      ],
+      "title": "Split off parts that have a clear responsibility",
+      "classification": "M",
+      "method": "Review component responsibilities and overall clarity."
+    },
+    {
+      "ids": [
+        "BLZ-03"
+      ],
+      "title": "Let component responsibilities determine who loads data",
+      "classification": "S",
+      "method": "Show repeated data calls in parent and child components. Assess their independence."
+    },
+    {
+      "ids": [
+        "BLZ-04"
+      ],
+      "title": "Choose parameters based on the information needed",
+      "classification": "M",
+      "method": "Determine what information the component needs."
+    },
+    {
+      "ids": [
+        "BLZ-05"
+      ],
+      "title": "Separate selection from execution",
+      "classification": "S",
+      "method": "Map callbacks and service calls. Test that the views update together."
+    },
+    {
+      "ids": [
+        "BLZ-06"
+      ],
+      "title": "Indicate a component's role with an English suffix",
+      "classification": "P",
+      "method": "Match class names to configured component roles and permitted suffixes."
+    },
+    {
+      "ids": [
+        "BLZ-07"
+      ],
+      "title": "Start with a passive ViewModel",
+      "classification": "S",
+      "method": "Identify writes to shared state and duplicate ownership. Assess the model's responsibilities."
+    },
+    {
+      "ids": [
+        "BLZ-08"
+      ],
+      "title": "Tie local state to the component's lifetime",
+      "classification": "S",
+      "method": "Trace Scoped and Transient registrations and disposal. Check isolation between instances."
+    },
+    {
+      "ids": [
+        "BLZ-09"
+      ],
+      "title": "Derive simple loading states",
+      "classification": "S",
+      "method": "Find multiple state flags and enums. Test the order in which states appear."
+    },
+    {
+      "ids": [
+        "BLZ-10"
+      ],
+      "title": "Reload when relevant inputs change",
+      "classification": "S",
+      "method": "Show parameter-dependent loads in lifecycle methods. Assess when to reload and reset state."
+    },
+    {
+      "ids": [
+        "BLZ-11"
+      ],
+      "title": "Protect the view from stale responses",
+      "classification": "S",
+      "method": "Find state changes after await. Test late responses, errors and repeated requests for the same ID."
+    },
+    {
+      "ids": [
+        "FORM-01"
+      ],
+      "title": "Give each form its own mutable model",
+      "classification": "S",
+      "method": "Use Razor analysis to connect EditForm to model types. Test that the original remains unchanged."
+    },
+    {
+      "ids": [
+        "FORM-02"
+      ],
+      "title": "Map when editing begins and when saving",
+      "classification": "S",
+      "method": "Show reinitialization and mapping. Test re-rendering."
+    },
+    {
+      "ids": [
+        "FORM-03"
+      ],
+      "title": "Choose binding based on what a change should do",
+      "classification": "S",
+      "method": "Inspect binding attributes with Razor analysis. Assess work before and after the change."
+    },
+    {
+      "ids": [
+        "FORM-04"
+      ],
+      "title": "Follow the project's validation pattern",
+      "classification": "S",
+      "method": "Identify validation libraries. Test cross-field rules and server-side validation."
+    },
+    {
+      "ids": [
+        "FORM-05"
+      ],
+      "title": "Display errors where users can correct them",
+      "classification": "M",
+      "method": "Review the view to assess error placement and usability."
+    },
+    {
+      "ids": [
+        "FORM-06"
+      ],
+      "title": "Match validation to the user's workflow",
+      "classification": "M",
+      "method": "Test switching between fields, dependencies between fields and save attempts."
+    },
+    {
+      "ids": [
+        "FORM-07"
+      ],
+      "title": "Let users try to save and show what needs correcting",
+      "classification": "S",
+      "method": "Inspect conditions that disable controls. Test invalid values and permissions."
+    },
+    {
+      "ids": [
+        "FORM-08"
+      ],
+      "title": "Detect unsaved changes with EditContext",
+      "classification": "S",
+      "method": "Find IsModified calls and value comparisons. Test reverted changes and nested values."
+    },
+    {
+      "ids": [
+        "FORM-09"
+      ],
+      "title": "Protect unsaved work during navigation",
+      "classification": "M",
+      "method": "Test cancellation, navigation, returning to the form and discarding changes."
+    },
+    {
+      "ids": [
+        "FORM-10"
+      ],
+      "title": "Prevent duplicate save calls",
+      "classification": "S",
+      "method": "Find guards before await and resets in finally. Test duplicate requests on the server as well."
+    },
+    {
+      "ids": [
+        "FORM-11"
+      ],
+      "title": "Distinguish saving from refreshing the view",
+      "classification": "M",
+      "method": "Test rejected, confirmed and uncertain writes. Test reload failures when newer edits exist."
+    },
+    {
+      "ids": [
+        "FORM-12"
+      ],
+      "title": "Choose the dialog based on its content",
+      "classification": "M",
+      "method": "Review what the dialog needs to present."
+    },
+    {
+      "ids": [
+        "FORM-13"
+      ],
+      "title": "Match feedback to what users need to see",
+      "classification": "M",
+      "method": "Review how visible the feedback is and how long it remains on screen."
+    },
+    {
+      "ids": [
+        "UI-01"
+      ],
+      "title": "Format parameters consistently",
+      "classification": "S",
+      "method": "Use a Razor parser to check indentation and closing delimiters. Assess when multiple lines are needed."
+    },
+    {
+      "ids": [
+        "UI-02"
+      ],
+      "title": "Combine semantic HTML with the project's component library",
+      "classification": "M",
+      "method": "Review semantics, library choices and accessibility."
+    },
+    {
+      "ids": [
+        "UI-03"
+      ],
+      "title": "Place CSS where it belongs",
+      "classification": "M",
+      "method": "Assess CSS placement and necessity using evidence beyond C#."
+    },
+    {
+      "ids": [
+        "UI-04"
+      ],
+      "title": "Keep table content visible in the view",
+      "classification": "M",
+      "method": "Review table responsibilities, repetition and readability."
+    },
+    {
+      "ids": [
+        "UI-05"
+      ],
+      "title": "Centralize recurring form field responsibilities",
+      "classification": "S",
+      "method": "Check associations in Razor and the DOM. Review field order and special cases."
+    },
+    {
+      "ids": [
+        "UI-06"
+      ],
+      "title": "Handle variation through composition and specialization",
+      "classification": "S",
+      "method": "Show the number of Boolean parameters. Review the sources of variation before adding more."
+    },
+    {
+      "ids": [
+        "TEST-01"
+      ],
+      "title": "Start with business behavior and expand coverage based on risk",
+      "classification": "M",
+      "method": "Choose scenarios based on risk, past failures and business requirements."
+    },
+    {
+      "ids": [
+        "TEST-02"
+      ],
+      "title": "Cover simple forwarding methods in context",
+      "classification": "M",
+      "method": "Assess whether existing tests already cover the forwarding behavior."
+    },
+    {
+      "ids": [
+        "TEST-03"
+      ],
+      "title": "Isolate what interferes with the scenario",
+      "classification": "M",
+      "method": "Use the scenario to choose test boundaries and test doubles."
+    },
+    {
+      "ids": [
+        "TEST-04"
+      ],
+      "title": "Verify observable results",
+      "classification": "S",
+      "method": "Find strict call verifications. Determine what the requirement covers."
+    },
+    {
+      "ids": [
+        "TEST-05"
+      ],
+      "title": "Test private methods through public behavior",
+      "classification": "S",
+      "method": "Find reflection and changes to visibility. Review the testing rationale."
+    },
+    {
+      "ids": [
+        "TEST-06"
+      ],
+      "title": "Use code coverage to find overlooked scenarios",
+      "classification": "M",
+      "method": "Review coverage data from test tools and assess which faults the tests can detect."
+    },
+    {
+      "ids": [
+        "TEST-07"
+      ],
+      "title": "Take responsibility for tests when changing code",
+      "classification": "M",
+      "method": "Compare the changed behavior with the tests and the checks that actually ran."
+    },
+    {
+      "ids": [
+        "TEST-08"
+      ],
+      "title": "Choose xUnit for new projects",
+      "classification": "P",
+      "method": "Check the testing framework against the project type and baseline."
+    },
+    {
+      "ids": [
+        "TEST-09"
+      ],
+      "title": "Follow the project's choice of assertions",
+      "classification": "P",
+      "method": "Compare assertions and packages with the project's existing choices."
+    },
+    {
+      "ids": [
+        "TEST-10"
+      ],
+      "title": "Name each test after the method, scenario and expected result",
+      "classification": "P",
+      "method": "Check the naming pattern and Async suffix against the target method and naming convention."
+    },
+    {
+      "ids": [
+        "TEST-11"
+      ],
+      "title": "Separate Arrange, Act and Assert with blank lines",
+      "classification": "S",
+      "method": "Find phase labels and missing blank lines where the phases can be distinguished."
+    },
+    {
+      "ids": [
+        "TEST-12"
+      ],
+      "title": "Name the object under test by its role",
+      "classification": "S",
+      "method": "Find uses of sut. Assess whether a role-based name is needed."
+    },
+    {
+      "ids": [
+        "TEST-13"
+      ],
+      "title": "Start with one test class per production class",
+      "classification": "S",
+      "method": "Find partial test classes and how tests are distributed. Assess whether to split them."
+    },
+    {
+      "ids": [
+        "TEST-14"
+      ],
+      "title": "Make test preconditions visible",
+      "classification": "S",
+      "method": "Find shared setup and base classes. Review test independence."
+    },
+    {
+      "ids": [
+        "TEST-15"
+      ],
+      "title": "Verify one coherent behavior per test",
+      "classification": "M",
+      "method": "Assess whether the outcomes belong together and what kind of equality to check."
+    },
+    {
+      "ids": [
+        "TEST-16"
+      ],
+      "title": "Choose a test double based on the behavior to simulate",
+      "classification": "M",
+      "method": "Assess the simulation and the consistency of its state."
+    },
+    {
+      "ids": [
+        "TEST-17"
+      ],
+      "title": "Verify important calls and choose strictness based on risk",
+      "classification": "S",
+      "method": "Find implicit default responses and strict configurations. Assess the risk."
+    },
+    {
+      "ids": [
+        "TEST-18"
+      ],
+      "title": "Show what makes the test data relevant",
+      "classification": "M",
+      "method": "Check data consistency against the scenario."
+    },
+    {
+      "ids": [
+        "TEST-19"
+      ],
+      "title": "Use predictable values",
+      "classification": "S",
+      "method": "Find sources of randomness and clock dependencies. Review repeatability and intent."
+    },
+    {
+      "ids": [
+        "TEST-20"
+      ],
+      "title": "Parameterize variations of the same rule",
+      "classification": "S",
+      "method": "Compare similar Fact tests and cases with many Boolean values. Determine whether they test the same rule."
+    },
+    {
+      "ids": [
+        "TEST-21"
+      ],
+      "title": "Determine the time in the application service and pass it to the rule",
+      "classification": "S",
+      "method": "Find system clock access and time conversions. Test calendar boundaries."
+    },
+    {
+      "ids": [
+        "TEST-22"
+      ],
+      "title": "Verify the meaning of exceptions and the absence of unwanted side effects",
+      "classification": "S",
+      "method": "Find broad exception assertions and text comparisons. Assess contracts and effects that must not occur."
+    },
+    {
+      "ids": [
+        "TEST-23"
+      ],
+      "title": "Test persistence with the project's database engine",
+      "classification": "S",
+      "method": "Compare the known provider with test configuration. Verify the actual destination separately."
+    },
+    {
+      "ids": [
+        "TEST-24"
+      ],
+      "title": "Create and upgrade the schema using the project's usual process",
+      "classification": "S",
+      "method": "Find EnsureCreated. Review the deployment mechanism and test upgrades."
+    },
+    {
+      "ids": [
+        "TEST-25"
+      ],
+      "title": "Isolate test data without rollback",
+      "classification": "S",
+      "method": "Flag rollback during test cleanup. Distinguish tests of transactions and verify isolation."
+    },
+    {
+      "ids": [
+        "TEST-26"
+      ],
+      "title": "Set up preconditions independently of the behavior under test",
+      "classification": "M",
+      "method": "Choose how to create data based on the test's purpose."
+    },
+    {
+      "ids": [
+        "TEST-27"
+      ],
+      "title": "Choose assertions based on the question the test should answer",
+      "classification": "S",
+      "method": "Find reads that use tracked entities. Determine which representation the test should verify."
+    },
+    {
+      "ids": [
+        "TEST-28"
+      ],
+      "title": "Use the smallest test scope that exercises the behavior",
+      "classification": "M",
+      "method": "Choose the lowest test level that can verify the behavior."
+    },
+    {
+      "ids": [
+        "TEST-29"
+      ],
+      "title": "Show the full sequence when the order of writes matters",
+      "classification": "M",
+      "method": "Review the order of operations and assertions in scenarios with multiple writes."
+    },
+    {
+      "ids": [
+        "TEST-30"
+      ],
+      "title": "Test your APIs over HTTP",
+      "classification": "S",
+      "method": "Identify HTTP tests and direct controller tests. Review the appropriate test level."
+    },
+    {
+      "ids": [
+        "TEST-31"
+      ],
+      "title": "Reuse the application's registrations",
+      "classification": "S",
+      "method": "Identify test-specific branches and duplicate registrations. Review configuration."
+    },
+    {
+      "ids": [
+        "TEST-32"
+      ],
+      "title": "Verify the contract the consumer sees",
+      "classification": "S",
+      "method": "Identify shared DTOs in contract tests. Check JSON against requirements."
+    },
+    {
+      "ids": [
+        "TEST-33"
+      ],
+      "title": "Replace external dependencies at the appropriate level",
+      "classification": "M",
+      "method": "Consider the test level and what needs to be simulated."
+    },
+    {
+      "ids": [
+        "TEST-34"
+      ],
+      "title": "Keep test JSON independent of the client's DTO",
+      "classification": "S",
+      "method": "Identify responses created from client DTOs. Assess whether the test is meant to verify the representation."
+    },
+    {
+      "ids": [
+        "TEST-35"
+      ],
+      "title": "Choose failure scenarios based on contract and risk",
+      "classification": "M",
+      "method": "Assess risk and exercise relevant error responses."
+    },
+    {
+      "ids": [
+        "TEST-36"
+      ],
+      "title": "Define responsibility for testing real external systems",
+      "classification": "M",
+      "method": "Clarify team responsibilities outside code analysis."
+    },
+    {
+      "ids": [
+        "TEST-37"
+      ],
+      "title": "Test at the level where the fault can be detected",
+      "classification": "M",
+      "method": "Assess the appropriate level for UI tests."
+    },
+    {
+      "ids": [
+        "TEST-38"
+      ],
+      "title": "Verify what users see and can do",
+      "classification": "S",
+      "method": "Identify tests tied to markup or internal state. Review the outcome for the user."
+    },
+    {
+      "ids": [
+        "TEST-39"
+      ],
+      "title": "Find elements by role, name and label",
+      "classification": "S",
+      "method": "Find positional and CSS selectors. Assess semantic alternatives."
+    },
+    {
+      "ids": [
+        "TEST-40"
+      ],
+      "title": "Keep the user flow visible in the test",
+      "classification": "M",
+      "method": "Check whether actions and assertions are easy to follow."
+    },
+    {
+      "ids": [
+        "TEST-41"
+      ],
+      "title": "Set up preconditions separately from the user's action",
+      "classification": "M",
+      "method": "Assess which steps belong in the test flow."
+    },
+    {
+      "ids": [
+        "TEST-42"
+      ],
+      "title": "Maintain existing browser tests and extend them according to risk",
+      "classification": "M",
+      "method": "Use risk and past failures to decide which scenarios the suite should cover."
+    },
+    {
+      "ids": [
+        "TEST-43"
+      ],
+      "title": "Verify changes in the running UI",
+      "classification": "M",
+      "method": "Inspect the behavior in the live interface."
+    },
+    {
+      "ids": [
+        "TEST-44"
+      ],
+      "title": "Reproduce the bug before fixing it when practical",
+      "classification": "M",
+      "method": "Compare results before and after the fix. Confirm why the test failed."
+    },
+    {
+      "ids": [
+        "TEST-45"
+      ],
+      "title": "Choose the order of work freely for new development",
+      "classification": "M",
+      "method": "New development has no prescribed order of work."
+    },
+    {
+      "ids": [
+        "TEST-46"
+      ],
+      "title": "Establish a baseline for existing test failures",
+      "classification": "M",
+      "method": "Check test identities and historical results."
+    },
+    {
+      "ids": [
+        "TEST-47"
+      ],
+      "title": "Preserve the test's intended guarantees when a requirement changes",
+      "classification": "M",
+      "method": "Compare requirements with the behaviors the test protects."
+    },
+    {
+      "ids": [
+        "TEST-48"
+      ],
+      "title": "Investigate inconsistent test results",
+      "classification": "M",
+      "method": "Investigate differences between runs, the cause and whether the issue is reproducible."
+    },
+    {
+      "ids": [
+        "TEST-49"
+      ],
+      "title": "Expand test runs incrementally based on risk",
+      "classification": "M",
+      "method": "Plan and run tests according to the actual risk of the change."
+    },
+    {
+      "ids": [
+        "TEST-50"
+      ],
+      "title": "Report verification in proportion to the task",
+      "classification": "M",
+      "method": "Compare the report with execution data and remaining risks."
+    },
+    {
+      "ids": [
+        "TEST-51"
+      ],
+      "title": "Work independently on local tasks and obtain approval for shared environments",
+      "classification": "M",
+      "method": "Require explicit authorization for shared changes and verify the actual target before writing."
+    },
+    {
+      "ids": [
+        "DOK-01"
+      ],
+      "title": "Explain why a decision was made",
+      "classification": "M",
+      "method": "Assess what information the comment adds."
+    },
+    {
+      "ids": [
+        "DOK-02"
+      ],
+      "title": "Use blank lines to group related steps",
+      "classification": "S",
+      "method": "Find comments that label phases. Assess the flow."
+    },
+    {
+      "ids": [
+        "DOK-03"
+      ],
+      "title": "Document what callers need to know",
+      "classification": "M",
+      "method": "Assess the caller's information needs."
+    },
+    {
+      "ids": [
+        "DOK-04"
+      ],
+      "title": "Document the contract on the interface",
+      "classification": "S",
+      "method": "Compare XML documentation on interfaces and implementations. Account for local conventions."
+    },
+    {
+      "ids": [
+        "DOK-05"
+      ],
+      "title": "Document exceptions that affect how callers respond",
+      "classification": "S",
+      "method": "Compare visible throws with exception tags. Assess which exceptions are part of the contract."
+    },
+    {
+      "ids": [
+        "DOK-06"
+      ],
+      "title": "Use TODO to describe a known technical limitation",
+      "classification": "S",
+      "method": "Find TODO comments. Review the rationale, removal conditions and available references."
+    },
+    {
+      "ids": [
+        "DOK-07"
+      ],
+      "title": "Do not use regions",
+      "classification": "A",
+      "method": "Identify region directives, including in test code.",
+      "status": "covered",
+      "exceptions": "The check ignores comments, strings and inactive directives.",
+      "limitations": "One finding per active opening directive, including in tests.",
+      "action": "Remove the region and review the class's responsibilities and member order.",
+      "tests": "xUnit",
+      "checks": [
+        {
+          "id": "EG0003",
+          "message": "Region directive",
+          "reason": "Collapsing code can hide problems with the structure of a class."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "DOK-08"
+      ],
+      "title": "Follow the codebase's documentation language",
+      "classification": "M",
+      "method": "Review the language and established terminology."
+    },
+    {
+      "ids": [
+        "FMT-01"
+      ],
+      "title": "Use Allman braces except in JavaScript",
+      "classification": "A",
+      "method": "Check block brace placement in C#. JavaScript requires a separate tool."
+    },
+    {
+      "ids": [
+        "FMT-02"
+      ],
+      "title": "Use four spaces by default",
+      "classification": "P",
+      "method": "Check C# indentation against local conventions or the four-space default. Check other languages separately."
+    },
+    {
+      "ids": [
+        "FMT-03"
+      ],
+      "title": "Use 120 characters as a guideline",
+      "classification": "S",
+      "method": "Flag lines longer than 120 characters for review. Allow justified exceptions.",
+      "status": "partial",
+      "exceptions": "A longer line can improve readability. Line length alone never fails the check.",
+      "limitations": "Counts physical lines exceeding 120 UTF-16 code units, including comments, strings and inactive code. A tab counts as one unit.",
+      "action": "Consider wrapping the expression. Keep the longer line if it is clearer.",
+      "tests": "xUnit",
+      "checks": [
+        {
+          "id": "EG0006",
+          "message": "Line exceeds 120 characters",
+          "reason": "The 120-character target is a guideline. Would splitting the line make it easier to read?"
+        }
+      ]
+    },
+    {
+      "ids": [
+        "FMT-04"
+      ],
+      "title": "Wrap method signatures according to length and complexity",
+      "classification": "S",
+      "method": "Check the layout of signatures that already span lines. Assess when wrapping is needed."
+    },
+    {
+      "ids": [
+        "FMT-05"
+      ],
+      "title": "Format method calls according to argument complexity",
+      "classification": "S",
+      "method": "Show multiline calls and complex arguments. Review readability."
+    },
+    {
+      "ids": [
+          "FMT-06"
+        ],
+        "title": "Format short and multi-property initializers for readability",
+        "classification": "S",
+        "method": "Check separate lines for multiple assignments. Review when one property is short enough to inline."
+      },
+      {
+        "ids": [
+        "FMT-07"
+      ],
+      "title": "Omit trailing commas in object and collection initializers",
+        "classification": "A",
+        "method": "Check the last separator in C# initializers, anonymous objects and collection expressions.",
+        "status": "partial",
+        "exceptions": "Skip malformed initializers and those containing conditional directives. Exclude enums and switch arms.",
+        "limitations": "Only the trailing separator is checked. FMT-06 covers other initializer layout choices.",
+        "action": "Remove the final comma while keeping comments intact.",
+        "tests": "xUnit",
+        "checks": [
+          {
+            "id": "EG0009",
+            "message": "Trailing comma in an initializer",
+            "reason": "The last element or assignment should have no trailing comma, even across multiple lines."
+          }
+        ]
+    },
+    {
+      "ids": [
+          "FMT-08"
+        ],
+        "title": "Separate control structures from neighboring statements",
+        "classification": "A",
+        "method": "Check spacing around control structures without separating if/else or try/catch/finally."
+      },
+      {
+        "ids": [
+        "FMT-09"
+      ],
+        "title": "Leave a blank line before return after other statements",
+      "classification": "A",
+        "method": "Check the gap before return when it follows another statement in the same brace-delimited block.",
+        "status": "partial",
+        "exceptions": "Skip initial or lone returns, gaps containing comments or directives, and invalid blocks.",
+        "limitations": "Excludes top-level statements and unbraced switch sections. Other spacing around control structures is pending.",
+        "action": "Leave one blank line between the previous statement and return.",
+        "tests": "xUnit",
+        "checks": [
+          {
+            "id": "EG0010",
+            "message": "Missing blank line before return",
+            "reason": "Separate the return from preceding statements in the same block."
+          }
+        ]
+    },
+    {
+      "ids": [
+        "FMT-10"
+      ],
+      "title": "Keep simple classes compact",
+      "classification": "S",
+      "method": "Check attribute placement and simple members. Review grouping."
+    },
+    {
+      "ids": [
+        "STR-01"
+      ],
+      "title": "Group class members by kind",
+      "classification": "A",
+      "method": "Check the prescribed order of known member categories. Skip uncategorized members."
+    },
+    {
+      "ids": [
+        "STR-02"
+      ],
+      "title": "Group public methods before helpers",
+      "classification": "S",
+      "method": "Check directly that public methods precede private ones in a class. Assess the reading order of helpers."
+    },
+    {
+      "ids": [
+        "STR-03"
+      ],
+      "title": "Use file-scoped namespaces",
+      "classification": "A",
+      "method": "Check the syntax tree for block-scoped namespaces and type declarations in the global namespace.",
+      "status": "partial",
+      "exceptions": "Empty files and files containing only top-level statements or using directives have no types to check. A local preference for block-scoped namespaces calls for review.",
+      "limitations": "C# 10 or later. One finding per namespace block and at most one for global types per file. Indentation is outside the check.",
+      "action": "Use a file-scoped namespace. Check the effect on type identity and split the file if needed.",
+      "tests": "xUnit",
+      "checks": [
+        {
+          "id": "EG0005",
+          "message": "Block-scoped namespace",
+          "reason": "A file-scoped namespace keeps types at the same indentation level as the namespace declaration."
+        },
+        {
+          "id": "EG0007",
+          "message": "Type in the global namespace",
+          "reason": "Declare types in a named namespace."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "STR-04",
+        "STR-05"
+      ],
+      "title": "Place using directives before the namespace with System first",
+      "classification": "A",
+      "method": "Check using placement, sorting and grouping, and the blank line before the namespace."
+    },
+    {
+      "ids": [
+        "STR-06"
+      ],
+      "title": "Use implicit usings and add custom global usings sparingly",
+      "classification": "S",
+      "method": "Read implicit using settings and measure the use of global imports. Assess their purpose."
+    },
+    {
+      "ids": [
+        "STR-07"
+      ],
+      "title": "Start with one type per file",
+      "classification": "S",
+      "method": "Find files containing multiple types. Account for small, closely related models and DTOs."
+    },
+    {
+      "ids": [
+        "STR-08"
+      ],
+      "title": "Name the file after the type",
+      "classification": "P",
+      "method": "Compare file and type names. Allow known file roles and types permitted to share a file."
+    },
+    {
+      "ids": [
+        "STR-09"
+      ],
+      "title": "Order properties by meaning",
+      "classification": "S",
+      "method": "Check that identifiers come first and computed properties last. Review the order of domain properties."
+    },
+    {
+      "ids": [
+        "STR-10"
+      ],
+      "title": "Follow the folder structure in namespaces by default",
+      "classification": "P",
+      "method": "Compare root namespaces and folders. Allow configured exceptions for organizational folders."
+    },
+    {
+      "ids": [
+        "CS-01"
+      ],
+      "title": "Combine type checks and assignment",
+      "classification": "S",
+      "method": "Find separate type checks and casts. Review control flow."
+    },
+    {
+      "ids": [
+        "CS-02"
+      ],
+      "title": "Give natural and recurring results a dedicated type",
+      "classification": "S",
+      "method": "Find tuples in public contracts and recurring results. Decide whether the result represents a natural concept."
+    },
+    {
+      "ids": [
+        "CS-03"
+      ],
+      "title": "Limit out parameters to established Try patterns",
+      "classification": "S",
+      "method": "Find out parameters outside Try patterns. Review technical operations where failure is expected."
+    },
+    {
+      "ids": [
+        "CS-04"
+      ],
+      "title": "Use extension methods sparingly",
+      "classification": "S",
+      "method": "List extension methods and ownership. Assess the technical justification."
+    },
+    {
+      "ids": [
+        "CS-05"
+      ],
+      "title": "Limit anonymous types to simple local needs",
+      "classification": "S",
+      "method": "Show anonymous projections across multiple steps. Allow local grouping keys and SQL parameters."
+    },
+    {
+      "ids": [
+        "CS-06"
+      ],
+      "title": "Do not use local functions",
+      "classification": "A",
+      "method": "Find all local functions, including static ones.",
+      "status": "covered",
+      "exceptions": "The check excludes private methods, lambdas, comments and string contents.",
+      "limitations": "Only active C# code that can be parsed.",
+      "action": "Keep the step inline or extract a private method. Make it static if it has no instance dependencies.",
+      "tests": "xUnit",
+      "checks": [
+        {
+          "id": "EG0001",
+          "message": "Local function",
+          "reason": "A local function can hide a distinct responsibility inside another method."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "CS-07"
+      ],
+      "title": "Nest only small private data structures",
+      "classification": "S",
+      "method": "Find nested types with behavior or disallowed visibility. Review size separately."
+    },
+    {
+      "ids": [
+        "CS-08"
+      ],
+      "title": "Keep interfaces free of implementations",
+      "classification": "A",
+      "method": "Find interface member bodies, including expression bodies and implemented accessors. Allow default parameter values in signatures without a body.",
+      "status": "partial",
+      "exceptions": "Signatures, default parameter values, abstract accessors and members of nested classes are allowed.",
+      "limitations": "Direct interface members with bodies only. The check does not cover fields or state without a method body.",
+      "action": "Move the implementation to a class and keep the contract in the interface.",
+      "tests": "xUnit",
+      "checks": [
+        {
+          "id": "EG0002",
+          "message": "Implementation in an interface",
+          "reason": "Keep the contract separate from its executable implementation."
+        }
+      ]
+    },
+    {
+      "ids": [
+        "CS-09"
+      ],
+      "title": "Name arguments whose purpose is hard to infer",
+      "classification": "S",
+      "method": "Find unnamed Boolean literals and recurring combinations. Assess their meaning."
+    },
+    {
+      "ids": [
+        "ARB-01"
+      ],
+      "title": "Distinguish project rules from isolated code examples",
+      "classification": "M",
+      "method": "Establish project requirements and conventions."
+    },
+    {
+      "ids": [
+        "ARB-02"
+      ],
+      "title": "Match architecture choices to the scope of the change",
+      "classification": "M",
+      "method": "Assess the scope of the change and competing patterns."
+    },
+    {
+      "ids": [
+        "ARB-03"
+      ],
+      "title": "Review the entire affected method",
+      "classification": "M",
+      "method": "Consider the method as a whole."
+    },
+    {
+      "ids": [
+        "ARB-04"
+      ],
+      "title": "Handle discovered defects according to their relevance to the task",
+      "classification": "M",
+      "method": "Assess relevance, severity and scope."
+    },
+    {
+      "ids": [
+        "ARB-05"
+      ],
+      "title": "Match refactoring to risk",
+      "classification": "M",
+      "method": "Assess risk and distinguish refactoring from behavior changes."
+    },
+    {
+      "ids": [
+        "ARB-06"
+      ],
+      "title": "Distinguish the desired outcome from an explicit implementation choice",
+      "classification": "M",
+      "method": "Interpret the user's choices and goals."
+    },
+    {
+      "ids": [
+        "ARB-07"
+      ],
+      "title": "Time check-ins according to the scope of the task",
+      "classification": "M",
+      "method": "Consult the user according to the assignment and the consequences of the decision."
+    },
+    {
+      "ids": [
+        "ARB-08"
+      ],
+      "title": "Be selective about new NuGet packages",
+      "classification": "M",
+      "method": "Assess package benefits, licensing and authorization separately."
+    },
+    {
+      "ids": [
+        "ARB-09"
+      ],
+      "title": "Upgrade only packages required for the task",
+      "classification": "M",
+      "method": "Use external tools to list package changes. Review their necessity."
+    },
+    {
+      "ids": [
+        "ARB-10"
+      ],
+      "title": "Assess costs where work takes place",
+      "classification": "M",
+      "method": "Measure actual performance and verify behavior."
+    },
+    {
+      "ids": [
+        "ARB-11"
+      ],
+      "title": "Update internal contracts and their consumers together",
+      "classification": "M",
+      "method": "Identify all consumers and confirm they can ship together."
+    },
+    {
+      "ids": [
+        "ARB-12"
+      ],
+      "title": "Plan external contract transitions around consumer constraints",
+      "classification": "M",
+      "method": "Verify external consumers and deployment arrangements."
+    },
+    {
+      "ids": [
+        "ARB-13"
+      ],
+      "title": "Always notify the user of schema changes",
+      "classification": "M",
+      "method": "Discuss the change, check data and test migrations."
+    },
+    {
+      "ids": [
+        "ARB-14"
+      ],
+      "title": "Start with current needs",
+      "classification": "M",
+      "method": "Review current needs and requirements already agreed upon."
+    },
+    {
+      "ids": [
+        "ARB-15"
+      ],
+      "title": "Complete necessary follow-up changes and keep independent proposals separate",
+      "classification": "M",
+      "method": "Identify which follow-up changes are necessary."
+    },
+    {
+      "ids": [
+        "ARB-16"
+      ],
+      "title": "Commit only on explicit request",
+      "classification": "M",
+      "method": "Verify the explicit request and review the contents of the commit."
+    },
+    {
+      "ids": [
+        "ARB-17"
+      ],
+      "title": "Preserve work in progress",
+      "classification": "M",
+      "method": "Check Git status, intent and conflicts."
+    },
+    {
+      "ids": [
+        "ARB-18"
+      ],
+      "title": "Follow the project's workflow",
+      "classification": "M",
+      "method": "Respect the scope of authorization for branching, pushing and publishing."
+    },
+    {
+      "ids": [
+        "ARB-19"
+      ],
+      "title": "Match planning to the size of the task",
+      "classification": "M",
+      "method": "Decide whether a plan is needed and what it should cover."
+    },
+    {
+      "ids": [
+        "ARB-20"
+      ],
+      "title": "Complete the entire use case",
+      "classification": "M",
+      "method": "Follow the use case through to a verified result."
+    },
+    {
+      "ids": [
+        "ARB-21"
+      ],
+      "title": "Explain technical choices in proportion to their consequences",
+      "classification": "M",
+      "method": "Review the rationale and consequences."
+    },
+    {
+      "ids": [
+        "ARB-22"
+      ],
+      "title": "Reconsider the rationale when the user asks a question",
+      "classification": "M",
+      "method": "Revisit the decision with the user."
+    },
+    {
+      "ids": [
+        "ARB-23"
+      ],
+      "title": "Report the outcome and remaining work",
+      "classification": "M",
+      "method": "Review the delivery report and test results."
+    },
+    {
+      "ids": [
+        "ARB-24"
+      ],
+      "title": "Change the standard only with explicit approval",
+      "classification": "M",
+      "method": "Permanent changes to the standard require explicit approval."
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+# EastGuard
+
+EastGuard is a local .NET tool for checking C# against Personal Coding Standard 1.0.
+Version 0.2.0 includes 11 diagnostics across 10 rule IDs. Start with a summary, inspect selected findings,
+and look up the reasoning and exceptions only when needed. The catalog tracks all 271 IDs.
+
+## Quick start
+
+Use .NET 10 SDK. Development and packaging were verified on Windows with SDK 10.0.403.
+From the repository root in PowerShell, run the following commands.
+
+```powershell
+dotnet restore EastGuard.slnx
+dotnet build EastGuard.slnx -c Release --no-restore
+dotnet test EastGuard.slnx -c Release --no-build
+dotnet pack src/EastGuard.Cli -c Release -o artifacts/packages --no-restore
+dotnet tool install EastGuard.Cli --tool-path ./artifacts/tools --source ./artifacts/packages
+$eg = (Resolve-Path ./artifacts/tools/eastguard.exe).Path
+& $eg analyze EastGuard.slnx
+& $eg show --rule CS-06 --limit 5
+```
+
+If the tool is already installed locally, substitute `dotnet tool update` for `dotnet tool install`.
+On Unix use the executable without the `.exe` suffix. To run directly from source,
+use `dotnet run --project src/EastGuard.Cli -- analyze EastGuard.slnx`.
+
+**Only load trusted projects.** EastGuard does not edit source files or apply fixes. MSBuild design-time
+targets may write intermediate files under `obj`. Build logic, generators and diagnostic suppressors can
+execute project code. For a strict read-only reference, use a separate restored copy or run a single
+`.cs` file with `--no-save`. Restore the target separately with its own SDK and package sources.
+
+## Common workflows
+
+```powershell
+& $eg analyze ./Example.cs --no-save
+& $eg analyze ./App.csproj --full
+& $eg analyze ./App.sln --json
+& $eg show --run latest --kind review --limit 10
+& $eg show --project Core --file Service.cs --symbol Read --offset 0 --limit 5 --json
+& $eg show --rule EG0002
+& $eg explain CS-08
+& $eg rules
+& $eg rules --all --json
+```
+
+`analyze` accepts a single path. For `.csproj`, `.sln` and `.slnx` it loads the restored C# projects
+and their references. Standalone `.cs` analysis uses Roslyn's default parse settings and applicable
+`.editorconfig` files. It lacks project symbols, type binding, symbol names, migration pairing,
+LINQ-05 and ARK-02. Conditional compilation can therefore select different branches.
+
+`show` searches a saved run. File, project and symbol filters use case-insensitive substring matching.
+Rule and diagnostic filters use exact IDs. The default limit is 20. Offsets start at zero. Lines and
+columns start at one and use physical UTF-16 positions. Each project and target variant is counted
+separately. Different diagnostics can refer to the same location.
+
+```powershell
+$before = & $eg analyze ./App.slnx --json | ConvertFrom-Json
+# Make the intended code change, then analyze again.
+$after = & $eg analyze ./App.slnx --json | ConvertFrom-Json
+& $eg compare $before.id --run $after.id
+```
+
+`compare` reports count differences for complete runs with the same target, profile and engine.
+Equal counts can hide different findings. Use `show --run` on each run to inspect individual results.
+
+## Optional project roles
+
+Map each project file in the loaded graph to a role in a local JSON file. Paths are relative to that file.
+Use `application` for implementations whose repositories must be inaccessible to presentation.
+Assign `other` to public contracts, libraries and unrelated projects. Keep startup and presentation separate.
+
+```json
+{
+  "projects": {
+    "src/Views/Views.csproj": "presentation",
+    "src/Services/Services.csproj": "application",
+    "src/Contracts/Contracts.csproj": "other",
+    "src/Host/Host.csproj": "startup"
+  }
+}
+```
+
+```powershell
+& $eg analyze ./App.slnx --profile ./roles.json
+& $eg show --rule ARK-02
+```
+
+ARK-02 reports direct and transitive paths from presentation to application. No profile leaves the check
+unassessed. An incomplete map fails the run. A project-level finding uses the project file at 1,1 with
+length zero as an anchor. The message shows one shortest path for each reachable destination.
+
+## Interpreting results
+
+| Field or status | Meaning |
+|---|---|
+| `violation` | A confirmed pattern within the documented scope of the check. |
+| `review` | A judgment call, including long lines or conflicting local style. |
+| `notes` | Relevant context and limits. |
+| `coverage` | Checked documents or project variants per rule. Zero means the rule was not checked. |
+| `ruleChecked` | Whether the requested rule ran anywhere in the saved analysis. Null when unspecified or the engine changed. |
+| `complete=false` or exit 2 | Incomplete input or command failure. Check `issues` or standard error before drawing conclusions. |
+
+Exit 0 means the command succeeded, including runs with findings. Exit 130 means cancellation.
+Check `complete`, `target`, `scope` and `freshness` together. A historical query may exit 0 even when
+its source has changed. `stale` and `engineChanged` require a new run. `unreadable` means some
+inputs could not be verified. `knownInputsOnly` means known files and project inventories match.
+External conditions can still have changed. `unchanged` applies to a standalone file. `new` identifies
+a newly computed result.
+
+Paired EF migration files are excluded from workspace style checks and counted in `excludedMigrations`.
+They remain in the compilation. FMT-07 covers trailing commas in initializer-like constructs.
+FMT-09 checks a return after another statement only inside explicit braces. An unbraced switch
+section is exempt. FMT-06 and FMT-08 have separate entries pending implementation.
+
+For agents, `analyze --json` returns counts, coverage and phase timings. `show --json` adds a page of
+`findings`. `violations` and `reviews` cover the whole run. `matched` is the filtered count before paging.
+Use `explain <id> --json` for guidance and `rules --all --json` for the full matrix.
+
+## Local history
+
+Runs are saved under local application data in `EastGuard/<working-directory hash>`.
+Use `--store <directory>` on analyze, show and compare to select an explicit history.
+`latest` refers to the last saved attempt in that directory, including failed analyses.
+Keep this directory private. Results include paths, symbol names, hashes and technical error messages.
+Source excerpts are not intentionally saved. Runs remain until removed. Use only trusted stores.
+
+`--full` bypasses reuse. `--no-save` bypasses all history access. If a run is corrupt,
+`analyze --full` can create a new one. See the [architecture](docs/Architecture.md),
+[validation results](docs/Evaluation.md) and [implementation plan](docs/Plan.md).

@@ -1,0 +1,127 @@
+using EastGuard.Cli.Catalog;
+using EastGuard.Cli.Runs;
+
+namespace EastGuard.Cli;
+
+internal sealed record Options(string Command, string Argument)
+{
+    public string Store { get; init; } = RunStore.DefaultDirectory();
+    public string Run { get; init; } = "latest";
+    public string? Rule { get; init; }
+    public string? Profile { get; init; }
+    public string? File { get; init; }
+    public string? Project { get; init; }
+    public string? Symbol { get; init; }
+    public string? Kind { get; init; }
+    public Page Page { get; init; } = new(0, 20);
+    public bool Json { get; init; }
+    public bool Full { get; init; }
+    public bool NoSave { get; init; }
+    public bool All { get; init; }
+
+    public static Options Parse(string[] args)
+    {
+        var command = args[0];
+        string[] allowed = command switch
+        {
+            "analyze" => ["--store", "--full", "--no-save", "--profile"],
+            "show" =>
+            [
+                "--store", "--run", "--rule", "--file", "--symbol", "--kind", "--project", "--offset", "--limit"
+            ],
+            "compare" => ["--store", "--run"],
+            "rules" => ["--all"],
+            "explain" => [],
+            _ => throw new ArgumentException("Unknown command. See eastguard --help.")
+        };
+
+        var argument = "";
+        var values = new Dictionary<string, string>();
+
+        for (var index = 1; index < args.Length; index++)
+        {
+            var key = args[index];
+
+            if (!key.StartsWith("--") && argument == "" && command is "analyze" or "compare" or "explain")
+            {
+                argument = key;
+
+                continue;
+            }
+
+            if (key != "--json" && !allowed.Contains(key) || values.ContainsKey(key))
+            {
+                throw new ArgumentException($"Unexpected or duplicate argument {key}.");
+            }
+
+            if (key is "--json" or "--all" or "--full" or "--no-save")
+            {
+                values.Add(key, "");
+
+                continue;
+            }
+
+            index++;
+
+            if (index >= args.Length || args[index].StartsWith("--") || string.IsNullOrWhiteSpace(args[index]))
+            {
+                throw new ArgumentException($"Missing value for {key}.");
+            }
+
+            values.Add(key, args[index]);
+        }
+
+        if (command is "analyze" or "compare" or "explain" && string.IsNullOrWhiteSpace(argument))
+        {
+            throw new ArgumentException($"Missing argument for {command}. See eastguard --help.");
+        }
+
+        if (!int.TryParse(values.GetValueOrDefault("--limit", "20"), out var limit) || limit < 1 ||
+            !int.TryParse(values.GetValueOrDefault("--offset", "0"), out var offset) || offset < 0)
+        {
+            throw new ArgumentException("Use integers. Set --limit to at least 1 and --offset to at least 0.");
+        }
+
+        var kind = values.GetValueOrDefault("--kind");
+
+        if (kind is not (null or "violation" or "review"))
+        {
+            throw new ArgumentException("Choose violation or review.");
+        }
+
+        var rule = values.GetValueOrDefault("--rule")?.ToUpperInvariant();
+
+        if (rule != null)
+        {
+            RuleCatalog.Current.GetRule(rule);
+        }
+
+        return new Options(command, argument)
+        {
+            Store = values.GetValueOrDefault("--store") ?? RunStore.DefaultDirectory(),
+            Run = values.GetValueOrDefault("--run", "latest"),
+            Rule = rule,
+            Profile = values.GetValueOrDefault("--profile"),
+            File = values.GetValueOrDefault("--file"),
+            Project = values.GetValueOrDefault("--project"),
+            Symbol = values.GetValueOrDefault("--symbol"),
+            Kind = kind,
+            Page = new Page(offset, limit),
+            Json = values.ContainsKey("--json"),
+            Full = values.ContainsKey("--full"),
+            NoSave = values.ContainsKey("--no-save"),
+            All = values.ContainsKey("--all")
+        };
+    }
+
+    public bool Matches(Finding finding)
+    {
+        return (Rule == null || finding.Rule == Rule || finding.Id == Rule)
+            && (File == null || finding.File.Contains(File, StringComparison.OrdinalIgnoreCase))
+            && (Project == null || finding.Project.Contains(Project, StringComparison.OrdinalIgnoreCase))
+            && (Symbol == null || finding.Symbol?.Contains(Symbol, StringComparison.OrdinalIgnoreCase) == true)
+            && (Kind == null || finding.Kind == Kind);
+    }
+}
+
+internal sealed record Page(int Offset, int Limit);

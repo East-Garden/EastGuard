@@ -1,0 +1,171 @@
+using EastGuard.Analysis.Rules;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+
+namespace EastGuard.Tests;
+
+public sealed class LinqCheckTests
+{
+    private static readonly IReadOnlyList<MetadataReference> References = CreateReferences();
+
+    [Theory]
+    [InlineData("data.Where(x => x > 0).ToList()", "ToList")]
+    [InlineData("query.Where(x => x > 0).Count()", "Count")]
+    [InlineData("query.Select(x => x).ToList()", "ToList")]
+    [InlineData("data.Skip(1).Select<int, int>(x => x)", "Select")]
+    [InlineData("data.Skip(1) /* 🎯 */ .Take(2)", "Take")]
+    public void Analyze_SameLine_ReportsSecondIdentifier(string expression, string identifier)
+    {
+        var source = CreateSource(expression);
+        var model = CreateModel(source);
+        var root = model.SyntaxTree.GetCompilationUnitRoot();
+        var start = source.LastIndexOf(identifier, StringComparison.Ordinal);
+
+        var observations = LinqCheck.Analyze(root, model, CancellationToken.None);
+
+        Assert.Equal(new Observation("EG0008", start, identifier.Length), Assert.Single(observations));
+    }
+
+    [Fact]
+    public void Analyze_ThreeSteps_ReportsEachLaterMethodOnceInSourceOrder()
+    {
+        var source = CreateSource("data.Where(x => x > 0).Select(x => x + 1).ToList()");
+        var model = CreateModel(source);
+        var root = model.SyntaxTree.GetCompilationUnitRoot();
+
+        var observations = LinqCheck.Analyze(root, model, CancellationToken.None);
+
+        var names = observations.Select(o => source.Substring(o.Start, o.Length));
+        Assert.Equal(new[] { "Select", "ToList" }, names);
+    }
+
+    [Theory]
+    [InlineData("data.ToList()")]
+    [InlineData("data.Where(x => x > 0)\n.ToList()")]
+    [InlineData("query.Where(x => x > 0)\r\n.Count()")]
+    [InlineData("data.Where(\nx => x > 0).ToList()")]
+    [InlineData("Enumerable.Where(data, x => x > 0).ToList()")]
+    [InlineData("data.Skip(data.Count())\n.Take(3)\n.ToList()")]
+    public void Analyze_NoAdjacentExtensionsOnSameLine_SkipsExpression(string expression)
+    {
+        var source = CreateSource(expression);
+        var model = CreateModel(source);
+        var root = model.SyntaxTree.GetCompilationUnitRoot();
+
+        var observations = LinqCheck.Analyze(root, model, CancellationToken.None);
+
+        Assert.Empty(observations);
+    }
+
+    [Theory]
+    [InlineData("data.Transform().ToList()")]
+    [InlineData("data.Where(x => x > 0).Transform()")]
+    public void Analyze_OneCustomExtension_IgnoresPair(string expression)
+    {
+        var source = $$"""
+            using System.Collections.Generic;
+            using System.Linq;
+
+            public static class Custom
+            {
+                public static IEnumerable<int> Transform(this IEnumerable<int> data) => data;
+                public static object Run(int[] data) => {{expression}};
+            }
+            """;
+        var model = CreateModel(source);
+        var root = model.SyntaxTree.GetCompilationUnitRoot();
+
+        var observations = LinqCheck.Analyze(root, model, CancellationToken.None);
+
+        Assert.Empty(observations);
+    }
+
+    [Theory]
+    [InlineData("System.Linq", "Enumerable")]
+    [InlineData("System.Linq", "Queryable")]
+    [InlineData("Example", "Enumerable")]
+    public void Analyze_OwnTypeWithSimilarNames_IgnoresChain(string typeNamespace, string typeName)
+    {
+        var source = $$"""
+            namespace {{typeNamespace}};
+
+            public static class {{typeName}}
+            {
+                public static int Where(this int value) => value;
+                public static int Select(this int value) => value;
+                public static int Run(int n) => n.Where().Select();
+            }
+            """;
+        var model = CreateModel(source);
+        var root = model.SyntaxTree.GetCompilationUnitRoot();
+
+        var observations = LinqCheck.Analyze(root, model, CancellationToken.None);
+
+        Assert.Empty(observations);
+    }
+
+    [Theory]
+    [InlineData("data.Where(x => x > 0).Missing()")]
+    [InlineData("data.Where(x => x > 0).ToList(")]
+    public void Analyze_BrokenChain_DoesNotGuessBinding(string expression)
+    {
+        var model = CreateModel(CreateSource(expression), expectErrors: true);
+        var root = model.SyntaxTree.GetCompilationUnitRoot();
+
+        var observations = LinqCheck.Analyze(root, model, CancellationToken.None);
+
+        Assert.Empty(observations);
+    }
+
+    private static string CreateSource(string expression)
+    {
+        return $$"""
+            using System.Linq;
+
+            public class Example
+            {
+                public object Run(int[] data, IQueryable<int> query) => {{expression}};
+            }
+            """;
+    }
+
+    private static SemanticModel CreateModel(string source, bool expectErrors = false)
+    {
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var compilation = CSharpCompilation.Create(
+            "Example",
+            [tree],
+            References,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        var errors = compilation
+            .GetDiagnostics()
+            .Where(d => d.Severity == DiagnosticSeverity.Error);
+
+        if (expectErrors)
+        {
+            Assert.NotEmpty(errors);
+        }
+        else
+        {
+            Assert.Empty(errors);
+        }
+
+        return compilation.GetSemanticModel(tree);
+    }
+
+    private static IReadOnlyList<MetadataReference> CreateReferences()
+    {
+        var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)
+            ?? throw new InvalidOperationException("Cannot locate the .NET directory for the test compilation.");
+
+        return
+        [
+            MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+            MetadataReference.CreateFromFile(Path.Combine(runtime, "System.Runtime.dll")),
+            MetadataReference.CreateFromFile(Path.Combine(runtime, "System.Collections.dll")),
+            MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(Queryable).Assembly.Location),
+            MetadataReference.CreateFromFile(typeof(System.Linq.Expressions.Expression).Assembly.Location)
+        ];
+    }
+}

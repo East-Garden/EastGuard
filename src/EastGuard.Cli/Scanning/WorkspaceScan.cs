@@ -1,0 +1,168 @@
+using System.Diagnostics;
+using EastGuard.Cli.Runs;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.MSBuild;
+using Microsoft.VisualStudio.SolutionPersistence.Serializer;
+
+namespace EastGuard.Cli.Scanning;
+
+internal static class WorkspaceScan
+{
+    public static async Task AnalyzeAsync(AnalysisRun run, SourceScan scan, CancellationToken cancellationToken)
+    {
+        var clock = Stopwatch.StartNew();
+        using var workspace = MSBuildWorkspace.Create();
+        workspace.SkipUnrecognizedProjects = false;
+        workspace.LoadMetadataForReferencedProjects = false;
+        var isProject = run.Target.EndsWith(".csproj", StringComparison.OrdinalIgnoreCase);
+        var expected = new List<string>();
+
+        if (isProject)
+        {
+            expected.Add(run.Target);
+            await workspace.OpenProjectAsync(run.Target, cancellationToken: cancellationToken);
+        }
+        else
+        {
+            var serializer = SolutionSerializers.GetSerializerByMoniker(run.Target)
+                ?? throw new InvalidDataException("Unknown solution format.");
+            var model = await serializer.OpenAsync(run.Target, cancellationToken);
+            var folder = new FileInfo(run.Target).DirectoryName ?? Environment.CurrentDirectory;
+
+            foreach (var entry in model.SolutionProjects)
+            {
+                var path = entry.FilePath.Replace('\\', Path.DirectorySeparatorChar);
+                expected.Add(Path.GetFullPath(path, folder));
+            }
+
+            await workspace.OpenSolutionAsync(run.Target, cancellationToken: cancellationToken);
+        }
+
+        var projects = workspace.CurrentSolution.Projects
+            .OrderBy(p => p.FilePath, StringComparer.Ordinal)
+            .ThenBy(p => p.Name, StringComparer.Ordinal)
+            .ToArray();
+
+        var comparison = OperatingSystem.IsWindows()
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+
+        foreach (var path in expected)
+        {
+            if (!projects.Any(p => string.Equals(p.FilePath, path, comparison)))
+            {
+                run.Issues.Add($"Project missing from the workspace – {path}");
+            }
+        }
+
+        run.Timings.LoadMs = clock.ElapsedMilliseconds;
+
+        foreach (var project in projects)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var directory = Path.GetDirectoryName(project.FilePath);
+
+            if (directory != null && !run.ProjectInventories.ContainsKey(directory))
+            {
+                run.ProjectInventories.Add(directory, InputHash.Inventory(directory));
+            }
+
+            await AnalyzeProjectAsync(project, run, scan, cancellationToken);
+        }
+
+        foreach (var diagnostic in workspace.Diagnostics)
+        {
+            run.Issues.Add($"MSBuild {diagnostic.Kind} – {diagnostic.Message}");
+        }
+
+        clock.Restart();
+        ProjectValidation.Validate(run, cancellationToken);
+
+        if (run.Profile != null)
+        {
+            run.PresentationVariants = ArchitectureCheck.Analyze(
+                workspace.CurrentSolution,
+                run.Profile,
+                run,
+                cancellationToken);
+        }
+        else
+        {
+            run.Notes.Add("ARK-02 was not checked. Supply --profile to declare project roles.");
+        }
+
+        run.Timings.ValidationMs = clock.ElapsedMilliseconds;
+    }
+
+    private static async Task AnalyzeProjectAsync(
+        Project project,
+        AnalysisRun run,
+        SourceScan scan,
+        CancellationToken cancellationToken)
+    {
+        if (project.Language != LanguageNames.CSharp || project.FilePath == null)
+        {
+            run.Issues.Add($"Unsupported project – {project.Name}");
+
+            return;
+        }
+
+        var options = project.AnalyzerOptions.AnalyzerConfigOptionsProvider;
+        options.GlobalOptions.TryGetValue("build_property.TargetFramework", out var framework);
+        var variant = new Runs.ProjectInfo(project.FilePath, project.Name, framework, project.DocumentIds.Count);
+        run.Projects.Add(variant);
+        run.Inputs[project.FilePath] = InputHash.Read(project.FilePath);
+
+        foreach (var config in project.AnalyzerConfigDocuments)
+        {
+            if (config.FilePath != null)
+            {
+                run.Inputs[config.FilePath] = InputHash.Read(config.FilePath);
+            }
+        }
+
+        foreach (var document in project.Documents.Concat<TextDocument>(project.AdditionalDocuments))
+        {
+            if (document.FilePath != null)
+            {
+                run.Inputs[document.FilePath] = InputHash.Read(document.FilePath);
+            }
+        }
+
+        var clock = Stopwatch.StartNew();
+        var compilation = await project.GetCompilationAsync(cancellationToken);
+
+        if (compilation == null || !compilation.References.Any() || project.DocumentIds.Count == 0)
+        {
+            run.Issues.Add($"Missing compilation, references or documents for {project.Name}.");
+
+            return;
+        }
+
+        var diagnostics = await CompilationCheck.GetDiagnosticsAsync(project, compilation, cancellationToken);
+        AnalysisRunner.RecordErrors(run, project.Name, diagnostics);
+        run.Timings.CompilationMs += clock.ElapsedMilliseconds;
+        clock.Restart();
+
+        foreach (var document in project.Documents.OrderBy(d => d.FilePath, StringComparer.Ordinal))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var root = await document.GetSyntaxRootAsync(cancellationToken);
+
+            if (root is not CompilationUnitSyntax unit || document.FilePath == null)
+            {
+                run.Issues.Add($"Could not read {project.Name}/{document.Name}.");
+
+                continue;
+            }
+
+            var model = compilation.GetSemanticModel(unit.SyntaxTree);
+            var style = FileStyle.FromProject(options.GetOptions(unit.SyntaxTree));
+            var input = new SourceInput(unit, variant, style, model);
+            scan.Analyze(input, cancellationToken);
+        }
+
+        run.Timings.DocumentsMs += clock.ElapsedMilliseconds;
+    }
+}

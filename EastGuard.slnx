@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/EastGuard.Analysis/EastGuard.Analysis.csproj" />
+    <Project Path="src/EastGuard.Cli/EastGuard.Cli.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EastGuard.Tests/EastGuard.Tests.csproj" />
+  </Folder>
+</Solution>

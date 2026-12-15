@@ -1,0 +1,127 @@
+using System.Text.Json;
+using EastGuard.Cli.Catalog;
+using EastGuard.Cli.Runs;
+using EastGuard.Cli.Scanning;
+
+namespace EastGuard.Cli;
+
+internal static class Command
+{
+    private const string Help = """
+        EastGuard · Personal Coding Standard 1.0
+
+        eastguard analyze <file.cs|project.csproj|solution.sln[x]> [--profile roles.json] [--full] [--no-save]
+        eastguard show [--run latest|id] [--rule ID] [--file text] [--project text]
+                       [--symbol text] [--kind violation|review] [--limit N] [--offset N]
+        eastguard compare <earlier-run-id> [--run latest|id]
+        eastguard rules [--all]
+        eastguard explain <rule-id|diagnostic-id>
+
+        All commands support --json. Runs are stored per working directory or in --store <folder>.
+        Analyze trusted projects only. MSBuild and source generators can run project code.
+        """;
+
+    public static async Task<int> ExecuteAsync(string[] args, TextWriter output, CancellationToken cancellationToken)
+    {
+        if (args.Length == 0 || args[0] is "--help" or "help" or "-h")
+        {
+            output.WriteLine(Help);
+
+            return 0;
+        }
+
+        var options = Options.Parse(args);
+
+        if (options.Command is "rules" or "explain")
+        {
+            WriteRules(options, output);
+
+            return 0;
+        }
+
+        var store = new RunStore(options.Store);
+        SavedRun saved;
+
+        if (options.Command == "analyze")
+        {
+            var previous = options.Full || options.NoSave ? null : store.FindLatest()?.Run;
+            var run = await AnalysisRunner.AnalyzeAsync(options, previous, cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            var id = options.NoSave ? "unsaved" : store.Save(run);
+            saved = new SavedRun(id, run);
+        }
+        else
+        {
+            saved = store.Get(options.Run);
+        }
+
+        if (options.Command == "compare")
+        {
+            var before = store.Get(options.Argument);
+            Report.Compare(before, saved, options.Json, output);
+        }
+        else
+        {
+            Report.Write(saved, options, output);
+        }
+
+        return saved.Run.Complete ? 0 : 2;
+    }
+
+    private static void WriteRules(Options options, TextWriter output)
+    {
+        var catalog = RuleCatalog.Current;
+
+        if (options.Command == "explain")
+        {
+            var group = catalog.GetRule(options.Argument);
+
+            if (options.Json)
+            {
+                output.WriteLine(JsonSerializer.Serialize(group, JsonSerializerOptions.Web));
+
+                return;
+            }
+
+            var ids = string.Join(", ", group.Ids);
+            output.WriteLine($"{ids} · {group.Title} · {group.Status} ({group.Classification})");
+            output.WriteLine(group.Method);
+            output.WriteLine($"Exceptions – {group.Exceptions}");
+            output.WriteLine($"Scope – {group.Limitations}");
+
+            foreach (var check in group.Checks)
+            {
+                output.WriteLine($"{check.Id}  {check.Message}. {check.Reason}");
+            }
+
+            if (group.Action != null)
+            {
+                output.WriteLine(group.Action);
+            }
+
+            var fix = group.CanFix ? "yes" : "no";
+            output.WriteLine($"Tests {group.Tests} · automatic fix {fix}");
+
+            return;
+        }
+
+        var groups = options.All ? catalog.Groups : catalog.Active.ToArray();
+        var total = catalog.Groups.Sum(g => g.Ids.Length);
+
+        if (options.Json)
+        {
+            output.WriteLine(JsonSerializer.Serialize(catalog with { Groups = groups }, JsonSerializerOptions.Web));
+
+            return;
+        }
+
+        var active = catalog.Active.Sum(g => g.Ids.Length);
+        output.WriteLine($"Standard {catalog.Standard} · checks cover parts of {active} of {total} rule IDs");
+
+        foreach (var group in groups)
+        {
+            var ids = string.Join(", ", group.Ids);
+            output.WriteLine($"{ids,-16} {group.Classification} {group.Status,-14} {group.Title}");
+        }
+    }
+}

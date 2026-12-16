@@ -124,6 +124,12 @@ public class Review
     if ($LASTEXITCODE -or ($disabled -match 'EG090[123]|AD0001') -or !($disabled -match 'EG0004')) {
         throw "Expected the environment to disable only the naming reviews. $disabled"
     }
+    Set-Content .egconfig '{"experimentalNaming":false}'
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = 'true'
+    $session = dotnet build Client/Client.csproj --no-restore --no-dependencies -t:Rebuild -m:1 -clp:NoSummary
+    if ($LASTEXITCODE -or ($session -match 'AD0001') -or !($session -match 'EG0901.*EXP-NAM-001')) {
+        throw "Expected the environment to enable naming reviews. $session"
+    }
 }
 finally {
     $env:EASTGUARD_EXPERIMENTAL_NAMING = $originalNaming

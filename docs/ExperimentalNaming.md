@@ -267,17 +267,24 @@ versus five joint reviews and 398 abstentions in 48.93 s. These single-run count
 
 ## Verification and limits
 
-The [implementation plan](../plans/local-semantic-naming.md) was already merged at the fetched base
+The [implementation plan](../plans/local-semantic-naming.md) was already merged at the initial base
 `2e6d372`. The ordinary solution passed 328 Release tests before and after the change. Self-analysis
-was complete with zero violations both times. Reviews rose from 368 to 369. MET-05 asks about the
-fourth parameter on `AnalysisRunner.AnalyzeAsync`. The optional collector is independent of the target
-options, previous run and cancellation token. No suppression was added. A one-file project returning
-the minimum under a maximum name still yielded zero violations and two ordinary reviews.
+was complete with zero violations both times. Reviews rose from 368 to 369 because MET-05 flagged
+the fourth parameter on `AnalysisRunner.AnalyzeAsync`. A one-file project returning the minimum under a
+maximum name still yielded zero violations and two ordinary reviews.
+
+The measurements above precede integration of upstream progress reporting and release changes from
+`7b834d7`. The runner passes null for progress and supplies the collector separately. Both updated
+main and the merged feature branch passed 343 Release tests and reported zero violations and 375
+reviews. The progress parameter already triggers MET-05 upstream. No suppression was added.
+The merged runner reproduced the frozen manifest, every locked Roslyn decision and the Laya CPU smoke
+outcomes. The cost matrix was not repeated for this progress-only loader change.
 
 The model-free experiment passed 87 tests with the opt-in CPU theory skipped. The SDK build passed
 89 including both real CPU variants. Project loading, changed dependencies and configuration,
 linked and generated files, migrations, multi-target solutions, cancellation, invalid responses and
-freshness have regression tests. Version verification and both 0.6.0 package smoke checks passed.
+freshness have regression tests. Version verification and the CLI and analyzer package smoke checks
+passed on the initial 0.6.0 build and the merged 0.7.0 build.
 The CLI and analyzer packages retained 123 and six entries, respectively. Their file inventories
 match the baseline apart from generated package metadata names. Neither includes model dependencies.
 The installed personal standard was absent at its expected path. Both runs verified the hash-pinned

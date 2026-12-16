@@ -130,3 +130,22 @@ Source excerpts are not intentionally saved. Runs remain until removed. Use only
 `--full` bypasses reuse. `--no-save` bypasses all history access. If a run is corrupt,
 `analyze --full` can create a new one. See the [architecture](docs/Architecture.md),
 [validation results](docs/Evaluation.md) and [implementation plan](docs/Plan.md).
+
+## GitHub Actions
+
+The [EastGuard workflow](.github/workflows/eastguard.yml) runs on pull requests to `main`, pushes to
+`main` and manual dispatches. It uses Ubuntu and the latest stable .NET 10 SDK. It verifies the archived
+standard and translations, builds and tests Release, analyzes the solution, packs the CLI and runs the
+packaged smoke test. Incomplete analysis and violations fail the build. Reviews are informational.
+Self-analysis uses no roles profile, so ARK-02 is covered separately by the packaged test.
+
+For a successful push or manual run on `main` in the private repository, open **Actions → EastGuard**,
+select the run for the desired commit and download **EastGuard.Cli-<commit SHA>** under **Artifacts**.
+Extract the ZIP into an empty directory and install from that directory with the .NET 10 SDK:
+
+```sh
+dotnet tool install EastGuard.Cli --tool-path ./tools --source .
+```
+
+Artifacts expire after 14 days or earlier if repository policy requires it. Pull requests only verify the
+package. The workflow never pushes to a package registry or creates a GitHub Release.

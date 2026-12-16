@@ -132,7 +132,8 @@ csharp_style_namespace_declarations = block_scoped
     if ($badConfig.complete -or !($badConfig.issues -match 'experimentalNaming')) {
         throw 'Malformed naming settings must fail the analysis.'
     }
-    Remove-Item -LiteralPath .egconfig
+    # PowerShell treats dotfiles as hidden on Unix.
+    Remove-Item -LiteralPath .egconfig -Force
 
     Set-Content roles.json '{"projects":{"Client/Client.csproj":"presentation","Lib/Lib.csproj":"application"}}'
     $profiled = Invoke-EastGuardVerification @('analyze','Demo.slnx','--profile','roles.json')

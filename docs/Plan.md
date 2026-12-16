@@ -28,8 +28,9 @@ The original reference evaluation predates this expansion. Precision on external
 ## Local naming experiment
 
 The [source-only runner and measured results](ExperimentalNaming.md) compare Roslyn, Laya and UniXcoder
-on synthetic examples from the [experiment plan](../plans/local-semantic-naming.md). Only the Roslyn
-hidden-write check met provisional targets. Gather independent examples before considering promotion.
+on synthetic examples from the [experiment plan](../plans/local-semantic-naming.md).
+The [independent Roslyn comparison](RoslynNaming.md) supports further review of contradictory
+results and vague names. Concealed writes need better recall. All three remain experimental.
 The released catalog and history stay unchanged. Hosted inference remains deferred.
 
 ## Next milestones

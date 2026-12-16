@@ -1,5 +1,9 @@
 # Experimental method naming · 16 December 2026
 
+**Follow-up.** The [updated Roslyn report](RoslynNaming.md) compares the original and selected
+rules, records independent results and repeats the CPU measurements for all providers.
+The results below describe the initial experiment.
+
 **Keep the Roslyn hidden-write check for a wider opt-in pilot. Leave all three IDs out of the
 released catalog.** The two model approaches cost more and did not improve the trade-off on this
 synthetic workload. No service, credentials, hosted inference, fixes or renaming are involved.

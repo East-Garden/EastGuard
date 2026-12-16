@@ -4,6 +4,14 @@ namespace EastGuard.Cli;
 
 internal static class Program
 {
+    private const string Banner = """
+          .-------.
+         /         \
+        |   --->    |  EastGuard
+         \         /
+           '-----'
+        """;
+
     public static async Task<int> Main(string[] args)
     {
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("en-US");
@@ -16,6 +24,12 @@ internal static class Program
 
         try
         {
+            if (!Console.IsOutputRedirected && !Console.IsErrorRedirected && !args.Contains("--json"))
+            {
+                Console.Error.WriteLine(Banner);
+                Console.Error.WriteLine();
+            }
+
             return await Command.ExecuteAsync(args, Console.Out, cancellation.Token);
         }
         catch (OperationCanceledException)

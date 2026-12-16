@@ -1,5 +1,7 @@
 # EastGuard
 
+![EastGuard shield and wordmark](docs/assets/eastguard-logo.svg)
+
 EastGuard is a local .NET tool for checking C# against Personal Coding Standard 1.0.
 Version 0.2.0 includes 11 diagnostics across 10 rule IDs. Start with a summary, inspect selected findings,
 and look up the reasoning and exceptions only when needed. The catalog tracks all 271 IDs.

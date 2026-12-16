@@ -6,6 +6,9 @@ Determine whether a small local classifier can identify misleading or vague meth
 than Roslyn alone. Deliver a runnable, opt-in experiment, reproducible measurements and a recommendation
 for each check. A measured decision to keep only heuristics or drop a check is a valid result.
 
+The [Roslyn follow-up plan](roslyn-naming-precision.md) covers the missed cases and the tests needed
+to improve each rule without adding false reviews.
+
 ## Start here
 
 Reviewed `origin/main` at `6a4124ea58c8112ae54118b4e6cedd122c627437`. The original checkout had

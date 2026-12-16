@@ -71,6 +71,7 @@ public static class LinqCheck
         }
 
         var type = extension.ContainingType;
+
         if (type.Name is not (nameof(Enumerable) or nameof(Queryable)))
         {
             return false;

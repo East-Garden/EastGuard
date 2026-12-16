@@ -52,7 +52,7 @@ a bound base type of Microsoft.EntityFrameworkCore.Migrations.Migration from the
 and another declaration of that symbol in the matching .Designer.cs file. A folder name alone never
 triggers exclusion. The source pair still participates in compilation and input verification.
 Individual generated members within mixed source files are outside the current policy.
-Razor markup, CSS and JavaScript have no style checks.
+Razor markup has a separate limited scan. CSS and JavaScript remain outside the analysis.
 
 ## Rule catalog
 
@@ -66,17 +66,45 @@ in English. The hash detects changes in the source, not translation errors.
 |---|---|
 | ids, title | Canonical IDs and English summary of the relevant decision. |
 | classification | A direct, P project-dependent, S review signal, M manual or other verification. |
-| status | covered for the stated scope, partial for a subset, unimplemented for future work. |
+| status | covered for the stated scope, partial for a subset, manual for human assessment, pending for unresolved choices. |
+| scope, reviewOnly | Required input and whether findings always need review. |
 | method, exceptions, limitations | Detection method, exemptions and boundaries. Future methods are proposals. |
 | tests, canFix | Test support and fix availability. Actual results belong in the evaluation record. |
 | checks, action | Stable EG IDs, messages, rationale and recommended next step. |
 
 VAR-02 is a signal because replacing collection construction can change the concrete type or constructor
 behavior. FMT-07 and FMT-09 own the trailing comma and blank line before return, respectively.
-FMT-06 and FMT-08 remain unimplemented. Current technical classification gives 15 A, 22 P, 134 S
+FMT-06 reviews initializer layout and FMT-08 checks adjacent control flow. Current technical classification gives 15 A, 22 P, 134 S
 and 100 M. This assessment changes no requirements in the personal standard.
 
 ### Boundaries
+
+The 157 active IDs include narrow checks. Review signals based on identifier suffixes, attribute
+names and call shapes can match unrelated frameworks. For example, an `ItemRepository` method
+with `Add` and no direct save prompts a DB-05 review even when a helper completes the transaction.
+The check does not trace the helper. Confirm ownership, framework identity, side effects and runtime
+behavior before acting. Test-specific candidates generally need a recognized method attribute.
+`ReviewTests.cs` contains paired examples for each new syntax check.
+
+- VAR-01 compares bound types for single locals, including target-typed creation. Unlike a code fix,
+  it cannot prove the replacement preserves behavior in all contexts. A local preference against
+  `var` in any category downgrades findings to review. ASYNC-01 covers direct task forwarding.
+  MET-03 inspects operations for instance references. Method group consumers still need review.
+- FMT-01 checks multiline blocks and types. A local opening-brace preference other than `all`
+  prompts review. FMT-02 checks statements under a standalone opening brace. FMT-08 skips
+  intervening comments, directives and returns. STR-01 orders recognized categories per declaration.
+- FMT-02, STR-08 and STR-10 run outside the syntax cache. STR-10 requires a supplied root namespace.
+  NULL-04 samples the effective CS8602 policy and nullable context. ARK-01 reviews project names.
+  Both count project variants and anchor findings at the start of the project file.
+- The Razor scan recognizes simple opening tags and quoted attributes before `@code`. It skips
+  underscore-prefixed files and masks HTML and Razor comments. It uses file pairing for BLZ-01,
+  injection and lifecycle markers for BLZ-03, and typical role suffixes for BLZ-06. FORM-03,
+  FORM-07, UI-01 and UI-05 inspect binding, submit conditions, wrapping and input identification.
+  Scripts, literals and nested Razor syntax can confuse the scanner. Confirm results in the UI.
+- `checklist` keeps 100 manual IDs and 14 pending IDs outside automated coverage. Shared headings
+  KF-03/11, KF-07/08, KF-09/10 and STR-04/05 need individual ID ownership. DB-02 needs persistence
+  boundaries, NAM-05 Swedish Boolean naming scope, TYP-04 identifier conventions, DI-06 contract
+  ownership, API-04 business folders and TEST-09 the assertion baseline.
 
 - [IDE0039](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/style-rules/ide0039)
   concerns choosing a lambda or local function. Disabling it cannot detect existing local functions.

@@ -17,6 +17,12 @@ initial design and feasibility assessment. It includes a Swedish snapshot of thi
 | 0.2 · Calibration | Full reference evaluation, matched source generator support, project suppressors and deterministic syntax keys. | Repeat runs, manual review, independent candidate checks, synthetic fixtures and a packaged CLI. |
 | 0.2 · Rule extensions | FMT-07, FMT-09 and an opt-in project-level ARK-02 check. Paired migration exclusion. | Tests for exclusions, separate IDs, switches, graph reachability and missing roles. |
 
+## Analysis expansion on this branch
+
+Added 147 rule IDs with partial checks. The CLI separates manual review and pending decisions
+from measured coverage. See [boundaries](Architecture.md#boundaries) for the remaining choices.
+The original reference evaluation predates this expansion. Precision on external workloads is unknown.
+
 ## Next milestones
 
 1. **Measure larger workloads.** Keep paired fresh and reused runs, including compiler, generator, and

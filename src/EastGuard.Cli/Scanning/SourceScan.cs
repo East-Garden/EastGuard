@@ -59,14 +59,18 @@ internal sealed class SourceScan
         }
         else
         {
-            syntax = SyntaxChecks.Analyze(root, text, cancellationToken);
+            syntax = SyntaxChecks.Analyze(root, text, cancellationToken)
+                .Concat(ReviewChecks.Analyze(root, cancellationToken))
+                .OrderBy(o => o.Start)
+                .ToArray();
         }
 
         var supportsNamespaces = options.LanguageVersion >= LanguageVersion.CSharp10;
         var rules = RuleCatalog.Current.Active
+            .Where(g => g.Scope is not ("razor" or "project" or "profile"))
+            .Where(g => g.Scope != "semantic" || input.Model != null)
+            .Where(g => g.Scope != "workspace" || input.RootNamespace != null)
             .SelectMany(g => g.Ids)
-            .Where(id => id != "ARK-02")
-            .Where(id => id != "LINQ-05" || input.Model != null)
             .Where(id => id != "STR-03" || supportsNamespaces)
             .ToArray();
 
@@ -82,7 +86,7 @@ internal sealed class SourceScan
             }
         }
 
-        foreach (var observation in syntax)
+        foreach (var observation in syntax.Concat(DocumentChecks.Analyze(input, text)))
         {
             if (!supportsNamespaces && observation.Id is "EG0005" or "EG0007")
             {
@@ -94,7 +98,8 @@ internal sealed class SourceScan
 
         if (input.Model != null)
         {
-            var semantic = LinqCheck.Analyze(root, input.Model, cancellationToken);
+            var semantic = LinqCheck.Analyze(root, input.Model, cancellationToken)
+                .Concat(SemanticChecks.Analyze(root, input.Model, cancellationToken));
 
             foreach (var observation in semantic)
             {
@@ -134,7 +139,7 @@ internal sealed class SourceScan
         {
             Id = check.Id,
             Rule = group.Ids.Single(),
-            Kind = conflict != null || group.Classification == "S" ? "review" : "violation",
+            Kind = conflict != null || group.ReviewOnly || group.Classification == "S" ? "review" : "violation",
             Project = input.Project?.Name ?? "",
             ProjectPath = input.Project?.Path,
             Framework = input.Project?.Framework,
@@ -187,4 +192,5 @@ internal sealed record SourceInput(
     CompilationUnitSyntax Root,
     Runs.ProjectInfo? Project,
     FileStyle Style,
-    SemanticModel? Model);
+    SemanticModel? Model,
+    string? RootNamespace = null);

@@ -67,7 +67,7 @@ public sealed class RunnerTests : IDisposable
     {
         CreateWorkspace();
         var project = Path.Combine(_root, "Demo.slnx");
-        await RunAsync(0, "restore", project, "--source", _root, "-p:NuGetAudit=false");
+        await RunAsync(0, "restore", project, "--source", _root, "-p:NuGetAudit=false", "-m:1", "-nr:false");
         var first = await AnalyzeAsync(project);
         var repeated = await AnalyzeAsync(project);
         Assert.Equal(first.GetProperty("reviews").GetRawText(), repeated.GetProperty("reviews").GetRawText());
@@ -181,6 +181,8 @@ public sealed class RunnerTests : IDisposable
             RedirectStandardError = true,
             CreateNoWindow = true
         };
+        // A reusable build node can keep redirected pipes open after the command exits on Unix.
+        start.Environment["MSBUILDDISABLENODEREUSE"] = "1";
 
         foreach (var arg in args)
         {
@@ -188,13 +190,26 @@ public sealed class RunnerTests : IDisposable
         }
 
         using var process = Process.Start(start)!;
-        var stdout = process.StandardOutput.ReadToEndAsync();
-        var stderr = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
-        var error = await stderr;
+        using var limit = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        var stdout = process.StandardOutput.ReadToEndAsync(limit.Token);
+        var stderr = process.StandardError.ReadToEndAsync(limit.Token);
 
-        Assert.True(process.ExitCode == expectedExit, $"Exit {process.ExitCode}, expected {expectedExit}. {error}");
+        try
+        {
+            await process.WaitForExitAsync(limit.Token);
+            var error = await stderr;
+            Assert.True(process.ExitCode == expectedExit, $"Exit {process.ExitCode}, expected {expectedExit}. {error}");
 
-        return await stdout;
+            return await stdout;
+        }
+        catch (OperationCanceledException) when (limit.IsCancellationRequested)
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+
+            throw new TimeoutException($"Timed out running dotnet {string.Join(" ", args)}.");
+        }
     }
 }

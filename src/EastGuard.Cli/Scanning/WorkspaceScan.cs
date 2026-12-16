@@ -14,6 +14,7 @@ internal static class WorkspaceScan
         AnalysisRun run,
         SourceScan scan,
         IProgress<string>? progress,
+        ProjectRoleProfile? profile,
         CancellationToken cancellationToken)
     {
         var clock = Stopwatch.StartNew();
@@ -62,6 +63,12 @@ internal static class WorkspaceScan
         }
 
         run.Timings.LoadMs = clock.ElapsedMilliseconds;
+
+        if (profile is { Generate: true } && projects.Length > 0 &&
+            run.Issues.Count == 0 && workspace.Diagnostics.Count == 0)
+        {
+            await profile.CreateAsync(workspace.CurrentSolution, run, cancellationToken);
+        }
 
         for (var index = 0; index < projects.Length; index++)
         {

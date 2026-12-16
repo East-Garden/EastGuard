@@ -26,7 +26,7 @@ internal static class Program
                 Console.Error.WriteLine();
             }
 
-            return await Command.ExecuteAsync(args, Console.Out, cancellation.Token);
+            return await Command.ExecuteAsync(args, Console.Out, ProfilePrompt.ForConsole(), cancellation.Token);
         }
         catch (OperationCanceledException)
         {

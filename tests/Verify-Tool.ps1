@@ -74,6 +74,7 @@ csharp_style_namespace_declarations = block_scoped
     if ($LASTEXITCODE) { throw 'Could not prepare the test projects.' }
 
     $first = Invoke-EastGuardVerification @('analyze','Demo.slnx','--full')
+    if (Test-Path Demo.slnx.egsettings.json) { throw 'JSON analysis created a profile without consent.' }
     if (!$first.complete -or $first.projects.Count -ne 3 -or $first.documents -ne 3 -or
         ($first.coverage | Where-Object rule -eq "STR-03").reviews -ne 2 -or
         ($first.coverage | Where-Object rule -eq "FL-02").reviews -ne 1 -or $first.violations -ne 2 -or $first.cacheHits) {
@@ -90,11 +91,21 @@ csharp_style_namespace_declarations = block_scoped
     $profiled = Invoke-EastGuardVerification @('analyze','Demo.slnx','--profile','roles.json')
     $graph = $profiled.coverage | Where-Object rule -eq 'ARK-02'
     if ($graph.projects -ne 2 -or $graph.violations -ne 2) { throw 'Unexpected reference graph.' }
+    Copy-Item roles.json Demo.slnx.egsettings.json
+    $autoProfiled = Invoke-EastGuardVerification @('analyze','Demo.slnx')
+    $autoGraph = $autoProfiled.coverage | Where-Object rule -eq 'ARK-02'
+    if ($autoGraph.projects -ne 2 -or $autoGraph.violations -ne 2) { throw 'Default profile was ignored.' }
+    Move-Item -LiteralPath Demo.slnx.egsettings.json -Destination Demo.slnx.egsettings
+    $shortProfiled = Invoke-EastGuardVerification @('analyze','Demo.slnx')
+    $shortGraph = $shortProfiled.coverage | Where-Object rule -eq 'ARK-02'
+    if ($shortGraph.projects -ne 2 -or $shortGraph.violations -ne 2) { throw 'Short profile suffix was ignored.' }
+    $null = Invoke-EastGuardVerification @('analyze','Demo.slnx','--profile','roles.json')
     Set-Content roles.json '{"projects":{"Client/Client.csproj":"presentation"}}'
     $staleProfile = Invoke-EastGuardVerification @('show')
     if ($staleProfile.freshness -ne 'stale') { throw 'Changed profile reported as current.' }
     $invalid = Invoke-EastGuardVerification @('analyze','Demo.slnx','--profile','roles.json') 2
     if (!($invalid.issues -match 'Missing project role')) { throw 'Missing profile entry was ignored.' }
+    Remove-Item -LiteralPath Demo.slnx.egsettings
     $null = Invoke-EastGuardVerification @('analyze','Demo.slnx')
 
     # Only the dependency changes. The unchanged client code now binds to instance methods.

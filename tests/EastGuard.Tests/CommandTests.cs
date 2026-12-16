@@ -128,6 +128,21 @@ public sealed class CommandTests : IDisposable
     }
 
     [Fact]
+    public async Task ExecuteAsync_LegacyProfileInHistoryDirectory_FindsAndReusesTheLatestRun()
+    {
+        File.WriteAllText(Source, "namespace N; class C { }");
+        var first = await RunAsync(["analyze", Source], CancellationToken.None);
+        File.WriteAllText(Path.Combine(_folder.FullName, "Sample.slnx.eastguard.json"), """{"projects":{}}""");
+
+        var latest = await RunAsync(["show"], CancellationToken.None);
+        var second = await RunAsync(["analyze", Source], CancellationToken.None);
+
+        Assert.Equal(first.GetProperty("id").GetString(), latest.GetProperty("id").GetString());
+        Assert.True(second.GetProperty("complete").GetBoolean());
+        Assert.Equal(1, second.GetProperty("cacheHits").GetInt32());
+    }
+
+    [Fact]
     public async Task ExecuteAsync_TrailingComma_ReportsOnlyFmt07()
     {
         File.WriteAllText(Source, "int[] items = [1,];");
@@ -153,7 +168,7 @@ public sealed class CommandTests : IDisposable
         var options = Options.Parse(["analyze", path, "--no-save"]);
         var progress = new RecordedProgress();
 
-        var run = await AnalysisRunner.AnalyzeAsync(options, null, progress, CancellationToken.None);
+        var run = await AnalysisRunner.AnalyzeAsync(options, null, progress, null, CancellationToken.None);
 
         Assert.True(run.Complete);
         Assert.Equal(["Analyzing file...", "Verifying inputs..."], progress.Messages);
@@ -193,7 +208,7 @@ public sealed class CommandTests : IDisposable
         using var output = new StringWriter();
         string[] command = ["analyze", Source, "--no-save", "--store", _folder.FullName];
 
-        var exit = await Command.ExecuteAsync(command, output, CancellationToken.None);
+        var exit = await Command.ExecuteAsync(command, output, null, CancellationToken.None);
 
         Assert.Equal(0, exit);
         Assert.Empty(_folder.GetFiles("*.json"));
@@ -266,7 +281,7 @@ public sealed class CommandTests : IDisposable
         using var output = new StringWriter();
         string[] command = [.. args, "--store", _folder.FullName, "--json"];
 
-        var exit = await Command.ExecuteAsync(command, output, cancellationToken);
+        var exit = await Command.ExecuteAsync(command, output, null, cancellationToken);
         using var response = JsonDocument.Parse(output.ToString());
         var result = response.RootElement;
 

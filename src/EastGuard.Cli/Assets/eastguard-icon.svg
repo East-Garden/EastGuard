@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1254" height="1254" viewBox="0 0 1254 1254" role="img">
+<title>EastGuard</title>
+<defs>
+<linearGradient id="brand" gradientUnits="userSpaceOnUse" x1="240" y1="460" x2="1010" y2="610"><stop stop-color="#007cff"/><stop offset=".52" stop-color="#00d6ee"/><stop offset="1" stop-color="#00e8bc"/></linearGradient>
+<linearGradient id="word" x1="0" y1="0" x2="1" y2=".16"><stop stop-color="#167bff"/><stop offset=".52" stop-color="#04bdec"/><stop offset="1" stop-color="#03d4b8"/></linearGradient>
+</defs>
+<rect width="100%" height="100%" fill="#04090f"/>
+<g fill="none" stroke="url(#brand)" stroke-linejoin="round"><path stroke-width="50" d="M627 151 L993 311 V575 C993 805 877 954 627 1085 C377 954 261 805 261 575 V311Z"/>
+  <path stroke-width="29" stroke-linejoin="miter" d="M627 350V455 M477 555V455H777V555 M477 555V640 M777 555V640 M407 738V640H547V738 M707 738V640H847V738"/>
+  <g fill="url(#brand)" stroke="none">
+    <rect x="579" y="302" width="96" height="96"/>
+    <rect x="429" y="507" width="96" height="96"/>
+    <rect x="729" y="507" width="96" height="96"/>
+    <rect x="359" y="690" width="96" height="96"/>
+    <rect x="499" y="690" width="96" height="96"/>
+    <rect x="659" y="690" width="96" height="96"/>
+    <rect x="799" y="690" width="96" height="96"/>
+  </g>
+</g>
+</svg>

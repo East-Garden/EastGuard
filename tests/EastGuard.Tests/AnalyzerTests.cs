@@ -12,19 +12,17 @@ public sealed class AnalyzerTests
     public void SupportedDiagnostics_MatchDocumentChecksInCatalog()
     {
         var descriptors = new EastGuardAnalyzer().SupportedDiagnostics;
-        var groups = RuleCatalog.Current.Active.Where(group => !group.Ids.Contains("ARK-02"));
-        Assert.Equal(groups.Sum(group => group.Checks.Length), descriptors.Length);
+        var groups = RuleCatalog.Current.Active;
+        Assert.Equal(10, descriptors.Length);
 
-        foreach (var group in groups)
+        foreach (var descriptor in descriptors)
         {
-            foreach (var check in group.Checks)
-            {
-                var descriptor = Assert.Single(descriptors, d => d.Id == check.Id);
-                Assert.True(descriptor.IsEnabledByDefault);
-                Assert.Equal(DiagnosticSeverity.Warning, descriptor.DefaultSeverity);
-                Assert.Equal(check.Message, descriptor.Title.ToString());
-                Assert.Contains(group.Ids.Single(), descriptor.MessageFormat.ToString());
-            }
+            var group = Assert.Single(groups, candidate => candidate.Checks.Any(check => check.Id == descriptor.Id));
+            var check = Assert.Single(group.Checks, candidate => candidate.Id == descriptor.Id);
+            Assert.True(descriptor.IsEnabledByDefault);
+            Assert.Equal(DiagnosticSeverity.Warning, descriptor.DefaultSeverity);
+            Assert.Equal(check.Message, descriptor.Title.ToString());
+            Assert.Contains(group.Ids.Single(), descriptor.MessageFormat.ToString());
         }
     }
 

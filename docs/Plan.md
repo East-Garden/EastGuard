@@ -18,6 +18,12 @@ initial design and feasibility assessment. It includes a Swedish snapshot of thi
 | 0.2 · Rule extensions | FMT-07, FMT-09 and an opt-in project-level ARK-02 check. Paired migration exclusion. | Tests for exclusions, separate IDs, switches, graph reachability and missing roles. |
 | IDE integration | Roslyn analyzer package for EG0001 through EG0010. | Analyzer driver tests and a two-project package smoke test. |
 
+## Analysis expansion on this branch
+
+Added 147 rule IDs with partial checks. The CLI separates manual review and pending decisions
+from measured coverage. See [boundaries](Architecture.md#boundaries) for the remaining choices.
+The original reference evaluation predates this expansion. Precision on external workloads is unknown.
+
 ## Next milestones
 
 1. **Measure larger workloads.** Keep paired fresh and reused runs, including compiler, generator, and

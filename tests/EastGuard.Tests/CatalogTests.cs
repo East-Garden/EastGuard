@@ -21,7 +21,7 @@ public sealed class CatalogTests
         Assert.Equal(264, catalog.Groups.Length);
         Assert.Equal(271, ids.Count);
         Assert.Distinct(ids);
-        Assert.Equal(11, checks.Count);
+        Assert.Equal(158, checks.Count);
         Assert.Distinct(checks);
     }
 

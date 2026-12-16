@@ -211,7 +211,12 @@ internal static class Report
             var count = run.Files.Count(f => f.Rules.Contains(rule));
             var violations = run.Findings.Count(f => f.Rule == rule && f.Kind == "violation");
             var reviews = run.Findings.Count(f => f.Rule == rule && f.Kind == "review");
-            var projects = rule == "ARK-02" ? run.PresentationVariants : 0;
+            var projects = rule switch
+            {
+                "ARK-02" => run.PresentationVariants,
+                "ARK-01" or "NULL-04" => run.ReviewedProjects,
+                _ => 0
+            };
             result.Add(new Coverage(rule, count, projects, violations, reviews));
         }
 

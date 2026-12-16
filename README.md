@@ -1,8 +1,13 @@
 # EastGuard
 
-EastGuard checks C# against Personal Coding Standard 1.0 in the IDE, during builds and through a local .NET tool.
-It includes 11 diagnostics across 10 rule IDs. Start with a summary, inspect selected findings,
+![EastGuard shield and wordmark](docs/assets/eastguard-logo.svg)
+
+EastGuard is a local .NET tool for checking C# against Personal Coding Standard 1.0.
+Its optional analyzer reports EG0001 through EG0010 in C# editors and builds. The CLI includes
+158 diagnostics across 157 rule IDs. Start with a summary, inspect selected findings,
 and look up the reasoning and exceptions only when needed. The catalog tracks all 271 IDs.
+The remaining 100 manual rules and 14 IDs awaiting decisions are available through `checklist`.
+A partial check detects specific patterns. Passing it cannot establish full compliance.
 
 See the [English and Swedish source documents](docs/sources/README.md) for the standard, review checklist,
 original proposal and initial rule matrix. The [implementation plan](docs/Plan.md) tracks ongoing work.
@@ -79,6 +84,9 @@ execute project code. For a strict read-only reference, use a separate restored 
 & $eg show --project Core --file Service.cs --symbol Read --offset 0 --limit 5 --json
 & $eg show --rule EG0002
 & $eg explain CS-08
+& $eg analyze ./OrderForm.razor --no-save
+& $eg checklist
+& $eg checklist --rule TEST-01 --json
 & $eg rules
 & $eg rules --all --json
 ```
@@ -86,7 +94,13 @@ execute project code. For a strict read-only reference, use a separate restored 
 `analyze` accepts a single path. For `.csproj`, `.sln` and `.slnx` it loads the restored C# projects
 and their references. Standalone `.cs` analysis uses Roslyn's default parse settings and applicable
 `.editorconfig` files. It lacks project symbols, type binding, symbol names, migration pairing,
-LINQ-05 and ARK-02. Conditional compilation can therefore select different branches.
+semantic checks (LINQ-05, MET-03, VAR-01 and ASYNC-01), STR-10 and project checks.
+Conditional compilation can therefore select different branches.
+
+Use `analyze` on a standalone `.razor` file for seven limited markup checks. Workspace analysis also
+inspects Razor files supplied as additional documents. This increases the reported document count.
+The lightweight markup scanner handles simple start tags before the first inline code section.
+It cannot validate complex Razor expressions, component semantics or the rendered DOM.
 
 `show` searches a saved run. File, project and symbol filters use case-insensitive substring matching.
 Rule and diagnostic filters use exact IDs. The default limit is 20. Offsets start at zero. Lines and
@@ -150,7 +164,11 @@ a newly computed result.
 Paired EF migration files are excluded from workspace style checks and counted in `excludedMigrations`.
 They remain in the compilation. FMT-07 covers trailing commas in initializer-like constructs.
 FMT-09 checks a return after another statement only inside explicit braces. An unbraced switch
-section is exempt. FMT-06 and FMT-08 have separate entries pending implementation.
+section is exempt. FMT-06 reviews multiple assignments on one line. FMT-08 checks spacing next to control structures.
+
+Use `checklist` for a Markdown task list or `checklist --json` for structured items. A manual item
+requires human judgment. A pending item describes an unresolved configuration or rule ownership
+decision. Neither counts as checked. See [check boundaries and pending decisions](docs/Architecture.md#boundaries).
 
 For agents, `analyze --json` returns counts, coverage and phase timings. `show --json` adds a page of
 `findings`. `violations` and `reviews` cover the whole run. `matched` is the filtered count before paging.

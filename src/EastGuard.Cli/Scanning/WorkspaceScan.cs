@@ -146,6 +146,18 @@ internal static class WorkspaceScan
         run.Timings.CompilationMs += clock.ElapsedMilliseconds;
         clock.Restart();
 
+        options.GlobalOptions.TryGetValue("build_property.RootNamespace", out var rootNamespace);
+        ProjectReviews.Analyze(run, variant, compilation.Options);
+        var components = project.AdditionalDocuments
+            .Where(d => d.FilePath?.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) == true);
+
+        foreach (var component in components)
+        {
+            var text = await component.GetTextAsync(cancellationToken);
+            var paired = project.Documents.Any(d => d.FilePath == component.FilePath + ".cs");
+            ComponentScan.Analyze(run, component.FilePath!, text, variant, paired, cancellationToken);
+        }
+
         foreach (var document in project.Documents.OrderBy(d => d.FilePath, StringComparer.Ordinal))
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -160,7 +172,7 @@ internal static class WorkspaceScan
 
             var model = compilation.GetSemanticModel(unit.SyntaxTree);
             var style = FileStyle.FromProject(options.GetOptions(unit.SyntaxTree));
-            var input = new SourceInput(unit, variant, style, model);
+            var input = new SourceInput(unit, variant, style, model, rootNamespace);
             scan.Analyze(input, cancellationToken);
         }
 

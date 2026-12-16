@@ -22,7 +22,7 @@ internal static class AnalysisRunner
         {
             Target = Path.GetFullPath(target),
             Profile = options.Profile == null ? null : Path.GetFullPath(options.Profile),
-            Scope = extension == ".cs" ? "syntax" : "workspace"
+            Scope = extension is ".cs" or ".razor" ? "syntax" : "workspace"
         };
 
         try
@@ -30,14 +30,24 @@ internal static class AnalysisRunner
             var scan = new SourceScan(run, previous);
             run.Inputs[run.Target] = InputHash.Read(run.Target);
 
-            if (extension == ".cs")
+            if (extension is ".cs" or ".razor")
             {
                 if (run.Profile != null)
                 {
                     run.Issues.Add("A project profile requires a project or solution.");
                 }
 
-                AnalyzeFile(run, scan, cancellationToken);
+                if (extension == ".razor")
+                {
+                    var text = SourceText.From(await File.ReadAllTextAsync(run.Target, cancellationToken));
+                    var companion = run.Target + ".cs";
+                    run.Inputs[companion] = File.Exists(companion) ? InputHash.Read(companion) : "";
+                    ComponentScan.Analyze(run, run.Target, text, null, File.Exists(companion), cancellationToken);
+                }
+                else
+                {
+                    AnalyzeFile(run, scan, cancellationToken);
+                }
             }
             else if (extension is ".csproj" or ".sln" or ".slnx")
             {
@@ -50,12 +60,12 @@ internal static class AnalysisRunner
             }
             else
             {
-                run.Issues.Add("Choose a .cs, .csproj, .sln or .slnx file.");
+                run.Issues.Add("Choose a .cs, .razor, .csproj, .sln or .slnx file.");
             }
 
             if (!run.Files.Any(f => f.Rules.Length > 0))
             {
-                run.Issues.Add("No eligible C# documents could be analyzed.");
+                run.Issues.Add("No eligible documents could be analyzed.");
             }
 
             if (InputHash.GetStatus(run) is "stale" or "unreadable")

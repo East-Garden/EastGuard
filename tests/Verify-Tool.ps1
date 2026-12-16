@@ -75,7 +75,8 @@ csharp_style_namespace_declarations = block_scoped
 
     $first = Invoke-EastGuardVerification @('analyze','Demo.slnx','--full')
     if (!$first.complete -or $first.projects.Count -ne 3 -or $first.documents -ne 3 -or
-        $first.reviews -ne 3 -or $first.violations -ne 2 -or $first.cacheHits) {
+        ($first.coverage | Where-Object rule -eq "STR-03").reviews -ne 2 -or
+        ($first.coverage | Where-Object rule -eq "FL-02").reviews -ne 1 -or $first.violations -ne 2 -or $first.cacheHits) {
         throw "Unexpected project variants, generated code or style results. $($first | ConvertTo-Json -Depth 4)"
     }
 
@@ -111,7 +112,8 @@ public class Item
 
     $changed = Invoke-EastGuardVerification @('analyze','Demo.slnx')
     $fresh = Invoke-EastGuardVerification @('analyze','Demo.slnx','--full')
-    if ($changed.cacheHits -ne 2 -or $changed.violations -ne 0 -or $changed.reviews -ne 3 -or
+    if ($changed.cacheHits -ne 2 -or $changed.violations -ne 0 -or ($changed.coverage | Where-Object rule -eq "STR-03").reviews -ne 2 -or
+        ($changed.coverage | Where-Object rule -eq "FL-02").reviews -ne 1 -or
         ($changed.coverage | ConvertTo-Json) -ne ($fresh.coverage | ConvertTo-Json)) {
         throw 'Incorrect cache reuse after a dependency changed.'
     }
@@ -131,7 +133,8 @@ public class Item
     dotnet sln Classic.sln add Client/Client.csproj Lib/Lib.csproj
     if ($LASTEXITCODE) { throw 'Could not add projects to the .sln file.' }
     $classic = Invoke-EastGuardVerification @('analyze','Classic.sln')
-    if ($classic.documents -ne 3 -or $classic.reviews -ne 3) { throw 'Unexpected .sln results.' }
+    if ($classic.documents -ne 3 -or ($classic.coverage | Where-Object rule -eq "STR-03").reviews -ne 2 -or
+        ($classic.coverage | Where-Object rule -eq "FL-02").reviews -ne 1) { throw 'Unexpected .sln results.' }
 
     Set-Content Lib/Source.cs 'namespace Library; public class Broken { Unknown value; }'
     $broken = Invoke-EastGuardVerification @('analyze','Lib/Lib.csproj') 2
@@ -232,7 +235,8 @@ public partial class Card
     dotnet restore Components/Components.csproj --source $packages -p:NuGetAudit=false -m:1
     if ($LASTEXITCODE) { throw 'Could not restore the synthetic component.' }
     $component = Invoke-EastGuardVerification @('analyze','Components/Components.csproj')
-    if (!$component.complete -or $component.documents -ne 1) { throw 'Razor or suppression failed.' }
+    if (!$component.complete -or $component.documents -ne 2 -or
+        ($component.coverage | Where-Object rule -eq "BLZ-06").reviews -ne 1) { throw 'Razor or suppression failed.' }
     Set-Content Components/Card.razor '<strong>@Caption</strong>'
     $markup = Invoke-EastGuardVerification @('show')
     if ($markup.freshness -ne 'stale') { throw 'Changes to generator inputs should invalidate history.' }

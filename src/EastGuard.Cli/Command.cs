@@ -10,11 +10,12 @@ internal static class Command
     private const string Help = """
         EastGuard · Personal Coding Standard 1.0
 
-        eastguard analyze <file.cs|project.csproj|solution.sln[x]> [--profile roles.json] [--full] [--no-save]
+        eastguard analyze <file.cs|file.razor|project.csproj|solution.sln[x]> [--profile roles.json] [--full] [--no-save]
         eastguard show [--run latest|id] [--rule ID] [--file text] [--project text]
                        [--symbol text] [--kind violation|review] [--limit N] [--offset N]
         eastguard compare <earlier-run-id> [--run latest|id]
         eastguard rules [--all]
+        eastguard checklist [--rule ID]
         eastguard explain <rule-id|diagnostic-id>
 
         All commands support --json. Runs are stored per working directory or in --store <folder>.
@@ -31,6 +32,13 @@ internal static class Command
         }
 
         var options = Options.Parse(args);
+
+        if (options.Command == "checklist")
+        {
+            WriteChecklist(options, output);
+
+            return 0;
+        }
 
         if (options.Command is "rules" or "explain")
         {
@@ -68,6 +76,30 @@ internal static class Command
         return saved.Run.Complete ? 0 : 2;
     }
 
+    private static void WriteChecklist(Options options, TextWriter output)
+    {
+        var catalog = RuleCatalog.Current;
+        var selected = options.Rule == null ? null : catalog.GetRule(options.Rule);
+        var items = catalog.Groups
+            .Where(g => g.Status is "manual" or "pending" && (selected == null || selected == g))
+            .Select(g => new { g.Ids, g.Status, g.Title, g.Action })
+            .ToArray();
+
+        if (options.Json)
+        {
+            output.WriteLine(JsonSerializer.Serialize(items, JsonSerializerOptions.Web));
+
+            return;
+        }
+
+        foreach (var item in items)
+        {
+            var ids = string.Join(", ", item.Ids);
+            output.WriteLine($"- [ ] {ids} · {item.Status} · {item.Title}");
+            output.WriteLine($"  {item.Action}");
+        }
+    }
+
     private static void WriteRules(Options options, TextWriter output)
     {
         var catalog = RuleCatalog.Current;
@@ -91,7 +123,7 @@ internal static class Command
 
             foreach (var check in group.Checks)
             {
-                output.WriteLine($"{check.Id}  {check.Message}. {check.Reason}");
+                output.WriteLine($"{check.Id}  {check.Message.TrimEnd('.')}. {check.Reason}");
             }
 
             if (group.Action != null)

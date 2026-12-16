@@ -14,7 +14,8 @@
     <EmbeddedResource Include="Catalog/Rules.json" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
     <None Include="../../docs/assets/eastguard-logo.svg" Pack="true" PackagePath="docs/assets/" />
-    <None Update="Assets/eastguard-icon.png" Pack="true" PackagePath="/" />
+    <None Remove="Assets/eastguard-icon.png" />
+    <None Include="Assets/eastguard-icon.png" Pack="true" PackagePath="eastguard-icon.png" />
     <ProjectReference Include="../EastGuard.Analysis/EastGuard.Analysis.csproj" />
     <PackageReference Include="Microsoft.Build.Locator" Version="1.7.8" />
     <PackageReference Include="Microsoft.Build" Version="18.0.2" ExcludeAssets="runtime" PrivateAssets="all" />

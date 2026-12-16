@@ -26,7 +26,11 @@ internal static class Program
         {
             if (!Console.IsOutputRedirected && !Console.IsErrorRedirected && !args.Contains("--json"))
             {
-                Console.Error.WriteLine(Banner);
+                var colorTerm = Environment.GetEnvironmentVariable("COLORTERM");
+                var useColor = Environment.GetEnvironmentVariable("NO_COLOR") is null &&
+                    Environment.GetEnvironmentVariable("TERM") != "dumb" &&
+                    colorTerm is "truecolor" or "24bit";
+                Console.Error.WriteLine(useColor ? $"\u001b[38;2;34;193;230m{Banner}\u001b[0m" : Banner);
                 Console.Error.WriteLine();
             }
 

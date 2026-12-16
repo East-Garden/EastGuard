@@ -99,9 +99,69 @@ jobs:
           retention-days: 14
           compression-level: 0
 
+  windows-cli:
+    name: Build and verify Windows CLI
+    needs: verify
+    runs-on: windows-2025
+    timeout-minutes: 15
+    outputs:
+      artifact: ${{ steps.delivery.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish Windows x64 executable
+        shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          $publish = Join-Path $env:RUNNER_TEMP 'eastguard-publish'
+          # Extract the bundled Roslyn assemblies and their adjacent MSBuild hosts together.
+          dotnet publish src/EastGuard.Cli -c Release -r win-x64 --no-self-contained `
+            -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true `
+            -p:PackAsTool=false -p:DebugType=embedded -p:Version="$env:PACKAGE_VERSION" -o $publish
+          if ($LASTEXITCODE) { throw 'Windows CLI publishing failed.' }
+
+          $directory = New-Item -ItemType Directory -Path artifacts/windows
+          $executable = Join-Path $directory.FullName "EastGuard.Cli.${env:PACKAGE_VERSION}.win-x64.exe"
+          Copy-Item -LiteralPath (Join-Path $publish 'EastGuard.Cli.exe') -Destination $executable
+          "EASTGUARD_EXE=$executable" >> $env:GITHUB_ENV
+
+      - name: Verify the standalone executable
+        shell: pwsh
+        run: |
+          & $env:EASTGUARD_EXE explain CS-06
+          if ($LASTEXITCODE) { throw 'The Windows executable could not explain a rule.' }
+          dotnet restore EastGuard.slnx
+          if ($LASTEXITCODE) { throw 'Could not restore the solution for self-analysis.' }
+          $json = & $env:EASTGUARD_EXE analyze EastGuard.slnx --no-save --json
+          if ($LASTEXITCODE) { throw 'Self-analysis with the Windows executable failed.' }
+          $result = $json | ConvertFrom-Json
+          if (!$result.complete -or $result.documents -lt 1 -or $result.violations -ne 0) {
+            throw 'The Windows executable did not complete a clean solution analysis.'
+          }
+
+      - name: Deliver verified Windows executable
+        id: delivery
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: EastGuard-Windows-${{ github.sha }}
+          path: ${{ env.EASTGUARD_EXE }}
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
+
   release:
     name: Publish GitHub release
-    needs: verify
+    needs: [verify, windows-cli]
     if: >-
       github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
@@ -112,10 +172,10 @@ jobs:
       contents: write
       actions: read
     steps:
-      - name: Download the tested packages
+      - name: Download the tested release assets
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.verify.outputs.artifact }}
+          artifact-ids: ${{ needs.verify.outputs.artifact }},${{ needs.windows-cli.outputs.artifact }}
           merge-multiple: true
 
       - name: Release the verified commit
@@ -128,12 +188,14 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           package="EastGuard.Cli.$VERSION.nupkg"
           analyzer="EastGuard.Analyzers.$VERSION.nupkg"
+          executable="EastGuard.Cli.$VERSION.win-x64.exe"
           test -s "$package"
           test -s "$analyzer"
+          test -s "$executable"
           head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then
             echo "Skipping superseded commit $GITHUB_SHA."
             exit 0
           fi
-          gh release create "v$VERSION" "$package" "$analyzer" --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" "$package" "$analyzer" "$executable" --target "$GITHUB_SHA" \
             --title "EastGuard $VERSION" --generate-notes

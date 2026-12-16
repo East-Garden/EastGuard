@@ -23,6 +23,10 @@ original, the review checklist, and guidance for coding agents.
 
 ## Get started
 
+On Windows x64, download `EastGuard.Cli.<version>.win-x64.exe` from
+[GitHub Releases](https://github.com/East-Garden/EastGuard/releases) and run it directly. The
+executable requires the .NET 10 x64 runtime. Install the .NET 10 SDK to analyze projects or solutions.
+
 Install the .NET 10 SDK. Download the `EastGuard.Cli` package from
 [GitHub Releases](https://github.com/East-Garden/EastGuard/releases) and place the `.nupkg` in a
 `packages` directory under your working directory.

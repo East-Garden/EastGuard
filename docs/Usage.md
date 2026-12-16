@@ -124,9 +124,20 @@ See [reuse and freshness](Architecture.md#reuse-and-freshness) for the scope of 
 ## Check project dependencies with roles
 
 ARK-02 finds direct and transitive paths from presentation projects to application implementations.
-To enable it, assign a role to every project file in the loaded graph. Paths are relative to the
-profile file. Use `other` for public contracts, libraries, and unrelated projects. Keep startup and
-presentation in separate roles.
+For a project or solution, EastGuard looks beside the input for `<target>.egsettings.json`, then
+`<target>.egsettings`, then the older `<target>.eastguard.json` name. If no profile exists, an
+interactive run offers to create `<target>.egsettings.json`. Answer `y` to generate the profile
+from the loaded project graph and check ARK-02 in the same run. Press Enter to continue without
+a profile. JSON and non-interactive runs reuse existing profiles and skip the prompt.
+
+The generated profile maps each project file once, including project references. It infers roles
+from project name suffixes. `Presentation`, `UI`, and `Views` map to `presentation`. `Application`
+and `ApplicationServices` map to `application`. `Web` maps to `startup` when the graph has a separate
+presentation project and to `presentation` otherwise. `Host`, `AppHost`, `Startup`, `Worker`, and
+`MailHandler` map to `startup`. Other projects, including contracts and libraries, map to `other`.
+Review the inferred roles and update the map as your project graph changes.
+
+Use `--profile` to select an existing custom profile. Paths in the map are relative to the profile file.
 
 ```json
 {
@@ -144,5 +155,6 @@ eastguard analyze ./App.slnx --profile ./roles.json
 eastguard show --rule ARK-02
 ```
 
-Coverage stays at zero for ARK-02 without a profile. An incomplete map fails the run. Findings
-point to the start of the project file and show one shortest path for each reachable destination.
+Coverage stays at zero for ARK-02 without a profile or when the graph has no presentation or
+application role. An incomplete map fails the run. Findings point to the start of the project file
+and show one shortest path for each reachable destination.

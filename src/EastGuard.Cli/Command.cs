@@ -21,16 +21,26 @@ internal static class Command
         All commands support --json. Runs are stored per working directory or in --store <folder>.
         Banner options: --no-banner, --quiet, --no-color, --banner-mode auto|full|compact|minimal,
                         --banner-aspect-ratio <cell height / width>
+        Analyze reuses <target>.egsettings.json or <target>.egsettings.
+        Interactive analysis offers to create a profile for ARK-02 when one is missing.
         Use --no-progress with analyze to hide the interactive spinner.
         Analyze trusted projects only. MSBuild and source generators can run project code.
         """;
 
-    public static async Task<int> ExecuteAsync(string[] args, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> ExecuteAsync(
+        string[] args,
+        TextWriter output,
+        ProfilePrompt? profilePrompt,
+        CancellationToken cancellationToken)
     {
-        return await ExecuteAsync(Options.Parse(args), output, cancellationToken);
+        return await ExecuteAsync(Options.Parse(args), output, profilePrompt, cancellationToken);
     }
 
-    public static async Task<int> ExecuteAsync(Options options, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> ExecuteAsync(
+        Options options,
+        TextWriter output,
+        ProfilePrompt? profilePrompt,
+        CancellationToken cancellationToken)
     {
         if (options.Command == "help")
         {
@@ -58,6 +68,7 @@ internal static class Command
 
         if (options.Command == "analyze")
         {
+            var profile = await ProjectRoleProfile.SelectAsync(options, profilePrompt, cancellationToken);
             await using var progress = AnalysisProgress.Start(options);
             AnalysisRun? previous = null;
 
@@ -67,7 +78,7 @@ internal static class Command
                 previous = store.FindLatest()?.Run;
             }
 
-            var run = await AnalysisRunner.AnalyzeAsync(options, previous, progress, cancellationToken);
+            var run = await AnalysisRunner.AnalyzeAsync(options, previous, progress, profile, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var id = "unsaved";
 

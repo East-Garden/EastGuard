@@ -6,6 +6,8 @@ namespace EastGuard.Cli.Runs;
 
 internal sealed class RunStore(string directory)
 {
+    private const string RunSuffix = ".eastguard.json";
+
     public static string DefaultDirectory()
     {
         var root = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -23,7 +25,7 @@ internal sealed class RunStore(string directory)
         var temporary = Path.Combine(directory, $"{Guid.NewGuid():N}.tmp");
 
         File.WriteAllBytes(temporary, bytes);
-        File.Move(temporary, Path.Combine(directory, id + ".eastguard.json"));
+        File.Move(temporary, Path.Combine(directory, id + RunSuffix));
 
         return id;
     }
@@ -35,17 +37,12 @@ internal sealed class RunStore(string directory)
             return null;
         }
 
-        var path = Directory.EnumerateFiles(directory, "*.eastguard.json")
+        var id = Directory.EnumerateFiles(directory, "*" + RunSuffix)
+            .Select(path => Path.GetFileName(path)[..^RunSuffix.Length])
+            .Where(IsRunId)
             .Max(StringComparer.Ordinal);
 
-        if (path == null)
-        {
-            return null;
-        }
-
-        var id = Path.GetFileName(path)[..^".eastguard.json".Length];
-
-        return Read(id);
+        return id == null ? null : Read(id);
     }
 
     public SavedRun Get(string id)
@@ -60,12 +57,12 @@ internal sealed class RunStore(string directory)
 
     private SavedRun Read(string id)
     {
-        if (id.Length != 38 || id[21] != '-' || !id[..21].All(char.IsAsciiDigit) || !id[22..].All(char.IsAsciiHexDigit))
+        if (!IsRunId(id))
         {
             throw new ArgumentException("Invalid run ID.");
         }
 
-        var bytes = File.ReadAllBytes(Path.Combine(directory, id + ".eastguard.json"));
+        var bytes = File.ReadAllBytes(Path.Combine(directory, id + RunSuffix));
         var digest = Convert.ToHexString(SHA256.HashData(bytes));
 
         if (id[22..] != digest[..16])
@@ -81,6 +78,11 @@ internal sealed class RunStore(string directory)
         }
 
         return new SavedRun(id, run);
+    }
+
+    private static bool IsRunId(string id)
+    {
+        return id.Length == 38 && id[21] == '-' && id[..21].All(char.IsAsciiDigit) && id[22..].All(char.IsAsciiHexDigit);
     }
 }
 

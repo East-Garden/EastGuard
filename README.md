@@ -82,11 +82,12 @@ See [terminal implementation and host limits](docs/Architecture.md#terminal-bann
 
 ## IDE and build warnings
 
-Use a C# host with Roslyn 4.8 or later. Download `EastGuard.Analyzers` from the private release
-or build the package locally from this repository with the .NET 10 SDK.
+Use a C# host with Roslyn 4.8 or later. Download `EastGuard.Analyzers` from
+[GitHub Releases](https://github.com/East-Garden/EastGuard/releases) or build the package locally
+from this repository with the .NET 10 SDK.
 
 ```sh
-dotnet pack src/EastGuard.Analysis -c Release -o artifacts/packages -p:Version=0.4.0
+dotnet pack src/EastGuard.Analysis -c Release -o artifacts/packages -p:Version=0.6.0
 ```
 
 Add the folder containing the package as a NuGet source in the **consuming** solution.
@@ -97,7 +98,7 @@ With central package management, put the version in `Directory.Packages.props` i
 
 ```xml
 <ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
-  <PackageReference Include="EastGuard.Analyzers" Version="0.4.0" PrivateAssets="all" />
+  <PackageReference Include="EastGuard.Analyzers" Version="0.6.0" PrivateAssets="all" />
 </ItemGroup>
 ```
 

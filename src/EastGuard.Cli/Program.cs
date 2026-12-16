@@ -20,7 +20,7 @@ internal static class Program
             var options = Options.Parse(args);
             await ConsoleBanner.TryWriteAsync(options, cancellation.Token);
 
-            return await Command.ExecuteAsync(options, Console.Out, cancellation.Token);
+            return await Command.ExecuteAsync(options, Console.Out, ProfilePrompt.ForConsole(), cancellation.Token);
         }
         catch (OperationCanceledException)
         {

@@ -16,7 +16,7 @@ internal sealed class AnalysisRun
     public required string Target { get; init; }
     public required string Scope { get; init; }
     public string? SdkPath { get; set; }
-    public string? Profile { get; init; }
+    public string? Profile { get; set; }
     public int ReviewedProjects { get; set; }
     public int PresentationVariants { get; set; }
     public long Milliseconds { get; set; }

@@ -1,0 +1,69 @@
+name: EastGuard
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eastguard-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    name: Build, test and package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Verify standard, catalog and translations
+        shell: pwsh
+        run: ./tests/Verify-Sources.ps1
+
+      - name: Restore
+        run: dotnet restore EastGuard.slnx
+
+      - name: Build
+        run: dotnet build EastGuard.slnx -c Release --no-restore
+
+      - name: Test
+        run: dotnet test EastGuard.slnx -c Release --no-build
+
+      - name: Analyze EastGuard
+        shell: pwsh
+        run: |
+          $json = dotnet run --project src/EastGuard.Cli -c Release --no-build -- analyze EastGuard.slnx --no-save --json
+          if ($LASTEXITCODE) { throw 'Self-analysis failed.' }
+          $result = $json | ConvertFrom-Json
+          if (!$result.complete) { throw 'Self-analysis was incomplete.' }
+          Write-Host "Violations: $($result.violations). Review items: $($result.reviews)."
+          if ($result.violations -ne 0) { throw 'Self-analysis found violations.' }
+
+      - name: Pack CLI
+        run: dotnet pack src/EastGuard.Cli -c Release --no-restore -o artifacts/packages
+
+      - name: Verify packaged CLI
+        shell: pwsh
+        run: ./tests/Verify-Tool.ps1
+
+      - name: Deliver verified CLI
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: EastGuard.Cli-${{ github.sha }}
+          path: artifacts/packages/EastGuard.Cli.*.nupkg
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0

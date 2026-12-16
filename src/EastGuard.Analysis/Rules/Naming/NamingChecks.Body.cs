@@ -38,9 +38,9 @@ public static partial class NamingChecks
 
         public bool Collect(ControlFlowGraph graph)
         {
-            if (!Fits(method.Name) || !Fits(method.ContainingType.ToDisplayString()) ||
-                !Fits(method.ReturnType.ToDisplayString()) ||
-                !method.Parameters.All(p => Fits(p.Type.ToDisplayString())))
+            if (!TryRecordName(method.Name) || !TryRecordName(method.ContainingType.ToDisplayString()) ||
+                !TryRecordName(method.ReturnType.ToDisplayString()) ||
+                !method.Parameters.All(p => TryRecordName(p.Type.ToDisplayString())))
             {
                 return false;
             }
@@ -126,16 +126,18 @@ public static partial class NamingChecks
                     Behavior ??= new Evidence($"returns the result of {binary.OperatorKind}", binary);
                 }
 
-                return Count(binary.OperatorKind.ToString(), binary.Type);
+                return TryRecordOperation(binary.OperatorKind.ToString(), binary.Type);
             }
 
             return result switch
             {
-                IInvocationOperation call => Count(Target(call.TargetMethod), call.Instance?.Type ??
-                    call.TargetMethod.ContainingType),
-                IUnaryOperation { OperatorMethod: null } unary => Count(unary.OperatorKind.ToString(), unary.Type),
-                IMemberReferenceOperation member => Count(Target(member.Member), member.Member.ContainingType),
-                _ => Count("value", result.Type)
+                IInvocationOperation call => TryRecordOperation(
+                    Target(call.TargetMethod), call.Instance?.Type ?? call.TargetMethod.ContainingType),
+                IUnaryOperation { OperatorMethod: null } unary =>
+                    TryRecordOperation(unary.OperatorKind.ToString(), unary.Type),
+                IMemberReferenceOperation member =>
+                    TryRecordOperation(Target(member.Member), member.Member.ContainingType),
+                _ => TryRecordOperation("value", result.Type)
             };
         }
 
@@ -143,7 +145,7 @@ public static partial class NamingChecks
         {
             var target = Target(call.TargetMethod);
 
-            if (!Count(target, call.Instance?.Type ?? call.TargetMethod.ContainingType))
+            if (!TryRecordOperation(target, call.Instance?.Type ?? call.TargetMethod.ContainingType))
             {
                 return false;
             }
@@ -192,12 +194,12 @@ public static partial class NamingChecks
                     external = parameter.Parameter.RefKind == RefKind.Ref;
                     break;
                 case ILocalReferenceOperation local:
-                    return Count(local.Local.Name, local.Type);
+                    return TryRecordOperation(local.Local.Name, local.Type);
                 default:
                     return true;
             }
 
-            if (!Count(name, type))
+            if (!TryRecordOperation(name, type))
             {
                 return false;
             }
@@ -219,10 +221,10 @@ public static partial class NamingChecks
         }
 
         // Skip a method as a whole when its signatures or operations exceed the analysis budget.
-        private bool Count(string name, ITypeSymbol? receiver) =>
-            ++_operations <= MaxOperations && Fits(name) && Fits(receiver?.ToDisplayString() ?? "");
+        private bool TryRecordOperation(string name, ITypeSymbol? receiver) =>
+            ++_operations <= MaxOperations && TryRecordName(name) && TryRecordName(receiver?.ToDisplayString() ?? "");
 
-        private bool Fits(string name)
+        private bool TryRecordName(string name)
         {
             _characters += name.Length;
 

@@ -13,17 +13,21 @@ internal static class AnalysisRunner
     public static async Task<AnalysisRun> AnalyzeAsync(
         Options options,
         AnalysisRun? previous,
+        IProgress<string>? progress,
         CancellationToken cancellationToken,
         IBoundSourceCollector? collector = null)
     {
         var clock = Stopwatch.StartNew();
         var target = options.Argument;
         var extension = Path.GetExtension(target).ToLowerInvariant();
+        var standalone = extension is ".cs" or ".razor";
+        progress?.Report(standalone ? "Analyzing file..." : "Loading workspace...");
+
         var run = new AnalysisRun
         {
             Target = Path.GetFullPath(target),
             Profile = options.Profile == null ? null : Path.GetFullPath(options.Profile),
-            Scope = extension is ".cs" or ".razor" ? "syntax" : "workspace"
+            Scope = standalone ? "syntax" : "workspace"
         };
 
         try
@@ -31,7 +35,7 @@ internal static class AnalysisRunner
             var scan = new SourceScan(run, previous, collector);
             run.Inputs[run.Target] = InputHash.Read(run.Target);
 
-            if (extension is ".cs" or ".razor")
+            if (standalone)
             {
                 if (run.Profile != null)
                 {
@@ -57,7 +61,7 @@ internal static class AnalysisRunner
                     run.SdkPath = MSBuildLocator.RegisterDefaults().MSBuildPath;
                 }
 
-                await WorkspaceScan.AnalyzeAsync(run, scan, cancellationToken);
+                await WorkspaceScan.AnalyzeAsync(run, scan, progress, cancellationToken);
             }
             else
             {
@@ -68,6 +72,8 @@ internal static class AnalysisRunner
             {
                 run.Issues.Add("No eligible documents could be analyzed.");
             }
+
+            progress?.Report("Verifying inputs...");
 
             if (InputHash.GetStatus(run) is "stale" or "unreadable")
             {

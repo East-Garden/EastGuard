@@ -29,7 +29,7 @@ internal sealed class Workspace(string target, string split, Suite? suite) : IBo
         var options = new Options("analyze", target) { Full = true, NoSave = true };
         _run = compilerOnly
             ? CompileFixtures(token)
-            : await AnalysisRunner.AnalyzeAsync(options, null, token, baseline ? null : this);
+            : await AnalysisRunner.AnalyzeAsync(options, null, progress: null, token, baseline ? null : this);
         token.ThrowIfCancellationRequested();
 
         if (!_run.Complete)

@@ -56,7 +56,7 @@ without that override use the base version.
 
 ## Package delivery
 
-Pull requests verify the proposed version. Successful pushes and manual runs on private `main`
+Pull requests verify the proposed version. Successful pushes and manual runs on `main`
 keep the tested packages as an Actions artifact for 14 days, subject to repository policy.
 When the version increases and the commit is still at the tip of `main`, the release job tags
 that commit and attaches both tested `.nupkg` files to a GitHub Release with generated notes. Reserve

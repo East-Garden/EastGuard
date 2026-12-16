@@ -29,6 +29,16 @@ Design-time MSBuild can write intermediate files under `obj`. Build logic, gener
 diagnostic suppressors can execute project code. To preserve a reference checkout, analyze a
 separate restored copy or run a standalone file with `--no-save`.
 
+## Analysis progress
+
+In an interactive terminal, `analyze` shows a spinner and the current phase on standard error.
+For a workspace, the spinner shows which project is compiling and how many documents the scanner
+has reached in that project. Each target variant counts separately. The line clears before the
+report appears. Very short runs may finish before the first frame.
+
+Use `eastguard analyze ./App.slnx --no-progress` to hide the spinner and keep the text report.
+EastGuard also skips progress for `--json`, redirected output or error streams, CI and `TERM=dumb`.
+
 ## Inspect findings and rules
 
 ```sh

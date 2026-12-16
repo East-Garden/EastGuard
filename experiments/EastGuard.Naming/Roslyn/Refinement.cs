@@ -37,7 +37,9 @@ internal enum Change
 
 internal sealed record Refinement(Change Change, Label Label, string Description, ImmutableArray<string> EvidenceIds)
 {
-    public const Change Enabled = Change.None;
+    // Frozen comparison decisions in docs/RoslynNaming.md. Other switches are evaluation-only.
+    public const Change Enabled = Change.W1 | Change.Current | Change.Take | Change.Paths |
+        Change.Trig | Change.Trim | Change.C2 | Change.Step | Change.Parity | Change.V0 | Change.V1 | Change.V2;
 
     public static Change Parse(string value)
     {

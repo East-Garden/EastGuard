@@ -84,6 +84,9 @@ jobs:
           if ($LASTEXITCODE) { throw 'Analyzer packaging failed.' }
           ./tests/Verify-Analyzer.ps1 -Version $env:PACKAGE_VERSION
 
+      - name: Test local naming experiment without model assets
+        run: dotnet test tests/EastGuard.Naming.Tests -c Release -p:Version="$PACKAGE_VERSION"
+
       - name: Deliver verified packages
         id: delivery
         if: >-

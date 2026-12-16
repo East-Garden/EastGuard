@@ -25,10 +25,12 @@ Added 147 rule IDs with partial checks. The CLI separates manual review and pend
 from measured coverage. See [boundaries](Architecture.md#boundaries) for the remaining choices.
 The original reference evaluation predates this expansion. Precision on external workloads is unknown.
 
-## Proposed experiment
+## Local naming experiment
 
-The [local method naming plan](../plans/local-semantic-naming.md) gives an implementation agent
-a way to compare Roslyn with local classifiers on synthetic examples. Hosted inference is deferred.
+The [source-only runner and measured results](ExperimentalNaming.md) compare Roslyn, Laya and UniXcoder
+on synthetic examples from the [experiment plan](../plans/local-semantic-naming.md). Only the Roslyn
+hidden-write check met provisional targets. Gather independent examples before considering promotion.
+The released catalog and history stay unchanged. Hosted inference remains deferred.
 
 ## Next milestones
 

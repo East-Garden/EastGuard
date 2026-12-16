@@ -14,11 +14,13 @@ namespace EastGuard.Cli.Scanning;
 internal sealed class SourceScan
 {
     private readonly AnalysisRun _run;
+    private readonly IBoundSourceCollector? _collector;
     private readonly Dictionary<string, IReadOnlyList<Observation>> _cache = [];
 
-    public SourceScan(AnalysisRun run, AnalysisRun? previous)
+    public SourceScan(AnalysisRun run, AnalysisRun? previous, IBoundSourceCollector? collector = null)
     {
         _run = run;
+        _collector = collector;
 
         if (previous is { Complete: true } && previous.Engine == run.Engine)
         {
@@ -101,6 +103,7 @@ internal sealed class SourceScan
 
         if (input.Model != null)
         {
+            _collector?.Collect(input, cancellationToken);
             var semantic = LinqCheck.Analyze(root, input.Model, cancellationToken)
                 .Concat(SemanticChecks.Analyze(root, input.Model, cancellationToken));
 
@@ -197,3 +200,8 @@ internal sealed record SourceInput(
     FileStyle Style,
     SemanticModel? Model,
     string? RootNamespace = null);
+
+internal interface IBoundSourceCollector
+{
+    void Collect(SourceInput input, CancellationToken cancellationToken);
+}

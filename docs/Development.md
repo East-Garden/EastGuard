@@ -2,6 +2,7 @@
 
 Read the [project instructions](../AGENTS.md) for the Git workflow and verification requirements.
 The [architecture guide](Architecture.md#adding-a-check) describes how to add or change a check.
+For the optional source-only classifier comparison, see [Experimental naming](ExperimentalNaming.md).
 
 ## Build and verify
 
@@ -35,6 +36,8 @@ tests Release, analyzes the solution, packs the CLI and analyzer, and runs both 
 self-analysis or violations fail the workflow. Review findings are informational. The packaged
 smoke test covers ARK-02 with a roles profile. A Windows runner publishes the single-file x64 CLI
 and verifies that the executable can explain a rule and analyze the solution on its own.
+CI also runs the separate naming tests without model
+assets. The optional CPU theory requires a local SDK-enabled build and prepared weights.
 
 ## Versioning
 

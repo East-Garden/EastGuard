@@ -1,7 +1,7 @@
 # EastGuard
 
 EastGuard is a local .NET tool for checking C# against Personal Coding Standard 1.0.
-This branch includes 158 diagnostics across 157 rule IDs. Start with a summary, inspect selected findings,
+It includes 158 diagnostics across 157 rule IDs. Start with a summary, inspect selected findings,
 and look up the reasoning and exceptions only when needed. The catalog tracks all 271 IDs.
 The remaining 100 manual rules and 14 IDs awaiting decisions are available through `checklist`.
 A partial check detects specific patterns. Passing it cannot establish full compliance.
@@ -12,13 +12,14 @@ original proposal and initial rule matrix. The [implementation plan](docs/Plan.m
 ## Quick start
 
 Use .NET 10 SDK. Development and packaging were verified on Windows with SDK 10.0.403.
-From the repository root in PowerShell, run the following commands.
+Use a full Git checkout with tags. From the repository root in PowerShell 7, run the following commands.
 
 ```powershell
+$version = (./scripts/Get-PackageVersion.ps1).Version
 dotnet restore EastGuard.slnx
-dotnet build EastGuard.slnx -c Release --no-restore
+dotnet build EastGuard.slnx -c Release --no-restore -p:Version=$version
 dotnet test EastGuard.slnx -c Release --no-build
-dotnet pack src/EastGuard.Cli -c Release -o artifacts/packages --no-restore
+dotnet pack src/EastGuard.Cli -c Release -o artifacts/packages --no-restore -p:Version=$version
 dotnet tool install EastGuard.Cli --tool-path ./artifacts/tools --source ./artifacts/packages
 $eg = (Resolve-Path ./artifacts/tools/eastguard.exe).Path
 & $eg analyze EastGuard.slnx
@@ -154,13 +155,33 @@ standard and translations, builds and tests Release, analyzes the solution, pack
 packaged smoke test. Incomplete analysis and violations fail the build. Reviews are informational.
 Self-analysis uses no roles profile, so ARK-02 is covered separately by the packaged test.
 
-For a successful push or manual run on `main` in the private repository, open **Actions → EastGuard**,
-select the run for the desired commit and download **EastGuard.Cli-<commit SHA>** under **Artifacts**.
-Extract the ZIP into an empty directory and install from that directory with the .NET 10 SDK:
+## Versioning and releases
+
+The [version script](scripts/Get-PackageVersion.ps1) reads all commits since the highest stable
+`vMAJOR.MINOR.PATCH` tag reachable from HEAD. Before the first tag, it uses the original version
+`0.2.0` from `Directory.Build.props` and the full history. The largest applicable bump wins once.
+
+| Conventional Commit | Bump | Example from 0.2.0 |
+| --- | --- | --- |
+| `feat!:`, `fix(cli)!:` or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer | Major | 1.0.0 |
+| `feat:` or `feat(scope):` | Minor | 0.3.0 |
+| `fix:` or `perf:`, with optional scope | Patch | 0.2.1 |
+| Other changes such as `docs:`, `ci:` or `test:` without breaking changes | None | 0.2.0 |
+
+Use a Conventional Commit title when squash merging. Only commits retained in Git history count.
+Fetch tags before local packaging. The build and pack commands above pass the calculated version
+to MSBuild. Without this override, local builds use the original version.
+
+Pull requests verify the proposed version. Successful pushes and manual runs on private `main`
+retain a ZIP artifact for 14 days (subject to repository policy). If the version increased and the
+commit is still the tip of `main`, a separate job creates a GitHub Release with generated notes,
+tags that commit and attaches the tested package. The job uses the built-in token with
+`contents: write`. Reserve stable version tags for this workflow. A full rerun after publication
+sees the tag and skips the release. No packages are pushed to a registry.
+
+Download the `.nupkg` from **Releases** or extract the ZIP from **Actions → EastGuard → Artifacts**
+into an empty directory. Install from that directory with the .NET 10 SDK:
 
 ```sh
 dotnet tool install EastGuard.Cli --tool-path ./tools --source .
 ```
-
-Artifacts expire after 14 days or earlier if repository policy requires it. Pull requests only verify the
-package. The workflow never pushes to a package registry or creates a GitHub Release.

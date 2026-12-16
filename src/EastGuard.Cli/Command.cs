@@ -19,19 +19,24 @@ internal static class Command
         eastguard explain <rule-id|diagnostic-id>
 
         All commands support --json. Runs are stored per working directory or in --store <folder>.
+        Banner options: --no-banner, --quiet, --no-color, --banner-mode auto|full|compact|minimal,
+                        --banner-aspect-ratio <cell height / width>
         Analyze trusted projects only. MSBuild and source generators can run project code.
         """;
 
     public static async Task<int> ExecuteAsync(string[] args, TextWriter output, CancellationToken cancellationToken)
     {
-        if (args.Length == 0 || args[0] is "--help" or "help" or "-h")
+        return await ExecuteAsync(Options.Parse(args), output, cancellationToken);
+    }
+
+    public static async Task<int> ExecuteAsync(Options options, TextWriter output, CancellationToken cancellationToken)
+    {
+        if (options.Command == "help")
         {
             output.WriteLine(Help);
 
             return 0;
         }
-
-        var options = Options.Parse(args);
 
         if (options.Command == "checklist")
         {

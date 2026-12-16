@@ -1,3 +1,4 @@
+using EastGuard.Cli.Banner;
 using EastGuard.Cli.Catalog;
 using EastGuard.Cli.Runs;
 
@@ -18,10 +19,16 @@ internal sealed record Options(string Command, string Argument)
     public bool Full { get; init; }
     public bool NoSave { get; init; }
     public bool All { get; init; }
+    public bool Quiet { get; init; }
+    public BannerOptions Banner { get; init; } = new();
 
     public static Options Parse(string[] args)
     {
-        var command = args[0];
+        var command = args.FirstOrDefault() switch
+        {
+            null or "help" or "--help" or "-h" => "help",
+            var name => name
+        };
         string[] allowed = command switch
         {
             "analyze" => ["--store", "--full", "--no-save", "--profile"],
@@ -32,7 +39,7 @@ internal sealed record Options(string Command, string Argument)
             "compare" => ["--store", "--run"],
             "rules" => ["--all"],
             "checklist" => ["--rule"],
-            "explain" => [],
+            "explain" or "help" => [],
             _ => throw new ArgumentException("Unknown command. See eastguard --help.")
         };
 
@@ -50,12 +57,15 @@ internal sealed record Options(string Command, string Argument)
                 continue;
             }
 
-            if (key != "--json" && !allowed.Contains(key) || values.ContainsKey(key))
+            var common = key is "--json" or "--quiet" or "--no-banner" or "--no-color"
+                or "--banner-mode" or "--banner-aspect-ratio";
+
+            if ((!common && !allowed.Contains(key)) || values.ContainsKey(key))
             {
                 throw new ArgumentException($"Unexpected or duplicate argument {key}.");
             }
 
-            if (key is "--json" or "--all" or "--full" or "--no-save")
+            if (key is "--json" or "--all" or "--full" or "--no-save" or "--quiet" or "--no-banner" or "--no-color")
             {
                 values.Add(key, "");
 
@@ -111,7 +121,9 @@ internal sealed record Options(string Command, string Argument)
             Json = values.ContainsKey("--json"),
             Full = values.ContainsKey("--full"),
             NoSave = values.ContainsKey("--no-save"),
-            All = values.ContainsKey("--all")
+            All = values.ContainsKey("--all"),
+            Quiet = values.ContainsKey("--quiet"),
+            Banner = BannerOptions.Parse(values)
         };
     }
 

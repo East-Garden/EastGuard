@@ -19,6 +19,7 @@ internal static class Command
         eastguard explain <rule-id|diagnostic-id>
 
         All commands support --json. Runs are stored per working directory or in --store <folder>.
+        Use --no-progress with analyze to hide the interactive spinner.
         Analyze trusted projects only. MSBuild and source generators can run project code.
         """;
 
@@ -52,10 +53,25 @@ internal static class Command
 
         if (options.Command == "analyze")
         {
-            var previous = options.Full || options.NoSave ? null : store.FindLatest()?.Run;
-            var run = await AnalysisRunner.AnalyzeAsync(options, previous, cancellationToken);
+            await using var progress = AnalysisProgress.Start(options);
+            AnalysisRun? previous = null;
+
+            if (!options.Full && !options.NoSave)
+            {
+                progress?.Report("Reading previous results...");
+                previous = store.FindLatest()?.Run;
+            }
+
+            var run = await AnalysisRunner.AnalyzeAsync(options, previous, progress, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
-            var id = options.NoSave ? "unsaved" : store.Save(run);
+            var id = "unsaved";
+
+            if (!options.NoSave)
+            {
+                progress?.Report("Saving results...");
+                id = store.Save(run);
+            }
+
             saved = new SavedRun(id, run);
         }
         else

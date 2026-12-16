@@ -18,13 +18,15 @@ internal sealed record Options(string Command, string Argument)
     public bool Full { get; init; }
     public bool NoSave { get; init; }
     public bool All { get; init; }
+    private bool NoProgress { get; init; }
+    public bool ShowProgress => Command == "analyze" && !Json && !NoProgress;
 
     public static Options Parse(string[] args)
     {
         var command = args[0];
         string[] allowed = command switch
         {
-            "analyze" => ["--store", "--full", "--no-save", "--profile"],
+            "analyze" => ["--store", "--full", "--no-save", "--profile", "--no-progress"],
             "show" =>
             [
                 "--store", "--run", "--rule", "--file", "--symbol", "--kind", "--project", "--offset", "--limit"
@@ -55,7 +57,7 @@ internal sealed record Options(string Command, string Argument)
                 throw new ArgumentException($"Unexpected or duplicate argument {key}.");
             }
 
-            if (key is "--json" or "--all" or "--full" or "--no-save")
+            if (key is "--json" or "--all" or "--full" or "--no-save" or "--no-progress")
             {
                 values.Add(key, "");
 
@@ -111,6 +113,7 @@ internal sealed record Options(string Command, string Argument)
             Json = values.ContainsKey("--json"),
             Full = values.ContainsKey("--full"),
             NoSave = values.ContainsKey("--no-save"),
+            NoProgress = values.ContainsKey("--no-progress"),
             All = values.ContainsKey("--all")
         };
     }

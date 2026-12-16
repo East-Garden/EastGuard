@@ -2,6 +2,7 @@
 
 Read the [project instructions](../AGENTS.md) for the Git workflow and verification requirements.
 The [architecture guide](Architecture.md#adding-a-check) describes how to add or change a check.
+For the optional source-only classifier comparison, see [Experimental naming](ExperimentalNaming.md).
 
 ## Build and verify
 
@@ -33,7 +34,8 @@ The [EastGuard workflow](../.github/workflows/eastguard.yml) runs on pull reques
 to `main`, and manual dispatches. On Ubuntu with .NET 10, it verifies the source archive, builds and
 tests Release, analyzes the solution, packs the CLI and analyzer, and runs both packaged smoke tests. Incomplete
 self-analysis or violations fail the workflow. Review findings are informational. The packaged
-smoke test covers ARK-02 with a roles profile.
+smoke test covers ARK-02 with a roles profile. CI also runs the separate naming tests without model
+assets. The optional CPU theory requires a local SDK-enabled build and prepared weights.
 
 ## Versioning
 

@@ -3,6 +3,8 @@
 The project began with an empty working directory. It has no database, schema changes or deployment steps.
 The first two iterations are local releases. See the [README](../README.md) for commands, the
 [architecture](Architecture.md) for decisions and the [evaluation](Evaluation.md) for measurements and limits.
+The [source archive](sources/README.md) pairs English and Swedish editions of the rule materials,
+initial design and feasibility assessment. It includes a Swedish snapshot of this plan at 0.2.0.
 
 ## Completed
 
@@ -34,6 +36,7 @@ The first two iterations are local releases. See the [README](../README.md) for 
 
 ## Verification checklist
 
+- Run `tests/Verify-Sources.ps1` to check the archived standard and both language editions offline.
 - Run `tests/Verify-Standard.ps1` against the installed 1.0 standard. Review the original if its hash changes.
 - Restore, build and test in Release. Pack the tool into `artifacts/packages` and run `tests/Verify-Tool.ps1`
   with PowerShell 7. The script creates an isolated directory under `artifacts/verification`.

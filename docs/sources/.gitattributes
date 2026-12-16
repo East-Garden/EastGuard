@@ -1,0 +1,6 @@
+# Preserve byte hashes of the installed standard and its companion files across platforms.
+sv/Personlig-kodstandard.md -text
+sv/AGENTS.md -text
+sv/ApiKlientExempel.cs -text
+sv/Kodgranskningschecklista.md -text
+sv/.editorconfig -text

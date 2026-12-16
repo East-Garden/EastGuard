@@ -2,7 +2,9 @@
 
 **Use English throughout this project.** Write all code, identifiers, comments, test cases, diagnostics, CLI output,
 rule descriptions, documentation, and project communications in English. Preserve canonical rule IDs and API names.
-The external standard remains authoritative in its original language.
+The [source archive](docs/sources/README.md) includes Swedish source documents alongside English editions.
+Keep this language exception confined to `docs/sources/sv`. The external standard remains authoritative
+in its original language. Run `tests/Verify-Sources.ps1` after updating the archive.
 
 EastGuard is a private, standalone tool. Use generic examples and synthetic test data only. Keep customer names,
 internal paths, reference code, and analysis results outside the project. Use anonymous aggregates for benchmarks.

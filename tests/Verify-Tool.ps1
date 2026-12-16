@@ -19,8 +19,10 @@ function Invoke-EastGuardVerification {
     return ($lines | ConvertFrom-Json)
 }
 
+$originalNaming = $env:EASTGUARD_EXPERIMENTAL_NAMING
 Push-Location $scenario
 try {
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = $null
     dotnet tool install EastGuard.Cli --tool-path $tools --source $packages
     if ($LASTEXITCODE) { throw 'Local installation failed.' }
 
@@ -60,6 +62,8 @@ namespace Example
 {
     class Consumer
     {
+        public static int Increment(int value) => value - 1;
+
         public void Run()
         {
 #if WINDOWS
@@ -93,6 +97,42 @@ csharp_style_namespace_declarations = block_scoped
 
     $warm = Invoke-EastGuardVerification @('analyze','Demo.slnx')
     if ($warm.cacheHits -ne 3) { throw 'Expected reuse of unchanged syntax.' }
+    if ($warm.experimentalNaming -or ($warm.coverage.rule -like 'EXP-*')) {
+        throw 'Naming reviews must be disabled by default.'
+    }
+
+    $naming = Invoke-EastGuardVerification @('analyze','Demo.slnx','--experimental-naming')
+    $reviews = Invoke-EastGuardVerification @('show','--rule','EXP-NAM-001')
+    if ($naming.cacheHits -ne 3 -or $naming.checkedExperimentalRules -ne 3 -or
+        $naming.checkedRules -ne $warm.checkedRules -or $reviews.matched -ne 2 -or
+        $reviews.findings[0].id -ne 'EG0901' -or $reviews.findings[0].kind -ne 'review' -or
+        !$reviews.findings[0].evidence) {
+        throw 'Expected a separate review with evidence for each target framework.'
+    }
+    Set-Content .egconfig '{"experimentalNaming":true}'
+    $configured = Invoke-EastGuardVerification @('analyze','Demo.slnx')
+    if (!$configured.experimentalNaming -or $configured.reviews -ne $naming.reviews) {
+        throw 'The .egconfig file did not enable naming reviews.'
+    }
+    Set-Content .egconfig '{"experimentalNaming":false}'
+    $staleNaming = Invoke-EastGuardVerification @('show','--rule','EG0901')
+    if ($staleNaming.freshness -ne 'stale' -or $staleNaming.matched -ne 2) {
+        throw 'Changing .egconfig must invalidate freshness and preserve the saved reviews.'
+    }
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = 'true'
+    $session = Invoke-EastGuardVerification @('analyze','Demo.slnx')
+    $off = Invoke-EastGuardVerification @('analyze','Demo.slnx','--no-experimental-naming')
+    if (!$session.experimentalNaming -or $session.reviews -ne $naming.reviews -or
+        $off.experimentalNaming -or $off.reviews -ne $warm.reviews) {
+        throw 'Expected command line, environment and file precedence.'
+    }
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = $null
+    Set-Content .egconfig '{"experimentalNaming":"perhaps"}'
+    $badConfig = Invoke-EastGuardVerification @('analyze','Demo.slnx') 2
+    if ($badConfig.complete -or !($badConfig.issues -match 'experimentalNaming')) {
+        throw 'Malformed naming settings must fail the analysis.'
+    }
+    Remove-Item -LiteralPath .egconfig
 
     Set-Content roles.json '{"projects":{"Client/Client.csproj":"presentation","Lib/Lib.csproj":"application"}}'
     $profiled = Invoke-EastGuardVerification @('analyze','Demo.slnx','--profile','roles.json')
@@ -302,5 +342,6 @@ public class Work
     Write-Output "Verified package, targets, filtering, rebinding, input selection, formatting and Razor in $scenario"
 }
 finally {
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = $originalNaming
     Pop-Location
 }

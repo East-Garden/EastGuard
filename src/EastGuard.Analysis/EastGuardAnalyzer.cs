@@ -19,12 +19,35 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterSemanticModelAction(AnalyzeDocument);
+        context.RegisterCompilationStartAction(start =>
+        {
+            var naming = NamingEnabled(start.Options, start.CancellationToken);
+            start.RegisterSemanticModelAction(document => AnalyzeDocument(document, naming));
+        });
         context.RegisterAdditionalFileAction(AnalyzeComponent);
         context.RegisterCompilationAction(AnalyzeProject);
     }
 
-    private static void AnalyzeDocument(SemanticModelAnalysisContext context)
+    private static bool NamingEnabled(AnalyzerOptions options, CancellationToken token)
+    {
+        var properties = options.AnalyzerConfigOptionsProvider.GlobalOptions;
+
+        if (properties.TryGetValue($"build_property.{NamingSettings.EnvironmentKey}", out var value) &&
+            !string.IsNullOrEmpty(value))
+        {
+            return NamingSettings.ParseSwitch(value) == true;
+        }
+
+        var files = options.AdditionalFiles
+            .Where(file => file.Path.EndsWith(NamingSettings.FileName, StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToArray();
+
+        return files.Length == 1 && files[0].GetText(token) is { } config &&
+            NamingSettings.ReadConfig(config.ToString()) == true;
+    }
+
+    private static void AnalyzeDocument(SemanticModelAnalysisContext context, bool naming)
     {
         var token = context.CancellationToken;
         var model = context.SemanticModel;
@@ -61,6 +84,16 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
             var conflict = style.FindConflict(observation.Id);
             var detail = conflict == null ? "" : ". " + conflict;
             context.ReportDiagnostic(Create(observation.Id, Location.Create(tree, span), detail));
+        }
+
+        if (naming)
+        {
+            foreach (var review in NamingChecks.Analyze(root, model, token))
+            {
+                var evidence = review.Evidence.Select(span => Location.Create(tree, span));
+                context.ReportDiagnostic(Diagnostic.Create(AnalyzerDescriptors.ById[review.Id],
+                    Location.Create(tree, review.Identifier), evidence, properties: null, review.Message));
+            }
         }
     }
 

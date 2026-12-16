@@ -218,6 +218,8 @@ public sealed class CommandTests : IDisposable
 
     [Theory]
     [InlineData("LINQ-05", false)]
+    [InlineData("EXP-NAM-001", false)]
+    [InlineData("EG0902", false)]
     [InlineData("ARK-02", false)]
     [InlineData("EG0007", true)]
     public async Task ExecuteAsync_ZeroMatches_DistinguishesUncheckedRule(string rule, bool expected)
@@ -257,6 +259,9 @@ public sealed class CommandTests : IDisposable
     [InlineData("show --no-progress")]
     [InlineData("analyze Example.cs --no-progress --no-progress")]
     [InlineData("analyze Demo.cs --rule CS-06")]
+    [InlineData("analyze Demo.csproj --experimental-naming --no-experimental-naming")]
+    [InlineData("analyze Demo.csproj --experimental-naming --experimental-naming")]
+    [InlineData("show --experimental-naming")]
     [InlineData("fix")]
     public void Parse_InvalidOptions_FailsBeforeLoading(string text)
     {

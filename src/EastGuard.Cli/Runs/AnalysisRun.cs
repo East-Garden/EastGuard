@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using EastGuard.Analysis.Rules;
 using EastGuard.Cli.Catalog;
 using Microsoft.CodeAnalysis.CSharp;
@@ -17,6 +18,7 @@ internal sealed class AnalysisRun
     public required string Scope { get; init; }
     public string? SdkPath { get; set; }
     public string? Profile { get; set; }
+    public bool ExperimentalNaming { get; set; }
     public int ReviewedProjects { get; set; }
     public int PresentationVariants { get; set; }
     public long Milliseconds { get; set; }
@@ -82,5 +84,9 @@ internal sealed record Finding
     public required string Message { get; init; }
     public string? Symbol { get; init; }
     public string? Conflict { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EvidencePosition[]? Evidence { get; init; }
     public bool RequiresReview => Kind == "review";
 }
+
+internal sealed record EvidencePosition(int Line, int Column, int Length);

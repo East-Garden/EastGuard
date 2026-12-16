@@ -1,6 +1,62 @@
 {
   "standard": "1.0",
   "sourceSha256": "F5EFE28AE2E5C8D6F793C120BE4FE1D4ACE9ACE3AC89BE5D6A7FC8542622A92A",
+  "experimental": [
+    {
+      "ids": ["EXP-NAM-001"],
+      "title": "Check for a contradiction between a method name and its result",
+      "classification": "S",
+      "status": "experimental",
+      "scope": "semantic",
+      "reviewOnly": true,
+      "method": "Compare the name with bound return operations, including selected framework calls and built-in arithmetic.",
+      "exceptions": "Skip mixed results, unresolved operations, user lookalikes and contract methods.",
+      "limitations": "Only narrow operation pairs are recognized. Requires experimental naming and project symbols.",
+      "action": "Check whether the name or the calculation should change.",
+      "tests": "xUnit",
+      "checks": [{
+        "id": "EG0901",
+        "message": "Review a result that contradicts the method name",
+        "reason": "Callers may expect the opposite operation."
+      }]
+    },
+    {
+      "ids": ["EXP-NAM-002"],
+      "title": "Check whether a query conceals a state change",
+      "classification": "S",
+      "status": "experimental",
+      "scope": "semantic",
+      "reviewOnly": true,
+      "method": "Check reachable writes to caller or object state in a method named like a query.",
+      "exceptions": "Exclude incidental cache and logging writes, local copies and explicit command names.",
+      "limitations": "No proof of persistence or effects inside other methods. Requires experimental naming and project symbols.",
+      "action": "Decide whether to separate the write or make it explicit in the name.",
+      "tests": "xUnit",
+      "checks": [{
+        "id": "EG0902",
+        "message": "Review a state change hidden by a query name",
+        "reason": "Callers may reasonably expect a query to leave state unchanged."
+      }]
+    },
+    {
+      "ids": ["EXP-NAM-003"],
+      "title": "Check whether a generic method name hides a specific operation",
+      "classification": "S",
+      "status": "experimental",
+      "scope": "semantic",
+      "reviewOnly": true,
+      "method": "Pair a generic name with a concrete operation on the result or state.",
+      "exceptions": "Skip recognized contracts and allow physical work as a subject of scalar calculations.",
+      "limitations": "Domain meaning still needs human review. Requires experimental naming and project symbols.",
+      "action": "Consider naming the operation when the surrounding context does not already explain it.",
+      "tests": "xUnit",
+      "checks": [{
+        "id": "EG0903",
+        "message": "Review whether the method name conveys its operation",
+        "reason": "A generic name can force callers to inspect the implementation."
+      }]
+    }
+  ],
   "groups": [
     {
       "ids": [

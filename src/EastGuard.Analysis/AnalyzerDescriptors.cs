@@ -18,15 +18,16 @@ internal static class AnalyzerDescriptors
             ?? throw new InvalidDataException("Empty EastGuard rule catalog.");
         var descriptors = ImmutableDictionary.CreateBuilder<string, DiagnosticDescriptor>(StringComparer.Ordinal);
 
-        foreach (var group in catalog.Groups)
+        foreach (var group in catalog.Groups.Concat(catalog.Experimental))
         {
             foreach (var check in group.Checks ?? [])
             {
                 var existingWarning = string.CompareOrdinal(check.Id, "EG0010") <= 0;
                 var review = group.ReviewOnly || group.Classification == "S";
                 var severity = review && !existingWarning ? DiagnosticSeverity.Info : DiagnosticSeverity.Warning;
+                var message = group.Status == "experimental" ? "{0}" : check.Message + "{0}";
                 descriptors.Add(check.Id, new DiagnosticDescriptor(
-                    check.Id, check.Message, $"{group.Ids.Single()} · {check.Message}{{0}}", "EastGuard",
+                    check.Id, check.Message, $"{group.Ids.Single()} · {message}", "EastGuard",
                     severity, isEnabledByDefault: true, description: check.Reason));
             }
         }
@@ -39,6 +40,9 @@ internal static class AnalyzerDescriptors
     {
         [DataMember(Name = "groups")]
         public Group[] Groups { get; set; } = [];
+
+        [DataMember(Name = "experimental")]
+        public Group[] Experimental { get; set; } = [];
     }
 
     [DataContract]
@@ -49,6 +53,9 @@ internal static class AnalyzerDescriptors
 
         [DataMember(Name = "classification")]
         public string Classification { get; set; } = "";
+
+        [DataMember(Name = "status")]
+        public string Status { get; set; } = "";
 
         [DataMember(Name = "reviewOnly")]
         public bool ReviewOnly { get; set; }

@@ -67,6 +67,7 @@ internal sealed class SourceScan
 
         var supportsNamespaces = options.LanguageVersion >= LanguageVersion.CSharp10;
         var rules = RuleCatalog.Current.Active
+            .Concat(_run.ExperimentalNaming ? RuleCatalog.Current.Experimental : [])
             .Where(g => g.Scope is not ("razor" or "project" or "profile"))
             .Where(g => g.Scope != "semantic" || input.Model != null)
             .Where(g => g.Scope != "workspace" || input.RootNamespace != null)
@@ -108,6 +109,16 @@ internal sealed class SourceScan
             {
                 AddFinding(input, observation, text, cancellationToken);
             }
+
+            if (_run.ExperimentalNaming)
+            {
+                foreach (var review in NamingChecks.Analyze(root, input.Model, cancellationToken))
+                {
+                    var identifier = review.Identifier;
+                    var observation = new Observation(review.Id, identifier.Start, identifier.Length);
+                    AddFinding(input, observation, text, cancellationToken, review);
+                }
+            }
         }
     }
 
@@ -130,7 +141,8 @@ internal sealed class SourceScan
         SourceInput input,
         Observation observation,
         SourceText text,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        NamingReview? review = null)
     {
         var group = RuleCatalog.Current.GetRule(observation.Id);
         var check = group.Checks.Single(c => c.Id == observation.Id);
@@ -151,7 +163,13 @@ internal sealed class SourceScan
             Column = position.Character + 1,
             Length = observation.Length,
             Symbol = symbol,
-            Message = check.Message,
+            Message = review?.Message ?? check.Message,
+            Evidence = review?.Evidence.Select(span =>
+            {
+                var location = text.Lines.GetLinePosition(span.Start);
+
+                return new EvidencePosition(location.Line + 1, location.Character + 1, span.Length);
+            }).ToArray(),
             Conflict = conflict
         });
     }

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EastGuard.Analysis;
 using EastGuard.Analysis.Rules;
 using EastGuard.Cli.Runs;
 using Microsoft.Build.Locator;
@@ -38,6 +39,11 @@ internal static class AnalysisRunner
 
             if (standalone)
             {
+                if (options.ExperimentalNaming == true)
+                {
+                    run.Notes.Add("Experimental naming requires project symbols. Analyze a project or solution.");
+                }
+
                 if (run.Profile != null)
                 {
                     run.Issues.Add("A project profile requires a project or solution.");
@@ -57,6 +63,14 @@ internal static class AnalysisRunner
             }
             else if (extension is ".csproj" or ".sln" or ".slnx")
             {
+                run.ExperimentalNaming = NamingConfiguration.Resolve(run, options.ExperimentalNaming,
+                    Environment.GetEnvironmentVariable(NamingSettings.EnvironmentKey));
+
+                if (run.ExperimentalNaming)
+                {
+                    run.Notes.Add("Experimental naming is enabled. These review questions require human judgment.");
+                }
+
                 if (!MSBuildLocator.IsRegistered)
                 {
                     run.SdkPath = MSBuildLocator.RegisterDefaults().MSBuildPath;

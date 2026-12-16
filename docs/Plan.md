@@ -25,6 +25,11 @@ Added 147 rule IDs with partial checks. The CLI separates manual review and pend
 from measured coverage. See [boundaries](Architecture.md#boundaries) for the remaining choices.
 The original reference evaluation predates this expansion. Precision on external workloads is unknown.
 
+## Proposed experiment
+
+The [local method naming plan](../plans/local-semantic-naming.md) gives an implementation agent
+a way to compare Roslyn with local classifiers on synthetic examples. Hosted inference is deferred.
+
 ## Next milestones
 
 1. **Measure larger workloads.** Keep paired fresh and reused runs, including compiler, generator, and

@@ -1,7 +1,7 @@
 #requires -Version 7.0
 param(
     [string]$Root = 'artifacts/frozen',
-    [ValidateSet('none','roslyn','laya','independent','hybrid','unixcoder')]
+    [ValidateSet('none','roslyn','roslyn-next','laya','independent','hybrid','unixcoder')]
     [string[]]$Providers = @('none','roslyn','hybrid','laya','independent','unixcoder'),
     [switch]$CompilerOnly
 )

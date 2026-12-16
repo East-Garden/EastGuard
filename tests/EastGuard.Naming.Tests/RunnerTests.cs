@@ -19,6 +19,10 @@ public sealed class RunnerTests : IDisposable
     [InlineData("benchmark demo --size 10 --provider none --compiler-only false")]
     [InlineData("analyze No.csproj --compiler-only false")]
     [InlineData("evaluate demo --split missing")]
+    [InlineData("evaluate demo --split test --provider roslyn-next --changes C1,Sets")]
+    [InlineData("evaluate demo --split test --provider roslyn-next --changes 1")]
+    [InlineData("analyze No.csproj --provider roslyn-next --changes All")]
+    [InlineData("evaluate demo --split fresh --provider roslyn --changes V2")]
     [InlineData("evaluate demo --split test --provider unixcoder --model-dir .")]
     [InlineData("evaluate demo --compiler-only --provider laya --model-dir . --threshold NaN")]
     public async Task InvalidArgumentsNeverPublishResults(string args)
@@ -83,6 +87,12 @@ public sealed class RunnerTests : IDisposable
         });
         Assert.True(first.GetProperty("skips").GetProperty("generatedFiles").GetInt32() >= 2);
         Assert.Equal(2, first.GetProperty("skips").GetProperty("migrationFiles").GetInt32());
+        var candidate = new Workspace(project, "analyze", null, Change.Current);
+        await candidate.LoadAsync(false, default);
+        var extra = candidate.Methods.Where(m => m.Refinement?.Change == Change.Current).ToArray();
+        Assert.Equal(3, extra.Length);
+        Assert.Equal(2, extra.Select(m => m.Framework).Distinct().Count());
+        Assert.All(extra, m => Assert.Equal(Label.Write, RoslynClassifier.PredictLocal(m).Label));
         var text = await RunAsync(0, typeof(Program).Assembly.Location, "analyze", project);
         Assert.Contains(reviews[0].GetProperty("reason").GetString()!, text);
         Assert.Empty(Directory.GetFiles(_root, "*.eastguard.json", SearchOption.AllDirectories));
@@ -146,6 +156,8 @@ public sealed class RunnerTests : IDisposable
             internal class Reader
             {
                 public bool IsReady(Item item) { item.Enabled = true; return item.Enabled; }
+                private int _index;
+                public int CurrentIndex() => ++_index;
             }
             """);
         File.WriteAllText(Path.Combine(_root, "Lib/Model.cs"), """

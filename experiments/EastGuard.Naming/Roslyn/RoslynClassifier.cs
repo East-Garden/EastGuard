@@ -50,6 +50,16 @@ internal sealed class RoslynClassifier : IClassifier
         return new Prediction(input.CaseId, vague.IsEmpty ? Label.Clear : Label.Vague, vague);
     }
 
+    public static Prediction PredictLocal(LocalMethod method) =>
+        method.Refinement is { } change
+            ? new Prediction(method.Input.CaseId, change.Label, change.EvidenceIds)
+            : Predict(method.Input);
+
+    public static ImmutableArray<string> Support(LocalMethod method, Label label) =>
+        method.Refinement is { } change
+            ? label == change.Label ? change.EvidenceIds : []
+            : Support(method.Input, label);
+
     public static bool IsCandidate(MethodInput input)
     {
         if (input.Truncated || input.Operations.IsEmpty)
@@ -81,19 +91,19 @@ internal sealed class RoslynClassifier : IClassifier
         };
     }
 
-    private static string[] Split(string name) =>
+    internal static string[] Split(string name) =>
         Words.Matches(name)
             .Select(m => m.Value.ToLowerInvariant())
             .Where(w => w != "async")
             .ToArray();
 
-    private static bool IsQuery(string[] words) =>
+    internal static bool IsQuery(string[] words) =>
         words.FirstOrDefault() is "is" or "can" or "has" or "are" or "was" or "should" or "does" or "will" or
             "contains" or "exists" or "check" or "validate" or "get" or "find" or "lookup" or "read" or "load" or
             "search" or "query" or "fetch" or "compute" or "calculate" or "count" or "inspect" or "list" or
             "peek" or "determine" or "evaluate" or "requires" or "needs" or "allows";
 
-    private static bool AnnouncesWrite(string[] words) =>
+    internal static bool AnnouncesWrite(string[] words) =>
         words.SkipWhile(w => w is not ("and" or "or" or "then" or "with"))
             .Any(w => w is "save" or "persist" or "update" or "delete" or "remove" or "record" or "add" or
                 "set" or "write" or "mark" or "increment" or "reset" or "store" or "change" or "commit");
@@ -101,8 +111,10 @@ internal sealed class RoslynClassifier : IClassifier
     private static bool IsExternalWrite(Fact fact) =>
         fact.Kind is OperationKind.ParameterWrite or OperationKind.InstanceWrite or OperationKind.StaticWrite;
 
-    private static bool IsIncidental(Fact fact) =>
-        Split(fact.Target).Any(w => w is "cache" or "cached" or "logger" or "logging" or "log" or "trace" or
+    private static bool IsIncidental(Fact fact) => IsIncidental(fact.Target);
+
+    internal static bool IsIncidental(string target) =>
+        Split(target).Any(w => w is "cache" or "cached" or "logger" or "logging" or "log" or "trace" or
             "debug" or "console" or "telemetry" or "metrics");
 
     private static ImmutableArray<string> Write(MethodInput input, string[] words, bool allowImplicitQuery = false)
@@ -194,7 +206,7 @@ internal sealed class RoslynClassifier : IClassifier
         };
     }
 
-    private static bool IsGeneric(string[] words) =>
+    internal static bool IsGeneric(string[] words) =>
         words.FirstOrDefault() is "process" or "do" or "handle" or "execute" or "run" or "perform" or "manage" or
             "apply" or "compute" or "calculate" or "work" or "action" or "transform" or "operate" &&
         words.Skip(1).All(w => w is "data" or "work" or "stuff" or "thing" or "things" or "it" or "this" or

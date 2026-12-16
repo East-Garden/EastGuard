@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using EastGuard.Naming.Roslyn;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace EastGuard.Naming;
 
@@ -20,7 +22,7 @@ internal static class Experiment
                 "evaluate" => Suite.Load(settings.Path, settings.Split),
                 _ => null
             };
-            var workspace = new Workspace(suite?.Project ?? settings.Path, settings.Split, suite);
+            var workspace = new Workspace(suite?.Project ?? settings.Path, settings.Split, suite, settings.Changes);
             var phase = Stopwatch.StartNew();
             var baseline = settings.Provider == "none";
             await workspace.LoadAsync(baseline, token, settings.CompilerOnly);
@@ -126,6 +128,7 @@ internal static class Experiment
             "unixcoder" => "synthetic-masked-body",
             "independent" => "separate-signature-and-facts",
             "hybrid" => "candidate-facts",
+            "roslyn-next" => "local-bound-operations",
             _ => "facts"
         };
 
@@ -147,18 +150,42 @@ internal static class Experiment
             var result = predictions.GetValueOrDefault(id);
             var flagged = Metrics.Positive(result?.Label);
             var source = suite.Sources[answer.File];
-            var matched = !flagged || result!.EvidenceIds
-                .Select(e => method!.Evidence[e])
-                .Select(span => source.Substring(span.Start, span.Length))
-                .Any(fragment => answer.Evidence.Any(keyword => fragment.Contains(keyword, StringComparison.Ordinal)));
+            var matched = !flagged || EvidenceMatches(method!, result!, source, answer.Evidence);
             var candidate = method != null && RoslynClassifier.IsCandidate(method.Input);
             var lookup = method != null && workspace.HasLookupReview(method);
             var previous = method == null ? null : RoslynClassifier.Predict(method.Input);
             outcomes.Add(new Outcome(answer.Id, answer.Expected, answer.Secondary, answer.Ambiguous,
                 result?.Label, flagged, previous?.Label, method == null, candidate, lookup, matched,
-                scores.GetValueOrDefault(id)?.Cosine));
+                scores.GetValueOrDefault(id)?.Cosine, method?.Refinement?.Change.ToString()));
         }
 
         return [.. outcomes];
+    }
+
+    internal static bool EvidenceMatches(LocalMethod method, Prediction result, string source,
+        IReadOnlyCollection<string> anchors)
+    {
+        var fragments = result.EvidenceIds.Select(e => method.Evidence[e])
+            .Select(span => source.Substring(span.Start, span.Length));
+
+        if (method.Refinement == null)
+        {
+            return fragments.Any(f => anchors.Any(a => f.Contains(a, StringComparison.Ordinal)));
+        }
+
+        // Validate every decisive site independently. An outer ToArray is contextual only.
+        var wrapped = method.Refinement.Change is Change.OrderArray or Change.SkipArray;
+        return fragments.Where((_, index) => !wrapped || index % 2 == 0).All(fragment =>
+        {
+            var expression = SyntaxFactory.ParseExpression(fragment);
+            var decisive = expression switch
+            {
+                InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax member } => member.Name,
+                InvocationExpressionSyntax invocation => invocation.Expression,
+                MemberAccessExpressionSyntax member => member.Name,
+                _ => expression
+            };
+            return decisive.DescendantTokens().Any(t => anchors.Contains(t.ValueText));
+        });
     }
 }

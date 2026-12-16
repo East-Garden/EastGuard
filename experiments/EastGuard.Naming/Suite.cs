@@ -22,7 +22,13 @@ internal sealed record Suite(string Project, Dictionary<string, string> Sources,
 
     public static Suite Load(string directory, string split, bool prepare = false)
     {
-        var fixtures = Path.Combine(AppContext.BaseDirectory, "fixtures");
+        var fresh = split is "fresh" or "controls";
+        var fixtures = Path.Combine(AppContext.BaseDirectory, fresh ? "fresh" : "fixtures");
+
+        if (fresh)
+        {
+            directory = Path.Combine(directory, "Fresh");
+        }
         var key = File.ReadAllText(Path.Combine(fixtures, "key.json")).ReplaceLineEndings("\n");
         var answers = JsonSerializer.Deserialize<Answer[]>(key, Program.Json) ?? [];
         var sources = Directory.GetFiles(Path.Combine(fixtures, "Demo"), "*.cs")
@@ -76,6 +82,8 @@ internal sealed record Suite(string Project, Dictionary<string, string> Sources,
     {
         var suite = Load(directory, "", prepare: true);
         await RestoreAsync(suite.Project, token);
+        var fresh = Load(directory, "fresh", prepare: true);
+        await RestoreAsync(fresh.Project, token);
 
         foreach (var size in new[] { 10, 100, 1000 })
         {
@@ -148,7 +156,8 @@ internal sealed record Suite(string Project, Dictionary<string, string> Sources,
     {
         var start = new ProcessStartInfo("dotnet")
         {
-            ArgumentList = { "restore", project, "--source", Path.GetDirectoryName(project)!, "-p:NuGetAudit=false" },
+            ArgumentList = { "restore", project, "--source", Path.GetDirectoryName(project)!,
+                "-p:NuGetAudit=false", "-m:1", "-nr:false" },
             RedirectStandardOutput = true,
             UseShellExecute = false,
             CreateNoWindow = true

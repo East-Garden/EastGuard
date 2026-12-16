@@ -185,7 +185,7 @@ internal sealed class MethodFacts(IMethodSymbol method, SourceText text)
         return OperationKind.LocalWrite;
     }
 
-    private static string Target(ISymbol symbol)
+    internal static string Target(ISymbol symbol)
     {
         var name = $"{symbol.ContainingType}.{symbol.Name}";
 

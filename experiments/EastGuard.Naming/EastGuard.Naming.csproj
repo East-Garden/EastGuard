@@ -8,6 +8,8 @@
     <None Update="Providers/UniXcoder/encode.py" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/naming/Demo/**/*.cs" LinkBase="fixtures/Demo" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../fixtures/naming/*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../fixtures/naming-fresh/Demo/**/*.cs" LinkBase="fresh/Demo" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../fixtures/naming-fresh/*.json" LinkBase="fresh" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <PropertyGroup Condition="'$(LayaSdkDir)' != ''">
     <DefineConstants>$(DefineConstants);LAYA_SDK</DefineConstants>

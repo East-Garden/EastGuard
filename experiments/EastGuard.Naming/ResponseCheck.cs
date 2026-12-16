@@ -1,9 +1,24 @@
 using System.Collections.Immutable;
+using EastGuard.Naming.Roslyn;
 
 namespace EastGuard.Naming;
 
 internal static class ResponseCheck
 {
+    public static void ValidateLocal(LocalMethod method, Prediction result)
+    {
+        var expected = RoslynClassifier.PredictLocal(method);
+        var ids = result.EvidenceIds;
+
+        if (result.CaseId != expected.CaseId || result.Label != expected.Label ||
+            result.Abstention != expected.Abstention || result.Scores != null || ids.IsDefault ||
+            !ids.SequenceEqual(expected.EvidenceIds) || ids.Distinct().Count() != ids.Length ||
+            ids.Any(id => !method.Evidence.ContainsKey(id)) || Metrics.Positive(result.Label) == ids.IsEmpty)
+        {
+            throw new InvalidDataException("Local prediction does not match the bound evidence.");
+        }
+    }
+
     public static async Task<ImmutableArray<Prediction>> RunAsync(
         IClassifier classifier,
         ImmutableArray<MethodInput> inputs,

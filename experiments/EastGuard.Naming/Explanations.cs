@@ -15,7 +15,7 @@ internal static class Explanations
     public static Review Resolve(LocalMethod method, Prediction result)
     {
         var input = method.Input;
-        var supported = RoslynClassifier.Support(input, result.Label);
+        var supported = RoslynClassifier.Support(method, result.Label);
 
         if (supported.IsEmpty || !supported.SequenceEqual(result.EvidenceIds))
         {
@@ -35,7 +35,8 @@ internal static class Explanations
             Label.Contradiction => "Does the result match the name?",
             _ => "Does the name convey this operation?"
         };
-        var reason = $"{input.ContainingType}.{input.Name} {string.Join(" and ", details.Distinct())}. {question}";
+        var description = method.Refinement?.Description ?? string.Join(" and ", details.Distinct());
+        var reason = $"{input.ContainingType}.{input.Name} {description}. {question}";
 
         return new Review(method.Project, method.Framework, method.File, method.Symbol, method.Identifier,
             Rule(result.Label), reason, [.. supported.Select(id => method.Evidence[id])]);

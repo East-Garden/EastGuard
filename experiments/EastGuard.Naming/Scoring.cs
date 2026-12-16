@@ -15,7 +15,9 @@ internal sealed class Scoring(Settings settings) : IDisposable
     private LayaClassifier? _laya;
     private Encoder? _encoder;
 
-    public string Revision => _laya?.Revision ?? (_encoder == null ? "facts-v1" : Encoder.Revision);
+    public string Revision => settings.Provider == "roslyn-next"
+        ? $"facts-v2/{settings.Changes}"
+        : _laya?.Revision ?? (_encoder == null ? "facts-v1" : Encoder.Revision);
     public long EncoderPeak => _encoder?.PeakBytes ?? 0;
 
     public async Task InitializeAsync(CancellationToken token)
@@ -42,6 +44,21 @@ internal sealed class Scoring(Settings settings) : IDisposable
             var lengths = scores.SelectMany(s => new[] { s.NameTokens, s.BodyTokens });
 
             return new Decisions([], scores, 0, scores.Length, [.. lengths]);
+        }
+
+        if (settings.Provider == "roslyn-next")
+        {
+            var local = ImmutableArray.CreateBuilder<Prediction>(methods.Length);
+
+            foreach (var method in methods)
+            {
+                token.ThrowIfCancellationRequested();
+                var result = RoslynClassifier.PredictLocal(method);
+                ResponseCheck.ValidateLocal(method, result);
+                local.Add(result);
+            }
+
+            return new Decisions(local.MoveToImmutable(), [], 0, methods.Length, []);
         }
 
         var inputs = methods.Select(m => m.Input)

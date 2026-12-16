@@ -19,7 +19,8 @@ internal static class MethodExtractor
         string framework,
         string file,
         string split,
-        CancellationToken token)
+        CancellationToken token,
+        Change changes = Change.None)
     {
         token.ThrowIfCancellationRequested();
         var tree = model.SyntaxTree;
@@ -43,8 +44,11 @@ internal static class MethodExtractor
 
             var facts = new MethodFacts(symbol!, text);
 
-            if (model.GetOperation(declaration, token) is not IMethodBodyOperation body ||
-                !facts.Collect(ControlFlowGraph.Create(body, token), token))
+            var graph = model.GetOperation(declaration, token) is IMethodBodyOperation body
+                ? ControlFlowGraph.Create(body, token)
+                : null;
+
+            if (graph == null || !facts.Collect(graph, token))
             {
                 skips["unsupported"] = skips.GetValueOrDefault("unsupported") + 1;
 
@@ -55,8 +59,11 @@ internal static class MethodExtractor
             var signature = symbol!.ToDisplayString(SymbolDisplayFormat.CSharpErrorMessageFormat);
             var identity = string.Join('\0', project, framework, file, signature, identifier.Start.ToString());
             var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
-            methods.Add(new LocalMethod(project, framework, file, signature, identifier,
-                facts.Evidence, facts.CreateInput(id, split)));
+            var method = new LocalMethod(project, framework, file, signature, identifier,
+                facts.Evidence, facts.CreateInput(id, split));
+            methods.Add(changes == Change.None || method.Input.Truncated
+                ? method
+                : BoundPatterns.Extract(method, symbol.ContainingType.Name, model, graph, text, changes, token));
         }
 
         return new Extraction(methods.ToImmutable(), skips.ToImmutable());

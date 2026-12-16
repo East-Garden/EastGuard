@@ -2,7 +2,7 @@
 param(
     [string]$Root = 'artifacts/frozen',
     [string]$Runner = 'experiments/EastGuard.Naming/bin/Release/net10.0/EastGuard.Naming.dll',
-    [ValidateSet('none','roslyn','laya','independent','hybrid','unixcoder')]
+    [ValidateSet('none','roslyn','roslyn-next','laya','independent','hybrid','unixcoder')]
     [string[]]$Providers = @('none','roslyn','hybrid','laya','independent','unixcoder'),
     [string]$UnixDirectory = 'artifacts/models/unixcoder',
     [string]$LayaDirectory = $env:LAYA_MODEL_DIR,
@@ -34,7 +34,7 @@ foreach ($provider in $Providers) {
     if ($provider -eq 'unixcoder') {
         $options += @('--model-dir', $UnixDirectory)
     }
-    elseif ($provider -notin 'none','roslyn') {
+    elseif ($provider -notin 'none','roslyn','roslyn-next') {
         $options += @('--model-dir', $LayaDirectory, '--threshold', '0.5')
     }
 

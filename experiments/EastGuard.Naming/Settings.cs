@@ -1,10 +1,11 @@
 using System.Globalization;
+using EastGuard.Naming.Roslyn;
 
 namespace EastGuard.Naming;
 
 internal sealed record Settings(
     string Command, string Path, string Provider, string? Directory, string Split,
-    double? Threshold, int Size, int Repeat, bool Json, bool CompilerOnly = false)
+    double? Threshold, int Size, int Repeat, bool Json, bool CompilerOnly = false, Change Changes = Change.None)
 {
     public static Settings Parse(string[] args)
     {
@@ -51,9 +52,9 @@ internal sealed record Settings(
         }
 
         if (command == "evaluate" && (!values.Remove("--split", out split) ||
-            split is not ("development" or "calibration" or "test" or "noise" or "smoke")))
+            split is not ("development" or "calibration" or "test" or "noise" or "smoke" or "fresh" or "controls")))
         {
-            throw new ArgumentException("Choose --split development, calibration, test, noise or smoke.");
+            throw new ArgumentException("Choose --split development, calibration, test, noise, smoke, fresh or controls.");
         }
 
         var size = 0;
@@ -71,8 +72,15 @@ internal sealed record Settings(
 
         string? directory = null;
         double? threshold = null;
+        var changes = Change.None;
 
-        if (provider is "laya" or "independent" or "hybrid" or "unixcoder")
+        if (provider == "roslyn-next")
+        {
+            changes = command == "evaluate" && values.Remove("--changes", out var selected)
+                ? Refinement.Parse(selected)
+                : Refinement.Enabled;
+        }
+        else if (provider is "laya" or "independent" or "hybrid" or "unixcoder")
         {
             if (provider == "unixcoder" && command == "analyze")
             {
@@ -108,7 +116,7 @@ internal sealed record Settings(
         }
         else if (provider != "roslyn" && !(provider == "none" && command == "benchmark"))
         {
-            throw new ArgumentException("Unknown provider. Choose roslyn, laya, independent, hybrid or unixcoder.");
+            throw new ArgumentException("Choose roslyn, roslyn-next, laya, independent, hybrid or unixcoder.");
         }
 
         var compilerOnly = command == "evaluate" && values.Remove("--compiler-only");
@@ -118,6 +126,7 @@ internal sealed record Settings(
             throw new ArgumentException("Unknown or misplaced option.");
         }
 
-        return new Settings(command, target, provider, directory, split, threshold, size, repeat, json, compilerOnly);
+        return new Settings(command, target, provider, directory, split, threshold, size, repeat, json, compilerOnly,
+            changes);
     }
 }

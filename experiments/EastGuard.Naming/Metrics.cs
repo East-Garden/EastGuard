@@ -1,11 +1,14 @@
 using System.Collections.Immutable;
+using System.Text.Json.Serialization;
 
 namespace EastGuard.Naming;
 
 internal sealed record Outcome(
     string Id, Label Expected, ImmutableArray<Label> Secondary, bool Ambiguous,
     Label? Predicted, bool Flagged, Label? Roslyn, bool Excluded, bool Candidate,
-    bool Lookup, bool EvidenceMatched, double? Cosine);
+    bool Lookup, bool EvidenceMatched, double? Cosine,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    string? Change = null);
 
 internal sealed record Estimate(double Rate, double Lower, double Upper)
 {

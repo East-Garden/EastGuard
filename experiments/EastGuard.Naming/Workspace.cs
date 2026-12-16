@@ -9,7 +9,8 @@ using Microsoft.CodeAnalysis.CSharp;
 
 namespace EastGuard.Naming;
 
-internal sealed class Workspace(string target, string split, Suite? suite) : IBoundSourceCollector
+internal sealed class Workspace(string target, string split, Suite? suite, Change changes = Change.None)
+    : IBoundSourceCollector
 {
     private readonly string _root = Path.GetDirectoryName(Path.GetFullPath(target))!;
     private readonly Stopwatch _extraction = new();
@@ -59,7 +60,7 @@ internal sealed class Workspace(string target, string split, Suite? suite) : IBo
         }
 
         var collected = MethodExtractor.Extract(input.Model!, Relative(project.Path), project.Framework!,
-            file, split, token);
+            file, split, token, changes);
         _methods.AddRange(collected.Methods);
 
         foreach (var (reason, count) in collected.Skips)

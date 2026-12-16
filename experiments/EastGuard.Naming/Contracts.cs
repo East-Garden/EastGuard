@@ -43,7 +43,8 @@ internal sealed record LocalMethod(
     string Symbol,
     Position Identifier,
     ImmutableDictionary<string, Position> Evidence,
-    MethodInput Input);
+    MethodInput Input,
+    Roslyn.Refinement? Refinement = null);
 
 internal sealed record Extraction(ImmutableArray<LocalMethod> Methods, ImmutableDictionary<string, int> Skips);
 

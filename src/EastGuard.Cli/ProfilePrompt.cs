@@ -19,7 +19,7 @@ internal sealed record ProfilePrompt(TextReader Input, TextWriter Output)
         cancellationToken.ThrowIfCancellationRequested();
         Output.WriteLine($"Create a project roles profile for ARK-02 at {path}? [y/N]");
         await Output.FlushAsync(cancellationToken);
-        var response = await Input.ReadLineAsync(cancellationToken);
+        var response = await Task.Run(() => Input.ReadLine(), cancellationToken).WaitAsync(cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var answer = response?.Trim();
 

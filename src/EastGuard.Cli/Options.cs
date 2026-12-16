@@ -1,3 +1,4 @@
+using EastGuard.Analysis.Rules;
 using EastGuard.Cli.Banner;
 using EastGuard.Cli.Catalog;
 using EastGuard.Cli.Runs;
@@ -10,6 +11,7 @@ internal sealed record Options(string Command, string Argument)
     public string Run { get; init; } = "latest";
     public string? Rule { get; init; }
     public string? Profile { get; init; }
+    public string? AnalyzerGraph { get; init; }
     public string? File { get; init; }
     public string? Project { get; init; }
     public string? Symbol { get; init; }
@@ -33,7 +35,7 @@ internal sealed record Options(string Command, string Argument)
         };
         string[] allowed = command switch
         {
-            "analyze" => ["--store", "--full", "--no-save", "--profile", "--no-progress"],
+            "analyze" => ["--store", "--full", "--no-save", "--profile", "--no-progress", "--analyzer-graph"],
             "show" =>
             [
                 "--store", "--run", "--rule", "--file", "--symbol", "--kind", "--project", "--offset", "--limit"
@@ -104,6 +106,12 @@ internal sealed record Options(string Command, string Argument)
         }
 
         var rule = values.GetValueOrDefault("--rule")?.ToUpperInvariant();
+        var analyzerGraph = values.GetValueOrDefault("--analyzer-graph");
+
+        if (analyzerGraph != null && !analyzerGraph.EndsWith(ArchitectureGraphFile.Suffix, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException($"--analyzer-graph requires a path ending with {ArchitectureGraphFile.Suffix}.");
+        }
 
         if (rule != null)
         {
@@ -116,6 +124,7 @@ internal sealed record Options(string Command, string Argument)
             Run = values.GetValueOrDefault("--run", "latest"),
             Rule = rule,
             Profile = values.GetValueOrDefault("--profile"),
+            AnalyzerGraph = analyzerGraph,
             File = values.GetValueOrDefault("--file"),
             Project = values.GetValueOrDefault("--project"),
             Symbol = values.GetValueOrDefault("--symbol"),

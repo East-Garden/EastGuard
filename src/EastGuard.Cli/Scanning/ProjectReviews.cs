@@ -1,7 +1,7 @@
+using EastGuard.Analysis.Rules;
 using EastGuard.Cli.Catalog;
 using EastGuard.Cli.Runs;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 
 namespace EastGuard.Cli.Scanning;
 
@@ -11,27 +11,20 @@ internal static class ProjectReviews
     {
         run.ReviewedProjects++;
 
-        if (Path.GetFileNameWithoutExtension(project.Path).Split('.').Length < 3)
+        foreach (var id in ProjectChecks.Analyze(project.Path, options))
         {
-            Add(run, project, "ARK-01");
-        }
-
-        if (options is CSharpCompilationOptions csharp &&
-            (csharp.NullableContextOptions != NullableContextOptions.Enable ||
-             csharp.GeneralDiagnosticOption != ReportDiagnostic.Error &&
-             csharp.SpecificDiagnosticOptions.GetValueOrDefault("CS8602") != ReportDiagnostic.Error))
-        {
-            Add(run, project, "NULL-04");
+            Add(run, project, id);
         }
     }
 
-    private static void Add(AnalysisRun run, Runs.ProjectInfo project, string rule)
+    private static void Add(AnalysisRun run, Runs.ProjectInfo project, string id)
     {
-        var check = RuleCatalog.Current.GetRule(rule).Checks.Single();
+        var group = RuleCatalog.Current.GetRule(id);
+        var check = group.Checks.Single(check => check.Id == id);
         run.Findings.Add(new Finding
         {
             Id = check.Id,
-            Rule = rule,
+            Rule = group.Ids.Single(),
             Kind = "review",
             File = project.Path,
             Project = project.Name,

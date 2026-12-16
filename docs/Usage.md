@@ -138,6 +138,9 @@ presentation project and to `presentation` otherwise. `Host`, `AppHost`, `Startu
 Review the inferred roles and update the map as your project graph changes.
 
 Use `--profile` to select an existing custom profile. Paths in the map are relative to the profile file.
+Use `--analyzer-graph App.eastguard.graph.xml` to export the evaluated graph after a complete run
+with a profile. The Roslyn analyzer reads the graph as an additional file for EG0011.
+See the [analyzer setup](../README.md#ide-and-build-warnings).
 
 ```json
 {

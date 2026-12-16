@@ -1,4 +1,5 @@
 using System.Text.Json;
+using EastGuard.Analysis.Rules;
 using EastGuard.Cli.Runs;
 using Microsoft.CodeAnalysis;
 
@@ -13,7 +14,7 @@ internal static class ArchitectureCheck
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        Dictionary<ProjectId, Node> graph;
+        ArchitectureGraph graph;
 
         try
         {
@@ -40,28 +41,43 @@ internal static class ArchitectureCheck
             return 0;
         }
 
-        var origins = graph.Values
-            .Where(node => node.Role == "presentation")
-            .OrderBy(node => node.Path, StringComparer.Ordinal)
-            .ThenBy(node => node.Project.Name, StringComparer.Ordinal)
-            .ToArray();
+        run.ArchitectureGraph = graph;
+        var origins = graph.Projects.Count(project => project.Role == "presentation");
 
-        if (origins.Length == 0 || !graph.Values.Any(node => node.Role == "application"))
+        if (origins == 0 || !graph.Projects.Any(project => project.Role == "application"))
         {
             run.Notes.Add("ARK-02 was not checked. The graph needs both presentation and application roles.");
 
             return 0;
         }
 
-        foreach (var origin in origins)
+        for (var index = 0; index < graph.Projects.Count; index++)
         {
-            CheckReferences(origin, graph, run, cancellationToken);
+            var origin = graph.Projects[index];
+
+            foreach (var route in graph.FindApplicationRoutes(index, cancellationToken))
+            {
+                run.Findings.Add(new Finding
+                {
+                    Id = "EG0011",
+                    Rule = "ARK-02",
+                    Kind = "violation",
+                    Project = origin.Name,
+                    ProjectPath = origin.Path,
+                    Framework = origin.Framework,
+                    File = origin.Path,
+                    Line = 1,
+                    Column = 1,
+                    Length = 0,
+                    Message = "Presentation references an application implementation" + route
+                });
+            }
         }
 
-        return origins.Length;
+        return origins;
     }
 
-    private static Dictionary<ProjectId, Node> ReadGraph(
+    private static ArchitectureGraph ReadGraph(
         Solution solution,
         string path,
         CancellationToken cancellationToken)
@@ -69,9 +85,14 @@ internal static class ArchitectureCheck
         var directory = Path.GetDirectoryName(path) ?? throw new InvalidDataException("Missing profile directory.");
         var roles = ReadRoles(path, directory);
         var unused = new HashSet<string>(roles.Keys, roles.Comparer);
-        var graph = new Dictionary<ProjectId, Node>();
+        var projects = solution.Projects.OrderBy(project => project.FilePath, StringComparer.Ordinal)
+            .ThenBy(project => project.Name, StringComparer.Ordinal)
+            .ToArray();
+        var indexes = projects.Select((project, index) => KeyValuePair.Create(project.Id, index))
+            .ToDictionary(pair => pair.Key, pair => pair.Value);
+        var graph = new List<ArchitectureProject>(projects.Length);
 
-        foreach (var project in solution.Projects)
+        foreach (var project in projects)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
@@ -88,7 +109,12 @@ internal static class ArchitectureCheck
             // One role covers all target variants, but each variant has its own outgoing edges.
             unused.Remove(project.FilePath);
             var relative = Path.GetRelativePath(directory, project.FilePath).Replace('\\', '/');
-            graph.Add(project.Id, new Node(project, project.FilePath, relative, role));
+            var options = project.AnalyzerOptions.AnalyzerConfigOptionsProvider;
+            options.GlobalOptions.TryGetValue("build_property.TargetFramework", out var framework);
+            var references = project.ProjectReferences.Select(reference => indexes[reference.ProjectId])
+                .Order()
+                .ToArray();
+            graph.Add(new ArchitectureProject(project.FilePath, project.Name, framework, relative, role, references));
         }
 
         if (unused.Count > 0)
@@ -96,7 +122,7 @@ internal static class ArchitectureCheck
             throw new InvalidDataException($"Profile project missing from the workspace. {unused.First()}");
         }
 
-        return graph;
+        return new ArchitectureGraph(graph);
     }
 
     private static Dictionary<string, string> ReadRoles(string path, string directory)
@@ -138,73 +164,4 @@ internal static class ArchitectureCheck
 
         return roles;
     }
-
-    private static void CheckReferences(
-        Node origin,
-        Dictionary<ProjectId, Node> graph,
-        AnalysisRun run,
-        CancellationToken cancellationToken)
-    {
-        // Breadth-first traversal retains one shortest path per destination, even in a diamond.
-        var previous = new Dictionary<ProjectId, Node> { [origin.Project.Id] = origin };
-        var pending = new Queue<Node>();
-        pending.Enqueue(origin);
-
-        while (pending.TryDequeue(out var current))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            var references = current.Project.ProjectReferences
-                .Select(reference => graph[reference.ProjectId])
-                .OrderBy(node => node.Path, StringComparer.Ordinal)
-                .ThenBy(node => node.Project.Name, StringComparer.Ordinal);
-
-            foreach (var next in references)
-            {
-                if (!previous.TryAdd(next.Project.Id, current))
-                {
-                    continue;
-                }
-
-                pending.Enqueue(next);
-
-                if (next.Role == "application")
-                {
-                    run.Findings.Add(CreateFinding(origin, next, previous));
-                }
-            }
-        }
-    }
-
-    private static Finding CreateFinding(Node origin, Node destination, Dictionary<ProjectId, Node> previous)
-    {
-        var path = new Stack<string>();
-        var node = destination;
-
-        while (node != origin)
-        {
-            path.Push(node.Relative);
-            node = previous[node.Project.Id];
-        }
-
-        path.Push(origin.Relative);
-        var options = origin.Project.AnalyzerOptions.AnalyzerConfigOptionsProvider;
-        options.GlobalOptions.TryGetValue("build_property.TargetFramework", out var framework);
-
-        return new Finding
-        {
-            Id = "EG0011",
-            Rule = "ARK-02",
-            Kind = "violation",
-            Project = origin.Project.Name,
-            ProjectPath = origin.Path,
-            Framework = framework,
-            File = origin.Path,
-            Line = 1,
-            Column = 1,
-            Length = 0,
-            Message = $"Presentation references an application implementation via {string.Join(" -> ", path)}."
-        };
-    }
-
-    private sealed record Node(Project Project, string Path, string Relative, string Role);
 }

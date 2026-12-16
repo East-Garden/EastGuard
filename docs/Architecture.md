@@ -10,14 +10,15 @@ Other SDKs, older project formats, and IDE hosts need separate compatibility tes
    `Observation` carries a stable diagnostic ID and a zero-based UTF-16 span.
    The same .NET Standard 2.0 assembly ships in `EastGuard.Analyzers` under `analyzers/dotnet/cs`.
    It compiles against Roslyn 4.8 and uses the host's Roslyn assemblies at runtime.
-   `EastGuardAnalyzer` runs once per semantic model, checks migration pairing, and reports
-   source locations through Roslyn. Generated code is subject to both Roslyn and EastGuard
-   exclusions. Tests compare descriptors to the CLI catalog. The analyzer has no MSBuild,
-   storage or CLI dependency. The host controls analysis scope, scheduling and severity.
+   `EastGuardAnalyzer` uses semantic model, additional-file and compilation actions. Both hosts
+   share the C# checks, Razor scan, project checks and graph traversal. The analyzer builds its
+   descriptors from the embedded CLI catalog. Generated code is subject to both Roslyn and
+   EastGuard exclusions. The host controls scheduling, severity and the display of diagnostics.
 2. `EastGuard.Cli` loads inputs, classifies observations, and reports results. `AnalysisRunner`
    separates single-file parsing from workspace analysis. `WorkspaceScan` compares declared projects
    with the actual graph. `ProjectValidation` checks target variants and restore evidence.
-   `SourceScan` applies the current file policy, builds file results and binds symbols.
+   `SourceScan` applies the current file policy, builds file results and binds symbols. The CLI
+   can export the evaluated graph and project roles as a local additional file for the analyzer.
 3. `RunStore` writes each versioned JSON snapshot to a temporary file before renaming it.
    The name includes a checksum to detect corruption. `Report` produces text summaries and JSON.
    Queries read saved metadata and verify known inputs without starting MSBuild.
@@ -142,7 +143,8 @@ behavior before acting. Test-specific candidates generally need a recognized met
   underscore-prefixed files and masks HTML and Razor comments. It uses file pairing for BLZ-01,
   injection and lifecycle markers for BLZ-03, and typical role suffixes for BLZ-06. FORM-03,
   FORM-07, UI-01 and UI-05 inspect binding, submit conditions, wrapping and input identification.
-  Scripts, literals and nested Razor syntax can confuse the scanner. Confirm results in the UI.
+  Scripts, literals and nested Razor syntax can confuse the scanner. A markup scan timeout marks
+  the CLI run incomplete. The analyzer can display findings collected before the timeout.
 - `checklist` keeps 100 manual IDs and 14 pending IDs outside automated coverage. Shared headings
   KF-03/11, KF-07/08, KF-09/10 and STR-04/05 need individual ID ownership. DB-02 needs persistence
   boundaries, NAM-05 Swedish Boolean naming scope, TYP-04 identifier conventions, DI-06 contract
@@ -166,7 +168,9 @@ behavior before acting. Test-specific candidates generally need a recognized met
   review. DOK-07 examines active region openings. FL-02 keeps else-if branches together.
 - ARK-02 uses the project graph and an explicit, complete file-to-role mapping. It traverses each
   presentation variant breadth-first and retains one shortest route per application destination.
-  The evidence concerns reachability. It does not prove that a specific repository is called.
+  The Roslyn host supplies one compilation at a time, so the analyzer uses an exported snapshot
+  of these evaluated edges and matches it by project path and target framework. Regenerate the
+  snapshot when the graph inputs change. The evidence concerns project reachability.
 
 ## Reuse and freshness
 

@@ -17,7 +17,7 @@ initial design and feasibility assessment. It includes a Swedish snapshot of thi
 | 0.2 · English project | English code, CLI, catalog, tests, instructions and documentation. | Original SHA and all 271 canonical IDs verified. |
 | 0.2 · Calibration | Full reference evaluation, matched source generator support, project suppressors and deterministic syntax keys. | Repeat runs, manual review, independent candidate checks, synthetic fixtures and a packaged CLI. |
 | 0.2 · Rule extensions | FMT-07, FMT-09 and an opt-in project-level ARK-02 check. Paired migration exclusion. | Tests for exclusions, separate IDs, switches, graph reachability and missing roles. |
-| IDE integration | Roslyn analyzer package for EG0001 through EG0010. | Analyzer driver tests and a two-project package smoke test. |
+| IDE integration | Roslyn analyzer package for every active CLI diagnostic, including Razor, project settings and an optional project graph snapshot. | Analyzer driver tests and a multi-project package smoke test. |
 
 ## Analysis expansion on this branch
 

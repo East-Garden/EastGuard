@@ -86,7 +86,10 @@ internal sealed class SourceScan
             }
         }
 
-        foreach (var observation in syntax.Concat(DocumentChecks.Analyze(input, text)))
+        var document = DocumentChecks.Analyze(
+            root, text, input.Style, input.Project?.Path, input.RootNamespace, cancellationToken);
+
+        foreach (var observation in syntax.Concat(document))
         {
             if (!supportsNamespaces && observation.Id is "EG0005" or "EG0007")
             {

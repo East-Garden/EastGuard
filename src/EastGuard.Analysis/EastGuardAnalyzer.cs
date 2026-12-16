@@ -10,22 +10,8 @@ namespace EastGuard.Analysis;
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
 {
-    // Keep the host independent of the CLI and its JSON reader. Catalog tests check these entries.
     private static readonly ImmutableArray<DiagnosticDescriptor> Ruleset =
-        ImmutableArray.Create(
-            Create("EG0001", "CS-06", "Local function"),
-            Create("EG0002", "CS-08", "Implementation in an interface"),
-            Create("EG0003", "DOK-07", "Region directive"),
-            Create("EG0004", "FL-02", "Branch or loop without braces"),
-            Create("EG0005", "STR-03", "Block-scoped namespace"),
-            Create("EG0006", "FMT-03", "Line exceeds 120 characters"),
-            Create("EG0007", "STR-03", "Type in the global namespace"),
-            Create("EG0008", "LINQ-05", "Multiple LINQ calls on one line"),
-            Create("EG0009", "FMT-07", "Trailing comma in an initializer"),
-            Create("EG0010", "FMT-09", "Missing blank line before return"));
-
-    private static readonly ImmutableDictionary<string, DiagnosticDescriptor> ById =
-        Ruleset.ToImmutableDictionary(rule => rule.Id);
+        AnalyzerDescriptors.ById.Values.OrderBy(rule => rule.Id, StringComparer.Ordinal).ToImmutableArray();
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => Ruleset;
 
@@ -34,12 +20,8 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterSemanticModelAction(AnalyzeDocument);
-    }
-
-    private static DiagnosticDescriptor Create(string id, string rule, string message)
-    {
-        return new DiagnosticDescriptor(
-            id, message, $"{rule} · {message}{{0}}", "EastGuard", DiagnosticSeverity.Warning, isEnabledByDefault: true);
+        context.RegisterAdditionalFileAction(AnalyzeComponent);
+        context.RegisterCompilationAction(AnalyzeProject);
     }
 
     private static void AnalyzeDocument(SemanticModelAnalysisContext context)
@@ -48,18 +30,25 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
         var model = context.SemanticModel;
         var tree = model.SyntaxTree;
         var root = tree.GetCompilationUnitRoot(token);
-        var style = FileStyle.FromProject(context.Options.AnalyzerConfigOptionsProvider.GetOptions(tree));
+        var options = context.Options.AnalyzerConfigOptionsProvider;
+        var style = FileStyle.FromProject(options.GetOptions(tree));
 
         if (style.IsGenerated(tree.FilePath, root) || MigrationContext.HasDesigner(root, model, token))
         {
             return;
         }
 
-        var syntax = SyntaxChecks.Analyze(root, tree.GetText(token), token);
-        var semantic = LinqCheck.Analyze(root, model, token);
+        var text = tree.GetText(token);
+        options.GlobalOptions.TryGetValue("build_property.MSBuildProjectFullPath", out var projectPath);
+        options.GlobalOptions.TryGetValue("build_property.RootNamespace", out var rootNamespace);
+        var observations = SyntaxChecks.Analyze(root, text, token)
+            .Concat(ReviewChecks.Analyze(root, token))
+            .Concat(DocumentChecks.Analyze(root, text, style, projectPath, rootNamespace, token))
+            .Concat(LinqCheck.Analyze(root, model, token))
+            .Concat(SemanticChecks.Analyze(root, model, token));
         var language = ((CSharpParseOptions)tree.Options).LanguageVersion;
 
-        foreach (var observation in syntax.Concat(semantic))
+        foreach (var observation in observations)
         {
             token.ThrowIfCancellationRequested();
 
@@ -71,7 +60,84 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
             var span = new TextSpan(observation.Start, observation.Length);
             var conflict = style.FindConflict(observation.Id);
             var detail = conflict == null ? "" : ". " + conflict;
-            context.ReportDiagnostic(Diagnostic.Create(ById[observation.Id], Location.Create(tree, span), detail));
+            context.ReportDiagnostic(Create(observation.Id, Location.Create(tree, span), detail));
         }
+    }
+
+    private static void AnalyzeComponent(AdditionalFileAnalysisContext context)
+    {
+        var path = context.AdditionalFile.Path;
+
+        if (!ComponentChecks.IsComponent(path) || context.AdditionalFile.GetText(context.CancellationToken) is not { } text)
+        {
+            return;
+        }
+
+        var paired = context.Compilation.SyntaxTrees.Any(tree => tree.FilePath == path + ".cs");
+        var result = ComponentChecks.Analyze(path, text, paired, context.CancellationToken);
+
+        foreach (var observation in result.Observations)
+        {
+            var span = new TextSpan(observation.Start, observation.Length);
+            var location = Location.Create(path, span, text.Lines.GetLinePositionSpan(span));
+            context.ReportDiagnostic(Create(observation.Id, location));
+        }
+    }
+
+    private static void AnalyzeProject(CompilationAnalysisContext context)
+    {
+        var options = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
+
+        if (!options.TryGetValue("build_property.MSBuildProjectFullPath", out var path) || string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        var location = Location.Create(path, default, default);
+
+        foreach (var id in ProjectChecks.Analyze(path, context.Compilation.Options))
+        {
+            context.ReportDiagnostic(Create(id, location));
+        }
+
+        options.TryGetValue("build_property.TargetFramework", out var framework);
+        var files = context.Options.AdditionalFiles
+            .Where(file => file.Path.EndsWith(ArchitectureGraphFile.Suffix, StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToArray();
+
+        if (files.Length == 1 && files[0].GetText(context.CancellationToken) is { } text &&
+            ArchitectureGraphFile.Read(text, context.CancellationToken) is { } graph)
+        {
+            ReportArchitecture(context, graph, path, framework, location);
+        }
+    }
+
+    private static void ReportArchitecture(
+        CompilationAnalysisContext context, ArchitectureGraph graph, string path, string? framework, Location location)
+    {
+        var comparison = Path.DirectorySeparatorChar == '\\'
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
+
+        for (var index = 0; index < graph.Projects.Count; index++)
+        {
+            var project = graph.Projects[index];
+
+            if (!project.Path.Equals(path, comparison) || (project.Framework ?? "") != (framework ?? ""))
+            {
+                continue;
+            }
+
+            foreach (var route in graph.FindApplicationRoutes(index, context.CancellationToken))
+            {
+                context.ReportDiagnostic(Create("EG0011", location, route));
+            }
+        }
+    }
+
+    private static Diagnostic Create(string id, Location location, string detail = "")
+    {
+        return Diagnostic.Create(AnalyzerDescriptors.ById[id], location, detail);
     }
 }

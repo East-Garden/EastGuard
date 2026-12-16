@@ -6,7 +6,8 @@ EastGuard is a local C# code review tool for [Personal Coding Standard 1.0](docs
 Run it on a file, project, or solution to see which rules were checked, where findings occurred, and
 which decisions need a reviewer. Developers and coding agents can start with a short summary and
 retrieve individual findings as needed.
-Its optional analyzer reports EG0001 through EG0010 in C# editors and builds.
+Its optional Roslyn analyzer runs the same 158 active diagnostics as the CLI when the host supplies
+the corresponding inputs.
 
 ## The philosophy
 
@@ -105,8 +106,8 @@ With central package management, put the version in `Directory.Packages.props` i
 Restore and open the solution. For example, `if (ok) return;` should show EG0004 at `if`.
 Enable live analyzer diagnostics in the IDE. In Visual Studio, select **Entire solution**
 for background analysis of closed files, or run `dotnet build` to check all included projects.
-EG0001 through EG0010 default to warnings, including the line length guideline and local style
-conflicts. Projects treating warnings as errors may fail builds. Adjust severity in `.editorconfig`.
+EG0001 through EG0010 and other violations default to warnings. New review diagnostics default to
+suggestions. Projects treating warnings as errors may fail builds. Adjust severity in `.editorconfig`.
 
 ```ini
 [*.cs]
@@ -114,8 +115,30 @@ dotnet_diagnostic.EG0006.severity = suggestion
 dotnet_diagnostic.EG0003.severity = none
 ```
 
-The analyzer uses the current document and compilation. It writes no history. Use the CLI for
-project graph checks (ARK-02 / EG0011), completeness checks, reports and comparisons.
+The analyzer checks the current C# document and project settings. It also checks `.razor` files
+supplied by the Razor SDK or included as Roslyn additional files. The editor controls whether it
+shows markup and project-level diagnostics inline or in its problems list.
+
+ARK-02 (EG0011) needs a project role profile and the evaluated reference graph. After restoring
+the solution, export the graph once with the CLI.
+
+```sh
+eastguard analyze App.slnx --profile roles.json --analyzer-graph App.eastguard.graph.xml --no-save
+```
+
+In `Directory.Build.props` next to the graph, add the following item group inside `Project`, then
+reload the solution. A single graph can serve all its projects and target frameworks.
+
+```xml
+<ItemGroup>
+  <AdditionalFiles Include="$(MSBuildThisFileDirectory)App.eastguard.graph.xml"
+                   Condition="Exists('$(MSBuildThisFileDirectory)App.eastguard.graph.xml')" />
+</ItemGroup>
+```
+
+Regenerate the graph when the roles, project paths, target frameworks, or evaluated project
+references change. The graph contains absolute project paths and is local to the checkout.
+Use the CLI for input completeness, reports and comparisons.
 
 ## Read the results
 

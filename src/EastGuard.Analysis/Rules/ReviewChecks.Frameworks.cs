@@ -306,7 +306,9 @@ public static partial class ReviewChecks
             Add(results, "EG0261", method.Identifier);
         }
 
-        if (method.Identifier.ValueText.Split('_') is not [{ Length: > 0 }, { Length: > 0 }, { Length: > 0 }])
+        var testNameParts = method.Identifier.ValueText.Split('_');
+
+        if (testNameParts.Length != 3 || testNameParts.Any(part => part.Length == 0))
         {
             Add(results, "EG0263", method.Identifier);
         }

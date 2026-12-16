@@ -1,7 +1,8 @@
 # Implementation plan and handoff
 
 The project began with an empty working directory. It has no database, schema changes or deployment steps.
-The first two iterations are local releases. See the [README](../README.md) for commands, the
+The first two iterations are local releases. See the [README](../README.md) to get started, the
+[CLI guide](Usage.md) for commands, the
 [architecture](Architecture.md) for decisions and the [evaluation](Evaluation.md) for measurements and limits.
 The [source archive](sources/README.md) pairs English and Swedish editions of the rule materials,
 initial design and feasibility assessment. It includes a Swedish snapshot of this plan at 0.2.0.
@@ -16,12 +17,18 @@ initial design and feasibility assessment. It includes a Swedish snapshot of thi
 | 0.2 · English project | English code, CLI, catalog, tests, instructions and documentation. | Original SHA and all 271 canonical IDs verified. |
 | 0.2 · Calibration | Full reference evaluation, matched source generator support, project suppressors and deterministic syntax keys. | Repeat runs, manual review, independent candidate checks, synthetic fixtures and a packaged CLI. |
 | 0.2 · Rule extensions | FMT-07, FMT-09 and an opt-in project-level ARK-02 check. Paired migration exclusion. | Tests for exclusions, separate IDs, switches, graph reachability and missing roles. |
+| IDE integration | Roslyn analyzer package for EG0001 through EG0010. | Analyzer driver tests and a two-project package smoke test. |
 
 ## Analysis expansion on this branch
 
 Added 147 rule IDs with partial checks. The CLI separates manual review and pending decisions
 from measured coverage. See [boundaries](Architecture.md#boundaries) for the remaining choices.
 The original reference evaluation predates this expansion. Precision on external workloads is unknown.
+
+## Proposed experiment
+
+The [local method naming plan](../plans/local-semantic-naming.md) gives an implementation agent
+a way to compare Roslyn with local classifiers on synthetic examples. Hosted inference is deferred.
 
 ## Next milestones
 
@@ -35,7 +42,7 @@ The original reference evaluation predates this expansion. Precision on external
    against full runs after changing a dependency or project setting. Only then add Git-based selection.
 4. **Consider integrations.** Prioritize an agent workflow and evaluate JSONL for large exports or SARIF
    for build reporting. Require measured precision and explicit handling of incomplete results before
-   proposing a CI gate. Validate Roslyn host compatibility separately for any IDE package. Consider a
+   proposing a CI gate. Verify live warnings in individual IDE versions. Consider a
    persistent service only if measured latency justifies workspace isolation and invalidation complexity.
 5. **Preview fixes later.** Start with simple brace insertions. Require unchanged input, reviewable diffs,
    preserved comments and directives, successful builds and tests, and an empty second diff.
@@ -46,6 +53,7 @@ The original reference evaluation predates this expansion. Precision on external
 - Run `tests/Verify-Standard.ps1` against the installed 1.0 standard. Review the original if its hash changes.
 - Restore, build and test in Release. Pack the tool into `artifacts/packages` and run `tests/Verify-Tool.ps1`
   with PowerShell 7. The script creates an isolated directory under `artifacts/verification`.
+- Pack the analyzer and run `tests/Verify-Analyzer.ps1 -Version <package-version>`.
 - Inspect an installed tool's output on EastGuard.slnx. ARK-02 requires a meaningful profile.
 - For reference validation, use an authorized, private copy outside this working tree. Verify the original
   input hashes and Git status, keep only anonymized aggregates in this project, and dispose of the copy.

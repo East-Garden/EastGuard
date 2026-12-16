@@ -18,11 +18,11 @@ internal static class FormattingCheck
         var last = node switch
         {
             InitializerExpressionSyntax initializer when initializer.Expressions.Count > 0 =>
-                initializer.Expressions.GetWithSeparators()[^1],
+                initializer.Expressions.GetWithSeparators().Last(),
             CollectionExpressionSyntax collection when collection.Elements.Count > 0 =>
-                collection.Elements.GetWithSeparators()[^1],
+                collection.Elements.GetWithSeparators().Last(),
             AnonymousObjectCreationExpressionSyntax anonymous when anonymous.Initializers.Count > 0 =>
-                anonymous.Initializers.GetWithSeparators()[^1],
+                anonymous.Initializers.GetWithSeparators().Last(),
             _ => default
         };
 

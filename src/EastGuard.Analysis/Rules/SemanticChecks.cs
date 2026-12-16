@@ -51,7 +51,8 @@ public static class SemanticChecks
         if (declaration.Parent is not (LocalDeclarationStatementSyntax or ForStatementSyntax or UsingStatementSyntax) ||
             declaration.Parent is LocalDeclarationStatementSyntax { IsConst: true } ||
             declaration.Type.IsVar || declaration.Type is RefTypeSyntax ||
-            declaration.Variables is not [{ Initializer.Value: { } value }] ||
+            declaration.Variables.Count != 1 ||
+            declaration.Variables[0] is not { Initializer.Value: { } value } ||
             value is CollectionExpressionSyntax or AnonymousFunctionExpressionSyntax or StackAllocArrayCreationExpressionSyntax ||
             value.IsKind(SyntaxKind.DefaultLiteralExpression))
         {
@@ -74,8 +75,11 @@ public static class SemanticChecks
             return false;
         }
 
+        var statements = method.Body?.Statements;
         var expression = method.ExpressionBody?.Expression ??
-            (method.Body?.Statements is [ReturnStatementSyntax statement] ? statement.Expression : null);
+            (statements is { Count: 1 } && statements.Value[0] is ReturnStatementSyntax statement
+                ? statement.Expression
+                : null);
 
         return expression is InvocationExpressionSyntax invocation &&
             model.GetSymbolInfo(invocation, token).Symbol is IMethodSymbol called &&

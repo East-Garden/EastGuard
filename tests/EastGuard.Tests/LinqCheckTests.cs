@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Reflection;
 using EastGuard.Analysis.Rules;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -102,6 +104,89 @@ public sealed class LinqCheckTests
         var observations = LinqCheck.Analyze(root, model, CancellationToken.None);
 
         Assert.Empty(observations);
+    }
+
+    [Theory]
+    [InlineData("data.Where(x => x > 0).ToList()", "ToList")]
+    [InlineData("query.Where(x => x > 0).Count()", "Count")]
+    public void Analyze_NetStandard20References_ReportsChain(string expression, string identifier)
+    {
+        var source = CreateSource(expression);
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var compilation = CSharpCompilation.Create(
+            "Example",
+            [tree],
+            [MetadataReference.CreateFromFile(Path.Combine(AppContext.BaseDirectory, "netstandard-reference.dll"))],
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Assert.DoesNotContain(compilation.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
+
+        var observation = Assert.Single(LinqCheck.Analyze(
+            tree.GetCompilationUnitRoot(), compilation.GetSemanticModel(tree), CancellationToken.None));
+
+        Assert.Equal(new Observation("EG0008", source.LastIndexOf(identifier, StringComparison.Ordinal), identifier.Length), observation);
+    }
+
+    [Theory]
+    [InlineData("System.Core", "System.Core", "Enumerable", true)]
+    [InlineData("System.Core", "System.Core", "Queryable", true)]
+    [InlineData("netstandard", "netstandard", "Enumerable", true)]
+    [InlineData("netstandard", "netstandard", "Queryable", true)]
+    [InlineData("System.Linq", "System.Linq", "Enumerable", true)]
+    [InlineData("System.Linq.Queryable", "System.Linq", "Queryable", true)]
+    [InlineData("System.Core", "System.Linq", "Enumerable", false)]
+    [InlineData("System.Linq", "System.Core", "Enumerable", false)]
+    [InlineData("System.Linq", "System.Linq", "Queryable", false)]
+    [InlineData("Lookalike", "System.Core", "Enumerable", false)]
+    public void Analyze_ReferencedLinqType_RequiresTrustedTargetIdentity(
+        string assemblyName, string keyAssemblyName, string typeName, bool expected)
+    {
+        var runtime = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+        var key = AssemblyName.GetAssemblyName(Path.Combine(runtime, keyAssemblyName + ".dll")).GetPublicKey()!;
+        var references = new[]
+        {
+            MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
+            MetadataReference.CreateFromFile(Path.Combine(runtime, "System.Runtime.dll"))
+        };
+        var frameworkSource = $$"""
+            namespace System.Linq;
+            public static class {{typeName}}
+            {
+                public static int Where(this int value) => value;
+                public static int Select(this int value) => value;
+            }
+            """;
+        var framework = CSharpCompilation.Create(
+            assemblyName,
+            [CSharpSyntaxTree.ParseText(frameworkSource)],
+            references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
+                .WithCryptoPublicKey(ImmutableArray.CreateRange(key))
+                .WithPublicSign(true));
+        using var image = new MemoryStream();
+        var result = framework.Emit(image);
+        Assert.True(result.Success, string.Join(Environment.NewLine, result.Diagnostics));
+
+        const string source = "using System.Linq; class C { int Run(int n) => n.Where().Select(); }";
+        var tree = CSharpSyntaxTree.ParseText(source);
+        var compilation = CSharpCompilation.Create(
+            "Example",
+            [tree],
+            references.Append(MetadataReference.CreateFromImage(image.ToArray())),
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        Assert.DoesNotContain(compilation.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
+
+        var observations = LinqCheck.Analyze(tree.GetCompilationUnitRoot(), compilation.GetSemanticModel(tree), CancellationToken.None);
+
+        if (expected)
+        {
+            var observation = Assert.Single(observations);
+            Assert.Equal("EG0008", observation.Id);
+            Assert.Equal("Select", source.Substring(observation.Start, observation.Length));
+        }
+        else
+        {
+            Assert.Empty(observations);
+        }
     }
 
     [Theory]

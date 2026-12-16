@@ -13,16 +13,20 @@ internal static class AnalysisRunner
     public static async Task<AnalysisRun> AnalyzeAsync(
         Options options,
         AnalysisRun? previous,
+        IProgress<string>? progress,
         CancellationToken cancellationToken)
     {
         var clock = Stopwatch.StartNew();
         var target = options.Argument;
         var extension = Path.GetExtension(target).ToLowerInvariant();
+        var standalone = extension is ".cs" or ".razor";
+        progress?.Report(standalone ? "Analyzing file..." : "Loading workspace...");
+
         var run = new AnalysisRun
         {
             Target = Path.GetFullPath(target),
             Profile = options.Profile == null ? null : Path.GetFullPath(options.Profile),
-            Scope = extension is ".cs" or ".razor" ? "syntax" : "workspace"
+            Scope = standalone ? "syntax" : "workspace"
         };
 
         try
@@ -30,7 +34,7 @@ internal static class AnalysisRunner
             var scan = new SourceScan(run, previous);
             run.Inputs[run.Target] = InputHash.Read(run.Target);
 
-            if (extension is ".cs" or ".razor")
+            if (standalone)
             {
                 if (run.Profile != null)
                 {
@@ -56,7 +60,7 @@ internal static class AnalysisRunner
                     run.SdkPath = MSBuildLocator.RegisterDefaults().MSBuildPath;
                 }
 
-                await WorkspaceScan.AnalyzeAsync(run, scan, cancellationToken);
+                await WorkspaceScan.AnalyzeAsync(run, scan, progress, cancellationToken);
             }
             else
             {
@@ -67,6 +71,8 @@ internal static class AnalysisRunner
             {
                 run.Issues.Add("No eligible documents could be analyzed.");
             }
+
+            progress?.Report("Verifying inputs...");
 
             if (InputHash.GetStatus(run) is "stale" or "unreadable")
             {
@@ -107,7 +113,7 @@ internal static class AnalysisRunner
     private static void AnalyzeFile(AnalysisRun run, SourceScan scan, CancellationToken cancellationToken)
     {
         run.Notes.Add("Standalone file. C# syntax only with default settings, no project symbols or LINQ-05.");
-        var style = FileStyle.ForSingleFile(run);
+        var style = SingleFileStyle.Load(run);
         using var stream = File.OpenRead(run.Target);
         var text = SourceText.From(stream);
         var tree = CSharpSyntaxTree.ParseText(text, path: run.Target, cancellationToken: cancellationToken);

@@ -77,13 +77,22 @@ jobs:
         shell: pwsh
         run: ./tests/Verify-Tool.ps1
 
-      - name: Deliver verified CLI
+      - name: Pack and verify analyzer
+        shell: pwsh
+        run: |
+          dotnet pack src/EastGuard.Analysis -c Release --no-build -p:Version="$env:PACKAGE_VERSION" -o artifacts/packages
+          if ($LASTEXITCODE) { throw 'Analyzer packaging failed.' }
+          ./tests/Verify-Analyzer.ps1 -Version $env:PACKAGE_VERSION
+
+      - name: Deliver verified packages
         id: delivery
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && github.event.repository.private
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: EastGuard.Cli-${{ github.sha }}
-          path: artifacts/packages/EastGuard.Cli.${{ steps.version.outputs.version }}.nupkg
+          name: EastGuard-${{ github.sha }}
+          path: |
+            artifacts/packages/EastGuard.Cli.${{ steps.version.outputs.version }}.nupkg
+            artifacts/packages/EastGuard.Analyzers.${{ steps.version.outputs.version }}.nupkg
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -100,7 +109,7 @@ jobs:
       contents: write
       actions: read
     steps:
-      - name: Download the tested package
+      - name: Download the tested packages
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.verify.outputs.artifact }}
@@ -115,11 +124,13 @@ jobs:
           set -euo pipefail
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           package="EastGuard.Cli.$VERSION.nupkg"
+          analyzer="EastGuard.Analyzers.$VERSION.nupkg"
           test -s "$package"
+          test -s "$analyzer"
           head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then
             echo "Skipping superseded commit $GITHUB_SHA."
             exit 0
           fi
-          gh release create "v$VERSION" "$package" --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" "$package" "$analyzer" --target "$GITHUB_SHA" \
             --title "EastGuard $VERSION" --generate-notes

@@ -1,4 +1,3 @@
-using System.Reflection;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -7,8 +6,9 @@ namespace EastGuard.Analysis.Rules;
 
 public static class LinqCheck
 {
-    private static readonly AssemblyName EnumerableAssembly = typeof(Enumerable).Assembly.GetName();
-    private static readonly AssemblyName QueryableAssembly = typeof(Queryable).Assembly.GetName();
+    private static readonly byte[] FrameworkToken = [0xb7, 0x7a, 0x5c, 0x56, 0x19, 0x34, 0xe0, 0x89];
+    private static readonly byte[] LinqToken = [0xb0, 0x3f, 0x5f, 0x7f, 0x11, 0xd5, 0x0a, 0x3a];
+    private static readonly byte[] NetStandardToken = [0xcc, 0x7b, 0x13, 0xff, 0xcd, 0x2d, 0xdd, 0x51];
 
     /// <summary>
     /// Checks LINQ-05 for adjacent extension calls on System.Linq.Enumerable and System.Linq.Queryable.
@@ -71,18 +71,23 @@ public static class LinqCheck
         }
 
         var type = extension.ContainingType;
-        var assembly = type.Name switch
+
+        if (type.Name is not (nameof(Enumerable) or nameof(Queryable)))
         {
-            nameof(Enumerable) => EnumerableAssembly,
-            nameof(Queryable) => QueryableAssembly,
-            _ => null
+            return false;
+        }
+
+        var identity = type.ContainingAssembly.Identity;
+        var trusted = identity.Name switch
+        {
+            "System.Core" => identity.PublicKeyToken.SequenceEqual(FrameworkToken),
+            "System.Linq" when type.Name == nameof(Enumerable) => identity.PublicKeyToken.SequenceEqual(LinqToken),
+            "System.Linq.Queryable" when type.Name == nameof(Queryable) => identity.PublicKeyToken.SequenceEqual(LinqToken),
+            "netstandard" => identity.PublicKeyToken.SequenceEqual(NetStandardToken),
+            _ => false
         };
 
-        // Local types can share a full name. Allow other framework versions from the same publisher.
-        var identity = type.ContainingAssembly.Identity;
-
-        if (assembly == null || identity.Name != assembly.Name ||
-            !identity.PublicKeyToken.SequenceEqual(assembly.GetPublicKeyToken() ?? []))
+        if (!trusted)
         {
             return false;
         }

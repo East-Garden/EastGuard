@@ -1,6 +1,7 @@
 using System.Text.Json;
 using EastGuard.Cli;
 using EastGuard.Cli.Runs;
+using EastGuard.Cli.Scanning;
 
 namespace EastGuard.Tests;
 
@@ -142,6 +143,51 @@ public sealed class CommandTests : IDisposable
         Assert.True(second.GetProperty("ruleChecked").GetBoolean());
     }
 
+    [Theory]
+    [InlineData("Example.cs")]
+    [InlineData("Example.razor")]
+    public async Task AnalyzeAsync_StandaloneFile_ReportsAnalysisAndVerification(string name)
+    {
+        var path = Path.Combine(_folder.FullName, name);
+        File.WriteAllText(path, name.EndsWith(".cs") ? "class Example { }" : "<p>Example</p>");
+        var options = Options.Parse(["analyze", path, "--no-save"]);
+        var progress = new RecordedProgress();
+
+        var run = await AnalysisRunner.AnalyzeAsync(options, null, progress, CancellationToken.None);
+
+        Assert.True(run.Complete);
+        Assert.Equal(["Analyzing file...", "Verifying inputs..."], progress.Messages);
+    }
+
+    [Fact]
+    public void CheckingDocuments_MultipleProjects_ReportsBothCounters()
+    {
+        var progress = new RecordedProgress();
+        var project = new ProjectProgress(progress, current: 2, total: 3);
+
+        project.Compiling();
+        project.CheckingDocuments(currentDocument: 7, totalDocuments: 12);
+
+        Assert.Equal(["Compiling project 2/3...", "Project 2/3 - Checking document 7/12..."], progress.Messages);
+    }
+
+    [Theory]
+    [InlineData("analyze Example.cs", true)]
+    [InlineData("analyze Example.cs --full --no-save", true)]
+    [InlineData("analyze Example.cs --no-progress", false)]
+    [InlineData("analyze Example.cs --no-progress --no-banner --quiet --no-color", false)]
+    [InlineData("analyze Example.cs --no-banner --quiet --no-color", true)]
+    [InlineData("analyze Example.cs --json", false)]
+    [InlineData("show", false)]
+    public void Parse_ProgressOptions_EnablesProgressOnlyForTextAnalysis(string command, bool expected)
+    {
+        var args = command.Split(' ');
+
+        var options = Options.Parse(args);
+
+        Assert.Equal(expected, options.ShowProgress);
+    }
+
     [Fact]
     public async Task ExecuteAsync_Unsaved_LeavesNoHistory()
     {
@@ -193,6 +239,8 @@ public sealed class CommandTests : IDisposable
     [InlineData("show --kind error")]
     [InlineData("show --file")]
     [InlineData("analyze")]
+    [InlineData("show --no-progress")]
+    [InlineData("analyze Example.cs --no-progress --no-progress")]
     [InlineData("analyze Demo.cs --rule CS-06")]
     [InlineData("fix")]
     public void Parse_InvalidOptions_FailsBeforeLoading(string text)
@@ -230,5 +278,15 @@ public sealed class CommandTests : IDisposable
         }
 
         return result.Clone();
+    }
+
+    private sealed class RecordedProgress : IProgress<string>
+    {
+        public List<string> Messages { get; } = [];
+
+        public void Report(string value)
+        {
+            Messages.Add(value);
+        }
     }
 }

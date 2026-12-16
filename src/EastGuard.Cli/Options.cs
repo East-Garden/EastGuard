@@ -21,6 +21,8 @@ internal sealed record Options(string Command, string Argument)
     public bool All { get; init; }
     public bool Quiet { get; init; }
     public BannerOptions Banner { get; init; } = new();
+    private bool NoProgress { get; init; }
+    public bool ShowProgress => Command == "analyze" && !Json && !NoProgress;
 
     public static Options Parse(string[] args)
     {
@@ -31,7 +33,7 @@ internal sealed record Options(string Command, string Argument)
         };
         string[] allowed = command switch
         {
-            "analyze" => ["--store", "--full", "--no-save", "--profile"],
+            "analyze" => ["--store", "--full", "--no-save", "--profile", "--no-progress"],
             "show" =>
             [
                 "--store", "--run", "--rule", "--file", "--symbol", "--kind", "--project", "--offset", "--limit"
@@ -65,7 +67,8 @@ internal sealed record Options(string Command, string Argument)
                 throw new ArgumentException($"Unexpected or duplicate argument {key}.");
             }
 
-            if (key is "--json" or "--all" or "--full" or "--no-save" or "--quiet" or "--no-banner" or "--no-color")
+            if (key is "--json" or "--all" or "--full" or "--no-save" or "--quiet" or "--no-banner"
+                or "--no-color" or "--no-progress")
             {
                 values.Add(key, "");
 
@@ -123,6 +126,7 @@ internal sealed record Options(string Command, string Argument)
             NoSave = values.ContainsKey("--no-save"),
             All = values.ContainsKey("--all"),
             Quiet = values.ContainsKey("--quiet"),
+            NoProgress = values.ContainsKey("--no-progress"),
             Banner = BannerOptions.Parse(values)
         };
     }

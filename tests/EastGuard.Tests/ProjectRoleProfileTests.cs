@@ -11,7 +11,7 @@ public sealed class ProjectRoleProfileTests : IDisposable
     private readonly AdhocWorkspace _workspace = new();
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("EastGuard-");
     private string Target => Path.Combine(_folder.FullName, "Sample.slnx");
-    private string DefaultProfile => Target + ".eastguard.json";
+    private string DefaultProfile => Target + ".egsettings.json";
 
     [Theory]
     [InlineData("Yes", true)]
@@ -33,10 +33,14 @@ public sealed class ProjectRoleProfileTests : IDisposable
         Assert.False(File.Exists(DefaultProfile));
     }
 
-    [Fact]
-    public async Task SelectAsync_ExistingDefaultOrExplicitProfile_DoesNotPrompt()
+    [Theory]
+    [InlineData(".egsettings.json")]
+    [InlineData(".egsettings")]
+    [InlineData(".eastguard.json")]
+    public async Task SelectAsync_ExistingDefaultOrExplicitProfile_DoesNotPrompt(string suffix)
     {
-        await File.WriteAllTextAsync(DefaultProfile, "{}");
+        var existingPath = Target + suffix;
+        await File.WriteAllTextAsync(existingPath, "{}");
         using var input = new StringReader("y");
         using var output = new StringWriter();
         var prompt = new ProfilePrompt(input, output);
@@ -47,9 +51,21 @@ public sealed class ProjectRoleProfileTests : IDisposable
         var custom = await ProjectRoleProfile.SelectAsync(
             options with { Profile = explicitPath }, prompt, CancellationToken.None);
 
-        Assert.Equal(new ProjectRoleProfile(DefaultProfile, Generate: false), existing);
+        Assert.Equal(new ProjectRoleProfile(existingPath, Generate: false), existing);
         Assert.Equal(new ProjectRoleProfile(explicitPath, Generate: false), custom);
         Assert.Equal("", output.ToString());
+    }
+
+    [Fact]
+    public async Task SelectAsync_BothSettingsNamesExist_PrefersTheJsonSuffix()
+    {
+        await File.WriteAllTextAsync(Target + ".egsettings", "{}");
+        await File.WriteAllTextAsync(DefaultProfile, "{}");
+        var options = new Options("analyze", Target);
+
+        var result = await ProjectRoleProfile.SelectAsync(options, null, CancellationToken.None);
+
+        Assert.Equal(new ProjectRoleProfile(DefaultProfile, Generate: false), result);
     }
 
     [Fact]

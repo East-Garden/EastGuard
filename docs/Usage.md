@@ -124,10 +124,11 @@ See [reuse and freshness](Architecture.md#reuse-and-freshness) for the scope of 
 ## Check project dependencies with roles
 
 ARK-02 finds direct and transitive paths from presentation projects to application implementations.
-For a project or solution, EastGuard looks for `<target>.eastguard.json` beside the input. If it is
-missing, an interactive run offers to create it. Answer `y` to generate the profile from the loaded
-project graph and check ARK-02 in the same run. Press Enter to continue without a profile. JSON
-and non-interactive runs reuse existing profiles and skip the prompt.
+For a project or solution, EastGuard looks beside the input for `<target>.egsettings.json`, then
+`<target>.egsettings`, then the older `<target>.eastguard.json` name. If no profile exists, an
+interactive run offers to create `<target>.egsettings.json`. Answer `y` to generate the profile
+from the loaded project graph and check ARK-02 in the same run. Press Enter to continue without
+a profile. JSON and non-interactive runs reuse existing profiles and skip the prompt.
 
 The generated profile maps each project file once, including project references. It infers roles
 from project name suffixes. `Presentation`, `UI`, and `Views` map to `presentation`. `Application`

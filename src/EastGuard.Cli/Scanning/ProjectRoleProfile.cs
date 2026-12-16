@@ -29,11 +29,13 @@ internal sealed record ProjectRoleProfile(string FilePath, bool Generate)
             return null;
         }
 
-        var path = target + ".eastguard.json";
+        var path = target + ".egsettings.json";
+        string[] candidates = [path, target + ".egsettings", target + ".eastguard.json"];
+        var existing = candidates.FirstOrDefault(File.Exists);
 
-        if (File.Exists(path))
+        if (existing != null)
         {
-            return new ProjectRoleProfile(path, Generate: false);
+            return new ProjectRoleProfile(existing, Generate: false);
         }
 
         if (options.Json || prompt == null || !File.Exists(target))

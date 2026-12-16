@@ -19,7 +19,8 @@ internal static class Command
         eastguard explain <rule-id|diagnostic-id>
 
         All commands support --json. Runs are stored per working directory or in --store <folder>.
-        Analyze reuses <target>.eastguard.json or offers to create it interactively for ARK-02.
+        Analyze reuses <target>.egsettings.json or <target>.egsettings.
+        Interactive analysis offers to create a profile for ARK-02 when one is missing.
         Use --no-progress with analyze to hide the interactive spinner.
         Analyze trusted projects only. MSBuild and source generators can run project code.
         """;

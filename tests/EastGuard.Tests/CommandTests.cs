@@ -128,6 +128,21 @@ public sealed class CommandTests : IDisposable
     }
 
     [Fact]
+    public async Task ExecuteAsync_LegacyProfileInHistoryDirectory_FindsAndReusesTheLatestRun()
+    {
+        File.WriteAllText(Source, "namespace N; class C { }");
+        var first = await RunAsync(["analyze", Source], CancellationToken.None);
+        File.WriteAllText(Path.Combine(_folder.FullName, "Sample.slnx.eastguard.json"), """{"projects":{}}""");
+
+        var latest = await RunAsync(["show"], CancellationToken.None);
+        var second = await RunAsync(["analyze", Source], CancellationToken.None);
+
+        Assert.Equal(first.GetProperty("id").GetString(), latest.GetProperty("id").GetString());
+        Assert.True(second.GetProperty("complete").GetBoolean());
+        Assert.Equal(1, second.GetProperty("cacheHits").GetInt32());
+    }
+
+    [Fact]
     public async Task ExecuteAsync_TrailingComma_ReportsOnlyFmt07()
     {
         File.WriteAllText(Source, "int[] items = [1,];");

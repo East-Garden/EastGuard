@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EastGuard.Analysis.Rules;
 using EastGuard.Cli.Runs;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;

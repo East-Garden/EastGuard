@@ -39,7 +39,9 @@ public static class MigrationContext
         }
 
         var designer = Path.ChangeExtension(root.SyntaxTree.FilePath, ".Designer.cs");
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var comparison = Path.DirectorySeparatorChar == '\\'
+            ? StringComparison.OrdinalIgnoreCase
+            : StringComparison.Ordinal;
 
         return type.DeclaringSyntaxReferences.Any(r =>
             r.SyntaxTree != root.SyntaxTree && string.Equals(r.SyntaxTree.FilePath, designer, comparison));

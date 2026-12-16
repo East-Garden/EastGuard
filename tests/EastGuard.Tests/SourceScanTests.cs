@@ -1,3 +1,4 @@
+using EastGuard.Analysis.Rules;
 using EastGuard.Cli.Runs;
 using EastGuard.Cli.Scanning;
 using Microsoft.CodeAnalysis.CSharp;

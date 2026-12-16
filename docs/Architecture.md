@@ -2,13 +2,18 @@
 
 ## Components
 
-EastGuard targets .NET 10. The solution selects a 10.0 SDK feature band through `global.json`.
+The CLI and test projects target .NET 10. The solution selects a 10.0 SDK feature band through `global.json`.
 The verified combination is SDK 10.0.403, Roslyn 5.9.0, and C# 14 on Windows.
 Other SDKs, older project formats, and IDE hosts need separate compatibility testing.
 
 1. `EastGuard.Analysis` accepts Roslyn syntax trees, text, and semantic models. Each
    `Observation` carries a stable diagnostic ID and a zero-based UTF-16 span.
-   These stateless checks can later be called from an IDE analyzer adapter.
+   The same .NET Standard 2.0 assembly ships in `EastGuard.Analyzers` under `analyzers/dotnet/cs`.
+   It compiles against Roslyn 4.8 and uses the host's Roslyn assemblies at runtime.
+   `EastGuardAnalyzer` runs once per semantic model, checks migration pairing, and reports
+   source locations through Roslyn. Generated code is subject to both Roslyn and EastGuard
+   exclusions. Tests compare descriptors to the CLI catalog. The analyzer has no MSBuild,
+   storage or CLI dependency. The host controls analysis scope, scheduling and severity.
 2. `EastGuard.Cli` loads inputs, classifies observations, and reports results. `AnalysisRunner`
    separates single-file parsing from workspace analysis. `WorkspaceScan` compares declared projects
    with the actual graph. `ProjectValidation` checks target variants and restore evidence.

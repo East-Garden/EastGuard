@@ -1,13 +1,49 @@
 # EastGuard
 
-EastGuard is a local .NET tool for checking C# against Personal Coding Standard 1.0.
+EastGuard checks C# against Personal Coding Standard 1.0 in the IDE, during builds and through a local .NET tool.
 It includes 11 diagnostics across 10 rule IDs. Start with a summary, inspect selected findings,
 and look up the reasoning and exceptions only when needed. The catalog tracks all 271 IDs.
 
 See the [English and Swedish source documents](docs/sources/README.md) for the standard, review checklist,
 original proposal and initial rule matrix. The [implementation plan](docs/Plan.md) tracks ongoing work.
 
-## Quick start
+## IDE and build warnings
+
+Use a C# host with Roslyn 4.8 or later. Download `EastGuard.Analyzers` from the private release
+or build the package locally from this repository with the .NET 10 SDK.
+
+```sh
+dotnet pack src/EastGuard.Analysis -c Release -o artifacts/packages -p:Version=0.4.0
+```
+
+Add the folder containing the package as a NuGet source in the **consuming** solution.
+For example, run `dotnet nuget add source /absolute/path/to/packages --name EastGuard`.
+Add this item group inside the existing `Project` element in `Directory.Build.props` above your
+C# projects, or in one `.csproj` for a single project. Match the version to your package.
+With central package management, put the version in `Directory.Packages.props` instead.
+
+```xml
+<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+  <PackageReference Include="EastGuard.Analyzers" Version="0.4.0" PrivateAssets="all" />
+</ItemGroup>
+```
+
+Restore and open the solution. For example, `if (ok) return;` should show EG0004 at `if`.
+Enable live analyzer diagnostics in the IDE. In Visual Studio, select **Entire solution**
+for background analysis of closed files, or run `dotnet build` to check all included projects.
+EG0001 through EG0010 default to warnings, including the line length guideline and local style
+conflicts. Projects treating warnings as errors may fail builds. Adjust severity in `.editorconfig`.
+
+```ini
+[*.cs]
+dotnet_diagnostic.EG0006.severity = suggestion
+dotnet_diagnostic.EG0003.severity = none
+```
+
+The analyzer uses the current document and compilation. It writes no history. Use the CLI for
+project graph checks (ARK-02 / EG0011), completeness checks, reports and comparisons.
+
+## CLI quick start
 
 Use .NET 10 SDK. Development and packaging were verified on Windows with SDK 10.0.403.
 Use a full Git checkout with tags. From the repository root in PowerShell 7, run the following commands.
@@ -136,8 +172,8 @@ Source excerpts are not intentionally saved. Runs remain until removed. Use only
 
 The [EastGuard workflow](.github/workflows/eastguard.yml) runs on pull requests to `main`, pushes to
 `main` and manual dispatches. It uses Ubuntu and the latest stable .NET 10 SDK. It verifies the archived
-standard and translations, builds and tests Release, analyzes the solution, packs the CLI and runs the
-packaged smoke test. Incomplete analysis and violations fail the build. Reviews are informational.
+standard and translations, builds and tests Release, analyzes the solution, packs the CLI and analyzer and runs both
+package smoke tests. Incomplete analysis and violations fail the build. Reviews are informational.
 Self-analysis uses no roles profile, so ARK-02 is covered separately by the packaged test.
 
 ## Versioning and releases
@@ -160,11 +196,11 @@ to MSBuild. Without this override, local builds use the original version.
 Pull requests verify the proposed version. Successful pushes and manual runs on private `main`
 retain a ZIP artifact for 14 days (subject to repository policy). If the version increased and the
 commit is still the tip of `main`, a separate job creates a GitHub Release with generated notes,
-tags that commit and attaches the tested package. The job uses the built-in token with
+tags that commit and attaches both tested packages. The job uses the built-in token with
 `contents: write`. Reserve stable version tags for this workflow. A full rerun after publication
 sees the tag and skips the release. No packages are pushed to a registry.
 
-Download the `.nupkg` from **Releases** or extract the ZIP from **Actions → EastGuard → Artifacts**
+Download the CLI `.nupkg` from **Releases** or extract the ZIP from **Actions → EastGuard → Artifacts**
 into an empty directory. Install from that directory with the .NET 10 SDK:
 
 ```sh

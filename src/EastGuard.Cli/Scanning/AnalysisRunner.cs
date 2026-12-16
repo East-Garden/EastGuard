@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using EastGuard.Analysis.Rules;
 using EastGuard.Cli.Runs;
 using Microsoft.Build.Locator;
 using Microsoft.CodeAnalysis;
@@ -79,6 +80,11 @@ internal static class AnalysisRunner
             {
                 run.Issues.Add("Inputs changed or became unreadable during analysis. Run again.");
             }
+
+            if (run.Complete && options.AnalyzerGraph != null)
+            {
+                ExportGraph(run, options.AnalyzerGraph, cancellationToken);
+            }
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -109,6 +115,47 @@ internal static class AnalysisRunner
         {
             run.Issues.Add($"{project} has {errors.Length - 10} additional errors.");
         }
+    }
+
+    private static void ExportGraph(AnalysisRun run, string outputPath, CancellationToken cancellationToken)
+    {
+        if (run.ArchitectureGraph == null)
+        {
+            run.Issues.Add("--analyzer-graph requires a complete project or solution analysis with a role profile.");
+
+            return;
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var path = Path.GetFullPath(outputPath);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+        if (string.Equals(path, run.Profile, comparison))
+        {
+            run.Issues.Add("--analyzer-graph requires a path different from the role profile.");
+
+            return;
+        }
+
+        var content = ArchitectureGraphFile.Write(run.ArchitectureGraph);
+
+        if (!File.Exists(path) || File.ReadAllText(path) != content)
+        {
+            var temporary = Path.Combine(Path.GetDirectoryName(path)!, $"{Guid.NewGuid():N}.tmp");
+
+            try
+            {
+                File.WriteAllText(temporary, content);
+                cancellationToken.ThrowIfCancellationRequested();
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
+        }
+
+        run.Notes.Add($"Analyzer project graph written to {path}.");
     }
 
     private static void AnalyzeFile(AnalysisRun run, SourceScan scan, CancellationToken cancellationToken)

@@ -403,12 +403,17 @@ public sealed class ReviewTests
     [InlineData("FEL-06",
         "class BusinessException : Exception {}",
         "abstract class BusinessException : Exception {}")]
-    public void Analyze_SpecificPattern_ReportsOnlyTheCandidate(string rule, string example, string other)
+    public async Task Analyze_SpecificPattern_ReportsOnlyTheCandidate(string rule, string example, string other)
     {
         var id = Assert.Single(RuleCatalog.Current.GetRule(rule).Checks).Id;
 
         Assert.Contains(Analyze(example), o => o.Id == id && o.Start >= 0 && o.Start + o.Length <= example.Length);
         Assert.DoesNotContain(Analyze(other), o => o.Id == id);
+        var positive = await AnalyzerTests.AnalyzeAsync(example, requireCleanCompilation: false);
+        var negative = await AnalyzerTests.AnalyzeAsync(other, requireCleanCompilation: false);
+
+        Assert.Contains(positive, diagnostic => diagnostic.Id == id && diagnostic.Location.IsInSource);
+        Assert.DoesNotContain(negative, diagnostic => diagnostic.Id == id);
     }
 
     private static IReadOnlyList<Observation> Analyze(string source)

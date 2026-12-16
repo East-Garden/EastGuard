@@ -23,6 +23,7 @@ internal static class Command
                         --banner-aspect-ratio <cell height / width>
         Analyze reuses <target>.egsettings.json or <target>.egsettings.
         Interactive analysis offers to create a profile for ARK-02 when one is missing.
+        Use --analyzer-graph <name.eastguard.graph.xml> to export the evaluated graph for the IDE analyzer.
         Use --no-progress with analyze to hide the interactive spinner.
         Analyze trusted projects only. MSBuild and source generators can run project code.
         """;

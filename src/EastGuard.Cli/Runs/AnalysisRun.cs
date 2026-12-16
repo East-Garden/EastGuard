@@ -36,6 +36,8 @@ internal sealed class AnalysisRun
 
     public bool Complete => Issues.Count == 0 && Files.Any(f => f.Rules.Length > 0);
 
+    internal ArchitectureGraph? ArchitectureGraph { get; set; }
+
     public static string GetEngine()
     {
         var cli = typeof(AnalysisRun).Module.ModuleVersionId;

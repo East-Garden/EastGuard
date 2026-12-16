@@ -11,6 +11,7 @@
     <Description>Local Roslyn analysis for Personal Coding Standard 1.0</Description>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Assets/eastguard-console.ans" LogicalName="EastGuard.ConsoleBanner" />
     <EmbeddedResource Include="Catalog/Rules.json" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
     <None Include="../../docs/assets/eastguard-logo.svg" Pack="true" PackagePath="docs/assets/" />

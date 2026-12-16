@@ -1,16 +1,12 @@
 using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace EastGuard.Cli;
 
 internal static class Program
 {
-    private const string Banner = """
-          .-------.
-         /         \
-        |   --->    |  EastGuard
-         \         /
-           '-----'
-        """;
+    private const int BannerWidth = 106;
 
     public static async Task<int> Main(string[] args)
     {
@@ -26,11 +22,7 @@ internal static class Program
         {
             if (!Console.IsOutputRedirected && !Console.IsErrorRedirected && !args.Contains("--json"))
             {
-                var colorTerm = Environment.GetEnvironmentVariable("COLORTERM");
-                var useColor = Environment.GetEnvironmentVariable("NO_COLOR") is null &&
-                    Environment.GetEnvironmentVariable("TERM") != "dumb" &&
-                    colorTerm is "truecolor" or "24bit";
-                Console.Error.WriteLine(useColor ? $"\u001b[38;2;34;193;230m{Banner}\u001b[0m" : Banner);
+                WriteBanner();
                 Console.Error.WriteLine();
             }
 
@@ -48,5 +40,25 @@ internal static class Program
 
             return 2;
         }
+    }
+
+    private static void WriteBanner()
+    {
+        if (Console.WindowWidth is > 0 and < BannerWidth || Console.OutputEncoding.CodePage != Encoding.UTF8.CodePage)
+        {
+            Console.Error.WriteLine("EastGuard");
+
+            return;
+        }
+
+        using var stream = typeof(Program).Assembly.GetManifestResourceStream("EastGuard.ConsoleBanner")
+            ?? throw new InvalidOperationException("The console banner resource is missing.");
+        using var reader = new StreamReader(stream);
+        var banner = reader.ReadToEnd().TrimEnd('\r', '\n');
+        var colorTerm = Environment.GetEnvironmentVariable("COLORTERM");
+        var useColor = Environment.GetEnvironmentVariable("NO_COLOR") is null
+            && Environment.GetEnvironmentVariable("TERM") != "dumb"
+            && colorTerm is "truecolor" or "24bit";
+        Console.Error.WriteLine(useColor ? banner : Regex.Replace(banner, @"\x1b\[[0-9;]*m", ""));
     }
 }

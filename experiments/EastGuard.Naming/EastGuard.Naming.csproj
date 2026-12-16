@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/EastGuard.Cli/EastGuard.Cli.csproj" />
+    <InternalsVisibleTo Include="EastGuard.Naming.Tests" />
+    <None Update="Providers/UniXcoder/encode.py" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../fixtures/naming/Demo/**/*.cs" LinkBase="fixtures/Demo" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../fixtures/naming/*.json" LinkBase="fixtures" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(LayaSdkDir)' != ''">
+    <DefineConstants>$(DefineConstants);LAYA_SDK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(LayaSdkDir)' != ''">
+    <ProjectReference Include="$(LayaSdkDir)/src/Laya/Laya.csproj" />
+  </ItemGroup>
+</Project>

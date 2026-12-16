@@ -13,7 +13,8 @@ internal static class AnalysisRunner
     public static async Task<AnalysisRun> AnalyzeAsync(
         Options options,
         AnalysisRun? previous,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IBoundSourceCollector? collector = null)
     {
         var clock = Stopwatch.StartNew();
         var target = options.Argument;
@@ -27,7 +28,7 @@ internal static class AnalysisRunner
 
         try
         {
-            var scan = new SourceScan(run, previous);
+            var scan = new SourceScan(run, previous, collector);
             run.Inputs[run.Target] = InputHash.Read(run.Target);
 
             if (extension is ".cs" or ".razor")

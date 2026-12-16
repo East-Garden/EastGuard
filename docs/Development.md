@@ -33,7 +33,8 @@ The [EastGuard workflow](../.github/workflows/eastguard.yml) runs on pull reques
 to `main`, and manual dispatches. On Ubuntu with .NET 10, it verifies the source archive, builds and
 tests Release, analyzes the solution, packs the CLI and analyzer, and runs both packaged smoke tests. Incomplete
 self-analysis or violations fail the workflow. Review findings are informational. The packaged
-smoke test covers ARK-02 with a roles profile.
+smoke test covers ARK-02 with a roles profile. A Windows runner publishes the single-file x64 CLI
+and verifies that the executable can explain a rule and analyze the solution on its own.
 
 ## Versioning
 
@@ -55,8 +56,10 @@ without that override use the base version.
 ## Package delivery
 
 Pull requests verify the proposed version. Successful pushes and manual runs on `main`
-keep the tested packages as an Actions artifact for 14 days, subject to repository policy.
+keep the tested packages and Windows executable as Actions artifacts for 14 days, subject to
+repository policy.
 When the version increases and the commit is still at the tip of `main`, the release job tags
-that commit and attaches both tested `.nupkg` files to a GitHub Release with generated notes. Reserve
-stable tags for this workflow. A rerun after publication sees the tag and skips the release.
+that commit and attaches both tested `.nupkg` files and `EastGuard.Cli.<version>.win-x64.exe` to a
+GitHub Release with generated notes. Reserve stable tags for this workflow. A rerun after publication
+sees the tag and skips the release.
 GitHub Releases and Actions artifacts are the package delivery channels.

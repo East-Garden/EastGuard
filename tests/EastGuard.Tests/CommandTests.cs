@@ -190,6 +190,8 @@ public sealed class CommandTests : IDisposable
     [InlineData("analyze Example.cs", true)]
     [InlineData("analyze Example.cs --full --no-save", true)]
     [InlineData("analyze Example.cs --no-progress", false)]
+    [InlineData("analyze Example.cs --no-progress --no-banner --quiet --no-color", false)]
+    [InlineData("analyze Example.cs --no-banner --quiet --no-color", true)]
     [InlineData("analyze Example.cs --json", false)]
     [InlineData("show", false)]
     public void Parse_ProgressOptions_EnablesProgressOnlyForTextAnalysis(string command, bool expected)

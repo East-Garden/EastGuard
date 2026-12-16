@@ -24,6 +24,13 @@ try {
     dotnet tool install EastGuard.Cli --tool-path $tools --source $packages
     if ($LASTEXITCODE) { throw 'Local installation failed.' }
 
+    $rules = & $tool rules --banner-mode full --banner-aspect-ratio 2.2 --json | ConvertFrom-Json
+    if ($LASTEXITCODE -ne 0 -or !$rules.groups) { throw 'Expected a clean JSON rule catalog.' }
+    $redirected = & $tool rules --banner-mode full
+    if ($LASTEXITCODE -ne 0 -or $redirected[0] -notlike 'Standard *') {
+        throw 'Expected the redirected report to begin without a banner.'
+    }
+
     Set-Content Directory.Build.props '<Project />'
     Set-Content Demo.slnx @'
 <Solution>

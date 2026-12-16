@@ -19,6 +19,8 @@ internal static class Command
         eastguard explain <rule-id|diagnostic-id>
 
         All commands support --json. Runs are stored per working directory or in --store <folder>.
+        Banner options: --no-banner, --quiet, --no-color, --banner-mode auto|full|compact|minimal,
+                        --banner-aspect-ratio <cell height / width>
         Analyze reuses <target>.egsettings.json or <target>.egsettings.
         Interactive analysis offers to create a profile for ARK-02 when one is missing.
         Use --no-progress with analyze to hide the interactive spinner.
@@ -31,14 +33,21 @@ internal static class Command
         ProfilePrompt? profilePrompt,
         CancellationToken cancellationToken)
     {
-        if (args.Length == 0 || args[0] is "--help" or "help" or "-h")
+        return await ExecuteAsync(Options.Parse(args), output, profilePrompt, cancellationToken);
+    }
+
+    public static async Task<int> ExecuteAsync(
+        Options options,
+        TextWriter output,
+        ProfilePrompt? profilePrompt,
+        CancellationToken cancellationToken)
+    {
+        if (options.Command == "help")
         {
             output.WriteLine(Help);
 
             return 0;
         }
-
-        var options = Options.Parse(args);
 
         if (options.Command == "checklist")
         {

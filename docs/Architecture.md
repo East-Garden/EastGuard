@@ -28,6 +28,43 @@ All implementation and documentation use English. The canonical rule IDs and the
 remain unchanged. Synthetic examples intentionally include invalid code. Framework callbacks are
 used for cancellation, LINQ, and xUnit. No style exemption is configured for EastGuard itself.
 
+## Terminal banner
+
+The CLI validates banner options with the command arguments. Suppression happens before terminal
+probing or drawing. Layout selection uses terminal columns and rows, and the renderer composes a
+bitmap wordmark and a shield with a seven-node tree in memory. Both use the same height-to-width
+ratio, with the shield width rounded to the closest odd column count. The wordmark expands
+horizontally as cells get taller. Width is measured in cells before
+ANSI foreground sequences are added. The renderer assumes single-column block characters and
+keeps the terminal's current background.
+
+- Classic Windows Console uses the Win32 font dimensions when the visible console window owns
+  the screen buffer. ConPTY's hidden window has an unrelated host font.
+  [GetCurrentConsoleFont](https://learn.microsoft.com/en-us/windows/console/getcurrentconsolefont) and
+  [GetConsoleWindow](https://learn.microsoft.com/en-us/windows/console/getconsolewindow).
+- In a Windows Terminal session, EastGuard uses the focused pane's pixel rectangles and the console
+  grid to measure a cell. It reads geometry through UI Automation without reading terminal text and
+  waits at most 120 ms for a matching viewport. If that path is unavailable, an empty Win32 input
+  queue allows a single `ESC[16t` query. The 45 ms poll removes only a complete report made of
+  synthetic key records at the front of the queue. Known virtual Sixel sizes and missing replies
+  use an 8 × 21 pixel estimate. Partial, unrelated and late input stays in the queue. Windows ANSI
+  I/O restores the original console modes afterward.
+  [Terminal viewport rectangles](https://github.com/microsoft/terminal/blob/main/src/types/UiaTextRangeBase.cpp),
+  [XTWINOPS](https://invisible-island.net/xterm/ctlseqs/ctlseqs.html),
+  [Win32 nonblocking console input](https://learn.microsoft.com/en-us/windows/console/readconsoleinputex) and
+  [Windows Terminal size reporting](https://github.com/microsoft/terminal/blob/main/src/terminal/adapter/adaptDispatch.cpp).
+- Linux and macOS use `TIOCGWINSZ` through the .NET 10 native shim when the terminal supplies both
+  pixel dimensions. Many PTYs omit them. On shared Unix input streams, reading a terminal reply could consume keystrokes, so
+  cell-size queries are skipped. IDE terminals and other hosts without trustworthy pixel metrics
+  use the fallback or the explicit aspect ratio.
+  [.NET 10 native console shim](https://github.com/dotnet/runtime/blob/v10.0.0/src/native/libs/System.Native/pal_console.c),
+  [Linux window-size ioctl](https://man7.org/linux/man-pages/man2/TIOCGWINSZ.2const.html),
+  [macOS window-size ioctl](https://github.com/apple/darwin-xnu/blob/main/bsd/sys/ttycom.h) and
+  [xterm.js terminal options](https://github.com/xtermjs/xterm.js/blob/master/typings/xterm-headless.d.ts).
+
+Input redirection skips measurement. Output redirection suppresses the entire banner. A failed
+probe or write is isolated from analysis and the command's exit status.
+
 ## Loading and diagnostics
 
 The workspace uses Microsoft.CodeAnalysis.CSharp.Workspaces and Workspaces.MSBuild.

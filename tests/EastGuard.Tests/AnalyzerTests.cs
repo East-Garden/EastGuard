@@ -17,7 +17,9 @@ public sealed class AnalyzerTests
     public void SupportedDiagnostics_MatchAllActiveChecksInCatalog()
     {
         var descriptors = new EastGuardAnalyzer().SupportedDiagnostics;
-        var groups = RuleCatalog.Current.Active;
+        var groups = RuleCatalog.Current.Active
+            .Concat(RuleCatalog.Current.Experimental)
+            .ToArray();
         var catalogIds = groups.SelectMany(group => group.Checks)
             .Select(check => check.Id)
             .Order();
@@ -36,6 +38,55 @@ public sealed class AnalyzerTests
             Assert.Equal(check.Message, descriptor.Title.ToString());
             Assert.Contains(group.Ids.Single(), descriptor.MessageFormat.ToString());
         }
+    }
+
+    [Theory]
+    [InlineData(null, null, false)]
+    [InlineData(null, "{\"experimentalNaming\":true}", true)]
+    [InlineData(null, "{\"experimentalNaming\":false}", false)]
+    [InlineData(null, "broken", false)]
+    [InlineData("false", "{\"experimentalNaming\":true}", false)]
+    [InlineData("1", "{\"experimentalNaming\":false}", true)]
+    [InlineData("invalid", "{\"experimentalNaming\":true}", false)]
+    public async Task AnalyzeDocument_OnlyReportsEnabledNamingReviews(string? property, string? json, bool enabled)
+    {
+        const string source = """
+            namespace Sample;
+            class Calendar
+            {
+                private int _day;
+                int Increment(int x) => x - 1;
+                int CurrentDay() => ++_day;
+                int ComputeValue(int x) => x * x;
+            }
+            """;
+        var settings = new TestOptions("Sample.csproj", naming: property);
+        ImmutableArray<AdditionalText> files = json == null ? [] : [new InMemoryFile(".egconfig", json)];
+        var diagnostics = await AnalyzeAsync(source, settings: settings, files: files);
+        var reviews = diagnostics
+            .Where(d => d.Id.StartsWith("EG09", StringComparison.Ordinal))
+            .ToArray();
+
+        if (!enabled)
+        {
+            Assert.Empty(reviews);
+
+            return;
+        }
+
+        Assert.Equal(3, reviews.Length);
+        AssertSpan(reviews, "EG0901", "Increment");
+        AssertSpan(reviews, "EG0902", "CurrentDay");
+        AssertSpan(reviews, "EG0903", "ComputeValue");
+        Assert.All(reviews, diagnostic =>
+        {
+            Assert.Equal(DiagnosticSeverity.Info, diagnostic.Severity);
+            Assert.Contains("EXP-NAM-", diagnostic.GetMessage());
+            Assert.Contains("?", diagnostic.GetMessage());
+            Assert.NotEmpty(diagnostic.AdditionalLocations);
+        });
+        var generated = await AnalyzeAsync(source, "Calendar.g.cs", settings: settings, files: files);
+        Assert.DoesNotContain(generated, d => d.Id.StartsWith("EG09", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -212,7 +263,7 @@ public sealed class AnalyzerTests
     }
 
     private sealed class TestOptions(
-        string projectPath, Dictionary<string, string>? style = null, string framework = "net10.0")
+        string projectPath, Dictionary<string, string>? style = null, string framework = "net10.0", string? naming = null)
         : AnalyzerConfigOptionsProvider
     {
         public string ProjectPath => projectPath;
@@ -221,7 +272,8 @@ public sealed class AnalyzerTests
         {
             ["build_property.MSBuildProjectFullPath"] = projectPath,
             ["build_property.RootNamespace"] = "Sample",
-            ["build_property.TargetFramework"] = framework
+            ["build_property.TargetFramework"] = framework,
+            ["build_property.EASTGUARD_EXPERIMENTAL_NAMING"] = naming ?? ""
         });
 
         private AnalyzerConfigOptions Style { get; } = new Properties(style ?? []);

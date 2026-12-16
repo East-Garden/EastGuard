@@ -7,8 +7,10 @@ $packages = Join-Path $root 'artifacts/packages'
 $cli = Join-Path $root 'src/EastGuard.Cli/bin/Release/net10.0/EastGuard.Cli.dll'
 $null = New-Item -ItemType Directory -Path "$scenario/Client","$scenario/Lib"
 
+$originalNaming = $env:EASTGUARD_EXPERIMENTAL_NAMING
 Push-Location $scenario
 try {
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = $null
     Set-Content Directory.Build.props (@'
 <Project>
   <ItemGroup>
@@ -50,8 +52,21 @@ dotnet_diagnostic.EG0186.severity = warning
 dotnet_diagnostic.EG0252.severity = warning
 dotnet_diagnostic.EG0310.severity = warning
 dotnet_diagnostic.EG0331.severity = warning
+dotnet_diagnostic.EG0901.severity = warning
+dotnet_diagnostic.EG0902.severity = warning
+dotnet_diagnostic.EG0903.severity = warning
 '@
     Set-Content Client/Example.cs 'class Example { void Run(bool ok) { if (ok) return; } }'
+    Set-Content Client/Calendar.cs @'
+namespace Client;
+class Calendar
+{
+    private int _day;
+    int Increment(int x) => x - 1;
+    int CurrentDay() => ++_day;
+    int ComputeValue(int x) => x * x;
+}
+'@
     Set-Content Client/Review.cs @'
 namespace Sample;
 public class Review
@@ -78,7 +93,7 @@ public class Review
 
     $output = dotnet build Demo.slnx --no-restore --nologo -m:1 -clp:NoSummary
     $output | Write-Output
-    if ($LASTEXITCODE -or ($output -match 'EG0007|AD0001|CS8032|CS9057')) {
+    if ($LASTEXITCODE -or ($output -match 'EG0007|EG090[123]|AD0001|CS8032|CS9057')) {
         throw 'Expected analyzer warnings from both projects with the configured severity and style.'
     }
 
@@ -97,7 +112,26 @@ public class Review
             throw "Missing analyzer warning matching $pattern."
         }
     }
+
+    Set-Content .egconfig '{"experimentalNaming":true}'
+    $enabled = dotnet build Client/Client.csproj --no-restore --no-dependencies -t:Rebuild -m:1 -clp:NoSummary
+    if ($LASTEXITCODE -or ($enabled -match 'AD0001') -or !($enabled -match 'EG0901.*EXP-NAM-001') -or
+        !($enabled -match 'EG0902.*EXP-NAM-002') -or !($enabled -match 'EG0903.*EXP-NAM-003')) {
+        throw "Expected all three experimental reviews from the parent .egconfig. $enabled"
+    }
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = 'false'
+    $disabled = dotnet build Client/Client.csproj --no-restore --no-dependencies -t:Rebuild -m:1 -clp:NoSummary
+    if ($LASTEXITCODE -or ($disabled -match 'EG090[123]|AD0001') -or !($disabled -match 'EG0004')) {
+        throw "Expected the environment to disable only the naming reviews. $disabled"
+    }
+    Set-Content .egconfig '{"experimentalNaming":false}'
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = 'true'
+    $session = dotnet build Client/Client.csproj --no-restore --no-dependencies -t:Rebuild -m:1 -clp:NoSummary
+    if ($LASTEXITCODE -or ($session -match 'AD0001') -or !($session -match 'EG0901.*EXP-NAM-001')) {
+        throw "Expected the environment to enable naming reviews. $session"
+    }
 }
 finally {
+    $env:EASTGUARD_EXPERIMENTAL_NAMING = $originalNaming
     Pop-Location
 }

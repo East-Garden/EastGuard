@@ -22,7 +22,17 @@ public sealed class CatalogTests
         Assert.Equal(271, ids.Count);
         Assert.Distinct(ids);
         Assert.Equal(158, checks.Count);
-        Assert.Distinct(checks);
+        Assert.Equal(3, catalog.Experimental.Length);
+        var extra = catalog.Experimental
+            .SelectMany(g => g.Checks)
+            .Select(c => c.Id);
+        Assert.Distinct(checks.Concat(extra));
+        Assert.All(catalog.Experimental, group =>
+        {
+            Assert.Equal("experimental", group.Status);
+            Assert.Equal("semantic", group.Scope);
+            Assert.True(group.ReviewOnly);
+        });
     }
 
     [Fact]
@@ -30,7 +40,7 @@ public sealed class CatalogTests
     {
         var catalog = RuleCatalog.Current;
 
-        foreach (var group in catalog.Active)
+        foreach (var group in catalog.Active.Concat(catalog.Experimental))
         {
             Assert.NotEmpty(group.Ids);
 

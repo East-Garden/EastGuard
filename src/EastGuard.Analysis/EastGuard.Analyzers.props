@@ -1,5 +1,11 @@
 <Project>
+  <PropertyGroup Condition="'$(EASTGUARD_EXPERIMENTAL_NAMING)' == ''">
+    <_EastGuardConfig Condition="Exists('$(MSBuildProjectFullPath).egconfig')">$(MSBuildProjectFullPath).egconfig</_EastGuardConfig>
+    <_EastGuardConfig Condition="'$(_EastGuardConfig)' == ''">$([MSBuild]::GetPathOfFileAbove('.egconfig', '$(MSBuildProjectDirectory)'))</_EastGuardConfig>
+  </PropertyGroup>
   <ItemGroup>
+    <CompilerVisibleProperty Include="EASTGUARD_EXPERIMENTAL_NAMING" />
+    <AdditionalFiles Include="$(_EastGuardConfig)" Condition="'$(_EastGuardConfig)' != ''" />
     <CompilerVisibleProperty Include="MSBuildProjectFullPath" />
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="TargetFramework" />

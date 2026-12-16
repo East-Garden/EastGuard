@@ -19,6 +19,7 @@ internal sealed record Options(string Command, string Argument)
     public Page Page { get; init; } = new(0, 20);
     public bool Json { get; init; }
     public bool Full { get; init; }
+    public bool? ExperimentalNaming { get; init; }
     public bool NoSave { get; init; }
     public bool All { get; init; }
     public bool Quiet { get; init; }
@@ -35,7 +36,11 @@ internal sealed record Options(string Command, string Argument)
         };
         string[] allowed = command switch
         {
-            "analyze" => ["--store", "--full", "--no-save", "--profile", "--no-progress", "--analyzer-graph"],
+            "analyze" =>
+            [
+                "--store", "--full", "--no-save", "--profile", "--no-progress", "--analyzer-graph",
+                "--experimental-naming", "--no-experimental-naming"
+            ],
             "show" =>
             [
                 "--store", "--run", "--rule", "--file", "--symbol", "--kind", "--project", "--offset", "--limit"
@@ -70,7 +75,7 @@ internal sealed record Options(string Command, string Argument)
             }
 
             if (key is "--json" or "--all" or "--full" or "--no-save" or "--quiet" or "--no-banner"
-                or "--no-color" or "--no-progress")
+                or "--no-color" or "--no-progress" or "--experimental-naming" or "--no-experimental-naming")
             {
                 values.Add(key, "");
 
@@ -96,6 +101,14 @@ internal sealed record Options(string Command, string Argument)
             !int.TryParse(values.GetValueOrDefault("--offset", "0"), out var offset) || offset < 0)
         {
             throw new ArgumentException("Use integers. Set --limit to at least 1 and --offset to at least 0.");
+        }
+
+        var naming = values.ContainsKey("--experimental-naming");
+        var disableNaming = values.ContainsKey("--no-experimental-naming");
+
+        if (naming && disableNaming)
+        {
+            throw new ArgumentException("Choose either --experimental-naming or --no-experimental-naming.");
         }
 
         var kind = values.GetValueOrDefault("--kind");
@@ -132,6 +145,7 @@ internal sealed record Options(string Command, string Argument)
             Page = new Page(offset, limit),
             Json = values.ContainsKey("--json"),
             Full = values.ContainsKey("--full"),
+            ExperimentalNaming = naming || disableNaming ? naming : null,
             NoSave = values.ContainsKey("--no-save"),
             All = values.ContainsKey("--all"),
             Quiet = values.ContainsKey("--quiet"),

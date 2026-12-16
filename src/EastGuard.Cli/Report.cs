@@ -15,7 +15,8 @@ internal static class Report
         var generated = run.Files.Count(f => f.Generated);
         var excludedMigrations = run.Files.Count(f => f.ExcludedMigration);
         var coverage = GetCoverage(run);
-        var checkedRules = coverage.Count(c => c.Checked);
+        var checkedRules = coverage.Count(c => c.Checked && run.AvailableRules.Contains(c.Rule));
+        var checkedExperimentalRules = coverage.Count(c => c.Checked) - checkedRules;
         var violations = run.Findings.Count(f => f.Kind == "violation");
         var reviews = run.Findings.Count(f => f.Kind == "review");
         bool? ruleChecked = null;
@@ -59,6 +60,8 @@ internal static class Report
                 generated,
                 excludedMigrations,
                 checkedRules,
+                run.ExperimentalNaming,
+                checkedExperimentalRules,
                 ruleChecked,
                 totalRules = RuleCatalog.Current.Groups.Sum(g => g.Ids.Length),
                 coverage,
@@ -113,6 +116,12 @@ internal static class Report
         }
 
         output.WriteLine($"Rules checked {checkedRules} · Documents with reused syntax {run.CacheHits}");
+
+        if (run.ExperimentalNaming)
+        {
+            output.WriteLine($"Experimental naming checks {checkedExperimentalRules}");
+        }
+
         output.WriteLine($"Violations {violations} · Review items {reviews}");
 
         if (!historical)
@@ -147,6 +156,12 @@ internal static class Report
             var file = Path.GetRelativePath(Environment.CurrentDirectory, finding.File);
             output.WriteLine($"{file}({finding.Line},{finding.Column}) {finding.Project} {finding.Symbol}");
             output.WriteLine($"  {finding.Rule} {finding.Id} {finding.Kind}  {finding.Message} {finding.Conflict}");
+
+            if (finding.Evidence is { Length: > 0 } evidence)
+            {
+                var positions = evidence.Select(e => $"({e.Line},{e.Column})");
+                output.WriteLine($"  Evidence at {string.Join(", ", positions)}");
+            }
         }
     }
 
@@ -154,10 +169,11 @@ internal static class Report
     {
         if (!before.Run.Complete || !after.Run.Complete ||
             before.Run.Engine != after.Run.Engine || before.Run.Target != after.Run.Target ||
+            before.Run.ExperimentalNaming != after.Run.ExperimentalNaming ||
             before.Run.Profile != after.Run.Profile || before.Run.Profile != null &&
             before.Run.Inputs[before.Run.Profile] != after.Run.Inputs[before.Run.Profile])
         {
-            throw new InvalidDataException("Compare complete runs with the same target, profile and engine.");
+            throw new InvalidDataException("Compare complete runs with the same target, profile, naming setting and engine.");
         }
 
         var oldRows = GetCoverage(before.Run);
@@ -206,7 +222,9 @@ internal static class Report
     {
         var result = new List<Coverage>();
 
-        foreach (var rule in run.AvailableRules)
+        var extra = run.ExperimentalNaming ? RuleCatalog.Current.Experimental.SelectMany(g => g.Ids) : [];
+
+        foreach (var rule in run.AvailableRules.Concat(extra))
         {
             var count = run.Files.Count(f => f.Rules.Contains(rule));
             var violations = run.Findings.Count(f => f.Rule == rule && f.Kind == "violation");

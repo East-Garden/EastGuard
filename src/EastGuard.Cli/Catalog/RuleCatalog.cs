@@ -6,11 +6,13 @@ internal sealed record RuleCatalog(string Standard, string SourceSha256, RuleGro
 {
     public static RuleCatalog Current { get; } = Load();
 
+    public RuleGroup[] Experimental { get; init; } = [];
+
     public IEnumerable<RuleGroup> Active => Groups.Where(g => g.Checks.Length > 0);
 
     public RuleGroup GetRule(string id)
     {
-        foreach (var group in Groups)
+        foreach (var group in Groups.Concat(Experimental))
         {
             if (group.Ids.Contains(id, StringComparer.OrdinalIgnoreCase) ||
                 group.Checks.Any(c => c.Id.Equals(id, StringComparison.OrdinalIgnoreCase)))

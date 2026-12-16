@@ -25,10 +25,12 @@ Added 147 rule IDs with partial checks. The CLI separates manual review and pend
 from measured coverage. See [boundaries](Architecture.md#boundaries) for the remaining choices.
 The original reference evaluation predates this expansion. Precision on external workloads is unknown.
 
-## Proposed experiment
+## Experimental method naming
 
-The [local method naming plan](../plans/local-semantic-naming.md) gives an implementation agent
-a way to compare Roslyn with local classifiers on synthetic examples. Hosted inference is deferred.
+Three [opt-in Roslyn reviews](Usage.md#experimental-method-naming) examine concealed writes,
+contradictory results and vague method names. They share the existing project binding and
+reporting paths. Keep the checks outside standard coverage and validate more domain-specific
+counterexamples before considering wider use.
 
 ## Next milestones
 

@@ -29,6 +29,68 @@ Design-time MSBuild can write intermediate files under `obj`. Build logic, gener
 diagnostic suppressors can execute project code. To preserve a reference checkout, analyze a
 separate restored copy or run a standalone file with `--no-save`.
 
+## Experimental method naming
+
+These opt-in checks use project symbols to ask one review question per ordinary method and
+target framework. They run locally with the existing C# analysis. They require no additional
+installation. Each review points to the method name and includes the supporting source locations.
+
+| Rule | Diagnostic | Example that prompts review |
+|---|---|---|
+| EXP-NAM-001 | EG0901 | `int Increment(int x) => x - 1;` subtracts one. |
+| EXP-NAM-002 | EG0902 | `int CurrentPage() => ++_page;` advances the page. |
+| EXP-NAM-003 | EG0903 | `int Execute(Route route) => route.Stops.Length;` counts stops when Stops is an array. |
+
+```sh
+eastguard analyze App.slnx --experimental-naming
+eastguard show --rule EXP-NAM-001 --json
+eastguard show --rule EG0902
+eastguard explain EXP-NAM-003
+eastguard analyze App.slnx --no-experimental-naming
+```
+
+### Choose the setting
+
+The CLI applies the first available setting to the whole project or solution run.
+
+1. Pass `--experimental-naming` or `--no-experimental-naming` to `analyze`.
+2. Set `EASTGUARD_EXPERIMENTAL_NAMING` to `true` or `1` to enable, or `false` or `0` to disable.
+   For example, use `$env:EASTGUARD_EXPERIMENTAL_NAMING = 'true'` in PowerShell.
+3. Use a target-specific file such as `App.slnx.egconfig` or `App.csproj.egconfig`.
+4. Otherwise, EastGuard looks for the nearest `.egconfig` starting in the target directory and
+   continuing through parent directories. The first file wins. Without a setting the checks stay off.
+
+Use the following JSON in either file. Set the Boolean to `false` for a local opt-out.
+
+```json
+{ "experimentalNaming": true }
+```
+
+The field is case-sensitive. An empty object leaves the checks off. An invalid selected setting,
+unknown field or unreadable configuration makes CLI analysis incomplete with exit 2. A higher-priority
+override bypasses lower-priority values. Keep project roles in the separate `.egsettings.json` profile.
+Standalone C# and Razor files have no bound method bodies. An explicit enable flag on a standalone
+file adds an explanatory note and leaves the normal checks running.
+
+The analyzer package resolves settings for each project. MSBuild supplies the environment variable
+as a compiler-visible property and includes the project's `.csproj.egconfig` or nearest `.egconfig`
+as an additional file. Use a shared `.egconfig` above the projects for both hosts. A solution-specific
+file applies only to the CLI invocation on that solution. Restart the IDE after changing its environment
+and reload the project after adding a file. Invalid or ambiguous analyzer configuration leaves naming
+off. With naming enabled, the three diagnostics default to suggestions. Normal severity settings apply.
+
+### Inspect the results
+
+`rules --all` lists the experimental checks separately from standard coverage. JSON uses
+`experimental` in the catalog, `experimentalNaming` and `checkedExperimentalRules` in the run,
+and `evidence` in individual naming findings. Each evidence location uses one-based line and
+column numbers and a UTF-16 length in the same source file. Review counts include the new questions.
+`checkedRules` and `totalRules` still refer to the standard. Saved results retain their original
+setting. Run `analyze` again to apply a changed flag, environment or file.
+
+Treat a review as a prompt to inspect the code. A conditional assignment may never run, and a
+generic verb can be meaningful in a particular domain. See the [matching limits](Architecture.md#method-naming).
+
 ## Analysis progress
 
 In an interactive terminal, `analyze` shows a spinner and the current phase on standard error.
@@ -98,7 +160,7 @@ $after = eastguard analyze ./App.slnx --json | ConvertFrom-Json
 eastguard compare $before.id --run $after.id
 ```
 
-`compare` reports count differences for complete runs with the same target, profile, and engine.
+`compare` reports count differences for complete runs with the same target, profile, naming setting and engine.
 Equal counts can hide different findings. Use `show --run` on each run to inspect individual results.
 
 ## Manage local history

@@ -172,6 +172,32 @@ behavior before acting. Test-specific candidates generally need a recognized met
   of these evaluated edges and matches it by project path and target framework. Regenerate the
   snapshot when the graph inputs change. The evidence concerns project reachability.
 
+### Method naming
+
+The [naming checks](../src/EastGuard.Analysis/Rules/Naming) are shared by the CLI and the
+Roslyn analyzer. The separate `experimental` catalog section defines EG0901–EG0903. These
+suggestions have no standard coverage credit. Both hosts resolve the [opt-in setting](Usage.md#experimental-method-naming)
+before running the checks. The CLI records each consulted configuration path, including missing
+nearer files, for freshness checks. Environment changes require another analysis.
+
+The checks examine reachable operations in the current semantic model after generated-file and
+migration exclusions. They never cache bound operations. The first supported question wins.
+
+1. A query may hide a write to externally visible state. Direct writes, a matching field increment
+   or decrement and a narrow conditional assignment to a returned parameter member can qualify.
+   A call alone cannot establish that data was saved. Aliases, nested receivers and methods that
+   return a coalescing assignment directly can be missed.
+2. A promised result may contradict all reachable returns. Examples include opposing framework
+   operations, arithmetic steps and an identity ordering followed by array creation. Unrecognized
+   wrappers, mixed results, custom operators and unit conversions limit this check.
+3. A generic name may hide an operation such as counting an array, selecting a lower bound,
+   replacing characters or filtering a sequence. Domain-specific meanings still need human review.
+
+Overrides, interface implementations, recognized callbacks, unsupported operations and methods
+exceeding the analysis budget are skipped. The limits include 12 parameters and 24 tracked operations.
+The identifier is the primary location. The CLI records evidence spans and Roslyn reports them as
+additional locations. No source body or model is stored for the checks.
+
 ## Reuse and freshness
 
 Each analysis opens the current graph. Only pure syntax observations from a completed last run

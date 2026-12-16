@@ -55,6 +55,30 @@ If you have the source checkout, try EastGuard directly from the repository root
 dotnet run --project src/EastGuard.Cli -- explain CS-06
 ```
 
+## Experimental method naming
+
+For restored C# projects and solutions, you can ask EastGuard to review method names against
+their implementations. These three local Roslyn checks are off by default.
+
+```sh
+eastguard analyze ./App.slnx --experimental-naming
+eastguard show --rule EXP-NAM-002
+```
+
+For example, `CurrentPage() => ++_page` changes the page while returning it. EastGuard asks
+whether the query should change state and points to the field. The other two checks look for
+contradictory results and generic names that hide a specific operation.
+
+To enable the checks for a project, put this JSON in a file named `.egconfig` in its directory.
+
+```json
+{ "experimentalNaming": true }
+```
+
+You can also set `EASTGUARD_EXPERIMENTAL_NAMING=true` before starting the CLI or build.
+Use `--no-experimental-naming` to turn them off for one CLI run.
+See [configuration order and limitations](docs/Usage.md#experimental-method-naming).
+
 ## Terminal banner
 
 EastGuard shows a banner when standard output is an interactive terminal. It chooses the largest

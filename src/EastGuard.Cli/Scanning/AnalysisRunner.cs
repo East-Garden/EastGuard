@@ -14,6 +14,7 @@ internal static class AnalysisRunner
         Options options,
         AnalysisRun? previous,
         IProgress<string>? progress,
+        ProjectRoleProfile? profile,
         CancellationToken cancellationToken)
     {
         var clock = Stopwatch.StartNew();
@@ -25,7 +26,7 @@ internal static class AnalysisRunner
         var run = new AnalysisRun
         {
             Target = Path.GetFullPath(target),
-            Profile = options.Profile == null ? null : Path.GetFullPath(options.Profile),
+            Profile = profile is { Generate: false } ? profile.FilePath : null,
             Scope = standalone ? "syntax" : "workspace"
         };
 
@@ -60,7 +61,7 @@ internal static class AnalysisRunner
                     run.SdkPath = MSBuildLocator.RegisterDefaults().MSBuildPath;
                 }
 
-                await WorkspaceScan.AnalyzeAsync(run, scan, progress, cancellationToken);
+                await WorkspaceScan.AnalyzeAsync(run, scan, progress, profile, cancellationToken);
             }
             else
             {

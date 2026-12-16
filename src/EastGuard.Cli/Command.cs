@@ -19,11 +19,16 @@ internal static class Command
         eastguard explain <rule-id|diagnostic-id>
 
         All commands support --json. Runs are stored per working directory or in --store <folder>.
+        Analyze reuses <target>.eastguard.json or offers to create it interactively for ARK-02.
         Use --no-progress with analyze to hide the interactive spinner.
         Analyze trusted projects only. MSBuild and source generators can run project code.
         """;
 
-    public static async Task<int> ExecuteAsync(string[] args, TextWriter output, CancellationToken cancellationToken)
+    public static async Task<int> ExecuteAsync(
+        string[] args,
+        TextWriter output,
+        ProfilePrompt? profilePrompt,
+        CancellationToken cancellationToken)
     {
         if (args.Length == 0 || args[0] is "--help" or "help" or "-h")
         {
@@ -53,6 +58,7 @@ internal static class Command
 
         if (options.Command == "analyze")
         {
+            var profile = await ProjectRoleProfile.SelectAsync(options, profilePrompt, cancellationToken);
             await using var progress = AnalysisProgress.Start(options);
             AnalysisRun? previous = null;
 
@@ -62,7 +68,7 @@ internal static class Command
                 previous = store.FindLatest()?.Run;
             }
 
-            var run = await AnalysisRunner.AnalyzeAsync(options, previous, progress, cancellationToken);
+            var run = await AnalysisRunner.AnalyzeAsync(options, previous, progress, profile, cancellationToken);
             cancellationToken.ThrowIfCancellationRequested();
             var id = "unsaved";
 

@@ -92,7 +92,7 @@ public sealed class ScopeTests
     public async Task ExecuteAsync_Checklist_SeparatesManualAndPendingIdsFromChecks()
     {
         using var output = new StringWriter();
-        var exit = await Command.ExecuteAsync(["checklist", "--json"], output, CancellationToken.None);
+        var exit = await Command.ExecuteAsync(["checklist", "--json"], output, null, CancellationToken.None);
         using var json = JsonDocument.Parse(output.ToString());
         var items = json.RootElement.EnumerateArray().ToArray();
 

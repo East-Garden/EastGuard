@@ -10,7 +10,11 @@ namespace EastGuard.Cli.Scanning;
 
 internal static class WorkspaceScan
 {
-    public static async Task AnalyzeAsync(AnalysisRun run, SourceScan scan, CancellationToken cancellationToken)
+    public static async Task AnalyzeAsync(
+        AnalysisRun run,
+        SourceScan scan,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
     {
         var clock = Stopwatch.StartNew();
         using var workspace = MSBuildWorkspace.Create();
@@ -59,9 +63,12 @@ internal static class WorkspaceScan
 
         run.Timings.LoadMs = clock.ElapsedMilliseconds;
 
-        foreach (var project in projects)
+        for (var index = 0; index < projects.Length; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            var project = projects[index];
+            var projectProgress = progress == null ? null : new ProjectProgress(progress, index + 1, projects.Length);
+            projectProgress?.Preparing();
             var directory = Path.GetDirectoryName(project.FilePath);
 
             if (directory != null && !run.ProjectInventories.ContainsKey(directory))
@@ -69,7 +76,7 @@ internal static class WorkspaceScan
                 run.ProjectInventories.Add(directory, InputHash.Inventory(directory));
             }
 
-            await AnalyzeProjectAsync(project, run, scan, cancellationToken);
+            await AnalyzeProjectAsync(project, run, scan, projectProgress, cancellationToken);
         }
 
         foreach (var diagnostic in workspace.Diagnostics)
@@ -78,6 +85,7 @@ internal static class WorkspaceScan
         }
 
         clock.Restart();
+        progress?.Report("Validating projects...");
         ProjectValidation.Validate(run, cancellationToken);
 
         if (run.Profile != null)
@@ -100,6 +108,7 @@ internal static class WorkspaceScan
         Project project,
         AnalysisRun run,
         SourceScan scan,
+        ProjectProgress? progress,
         CancellationToken cancellationToken)
     {
         if (project.Language != LanguageNames.CSharp || project.FilePath == null)
@@ -132,6 +141,7 @@ internal static class WorkspaceScan
         }
 
         var clock = Stopwatch.StartNew();
+        progress?.Compiling();
         var compilation = await project.GetCompilationAsync(cancellationToken);
 
         if (compilation == null || !compilation.References.Any() || project.DocumentIds.Count == 0)
@@ -149,10 +159,15 @@ internal static class WorkspaceScan
         options.GlobalOptions.TryGetValue("build_property.RootNamespace", out var rootNamespace);
         ProjectReviews.Analyze(run, variant, compilation.Options);
         var components = project.AdditionalDocuments
-            .Where(d => d.FilePath?.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) == true);
+            .Where(d => d.FilePath?.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) == true)
+            .ToArray();
+        var totalDocuments = components.Length + project.DocumentIds.Count;
+        var currentDocument = 0;
 
         foreach (var component in components)
         {
+            currentDocument++;
+            progress?.CheckingDocuments(currentDocument, totalDocuments);
             var text = await component.GetTextAsync(cancellationToken);
             var paired = project.Documents.Any(d => d.FilePath == component.FilePath + ".cs");
             ComponentScan.Analyze(run, component.FilePath!, text, variant, paired, cancellationToken);
@@ -161,6 +176,8 @@ internal static class WorkspaceScan
         foreach (var document in project.Documents.OrderBy(d => d.FilePath, StringComparer.Ordinal))
         {
             cancellationToken.ThrowIfCancellationRequested();
+            currentDocument++;
+            progress?.CheckingDocuments(currentDocument, totalDocuments);
             var root = await document.GetSyntaxRootAsync(cancellationToken);
 
             if (root is not CompilationUnitSyntax unit || document.FilePath == null)

@@ -1,7 +1,8 @@
 # Implementation plan and handoff
 
 The project began with an empty working directory. It has no database, schema changes or deployment steps.
-The first two iterations are local releases. See the [README](../README.md) for commands, the
+The first two iterations are local releases. See the [README](../README.md) to get started, the
+[CLI guide](Usage.md) for commands, the
 [architecture](Architecture.md) for decisions and the [evaluation](Evaluation.md) for measurements and limits.
 The [source archive](sources/README.md) pairs English and Swedish editions of the rule materials,
 initial design and feasibility assessment. It includes a Swedish snapshot of this plan at 0.2.0.

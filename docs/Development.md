@@ -1,0 +1,62 @@
+# Development and releases
+
+Read the [project instructions](../AGENTS.md) for the Git workflow and verification requirements.
+The [architecture guide](Architecture.md#adding-a-check) describes how to add or change a check.
+
+## Build and verify
+
+Use the .NET 10 SDK, PowerShell 7, and a full Git checkout with tags. Run these commands from the
+repository root.
+
+```powershell
+git fetch --tags
+./tests/Verify-Sources.ps1
+$version = (./scripts/Get-PackageVersion.ps1).Version
+dotnet restore EastGuard.slnx
+dotnet build EastGuard.slnx -c Release --no-restore -p:Version=$version
+dotnet test EastGuard.slnx -c Release --no-build
+dotnet run --project src/EastGuard.Cli -c Release --no-build -- analyze EastGuard.slnx --no-save
+dotnet pack src/EastGuard.Cli -c Release --no-build -o artifacts/packages -p:Version=$version
+./tests/Verify-Tool.ps1
+dotnet pack src/EastGuard.Analysis -c Release --no-build -o artifacts/packages -p:Version=$version
+./tests/Verify-Analyzer.ps1 -Version $version
+```
+
+To try the package you built, install it with
+`dotnet tool install EastGuard.Cli --tool-path ./artifacts/tools --source ./artifacts/packages`.
+Use `dotnet tool update` for an existing installation. To use a package from GitHub Actions,
+extract the workflow artifact into an empty directory and point `--source` to that directory.
+
+## Continuous integration
+
+The [EastGuard workflow](../.github/workflows/eastguard.yml) runs on pull requests to `main`, pushes
+to `main`, and manual dispatches. On Ubuntu with .NET 10, it verifies the source archive, builds and
+tests Release, analyzes the solution, packs the CLI and analyzer, and runs both packaged smoke tests. Incomplete
+self-analysis or violations fail the workflow. Review findings are informational. The packaged
+smoke test covers ARK-02 with a roles profile.
+
+## Versioning
+
+The [version script](../scripts/Get-PackageVersion.ps1) reads commits since the highest stable
+`vMAJOR.MINOR.PATCH` tag reachable from HEAD. Before the first tag, it uses the base version from
+`Directory.Build.props` and reads the full history. The largest applicable bump wins once.
+
+| Conventional Commit | Bump |
+| --- | --- |
+| `feat!:`, `fix(cli)!:`, or a `BREAKING CHANGE:` / `BREAKING-CHANGE:` footer | Major |
+| `feat:` or `feat(scope):` | Minor |
+| `fix:` or `perf:`, with optional scope | Patch |
+| Other changes such as `docs:`, `ci:`, or `test:` without breaking changes | None |
+
+Use a Conventional Commit title for squash merges. Only commits retained in Git history count.
+Pass the calculated version to MSBuild when building or packing for delivery. Local builds
+without that override use the base version.
+
+## Package delivery
+
+Pull requests verify the proposed version. Successful pushes and manual runs on private `main`
+keep the tested packages as an Actions artifact for 14 days, subject to repository policy.
+When the version increases and the commit is still at the tip of `main`, the release job tags
+that commit and attaches both tested `.nupkg` files to a GitHub Release with generated notes. Reserve
+stable tags for this workflow. A rerun after publication sees the tag and skips the release.
+GitHub Releases and Actions artifacts are the package delivery channels.

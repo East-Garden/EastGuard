@@ -35,6 +35,8 @@ internal sealed record RuleCatalog(string Standard, string SourceSha256, RuleGro
 
 internal sealed record RuleGroup(string[] Ids, string Title, string Classification, string Method)
 {
+    public string Scope { get; init; } = "syntax";
+    public bool ReviewOnly { get; init; }
     public string Status { get; init; } = "unimplemented";
     public string Exceptions { get; init; } = "Pending review.";
     public string Limitations { get; init; } = "No check implemented.";

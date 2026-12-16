@@ -31,6 +31,7 @@ internal sealed record Options(string Command, string Argument)
             ],
             "compare" => ["--store", "--run"],
             "rules" => ["--all"],
+            "checklist" => ["--rule"],
             "explain" => [],
             _ => throw new ArgumentException("Unknown command. See eastguard --help.")
         };

@@ -31,12 +31,16 @@ public sealed class CommandTests : IDisposable
         Assert.Equal("stale", stale.GetProperty("freshness").GetString());
         Assert.Equal(1, second.GetProperty("cacheHits").GetInt32());
         Assert.Equal(0, second.GetProperty("violations").GetInt32());
-        Assert.Equal(2, second.GetProperty("reviews").GetInt32());
+        Assert.Equal(3, second.GetProperty("reviews").GetInt32());
 
         foreach (var finding in details.GetProperty("findings").EnumerateArray())
         {
             Assert.True(finding.GetProperty("requiresReview").GetBoolean());
-            Assert.Contains("csharp_", finding.GetProperty("conflict").GetString());
+
+            if (finding.GetProperty("rule").GetString() != "STR-08")
+            {
+                Assert.Contains("csharp_", finding.GetProperty("conflict").GetString());
+            }
         }
     }
 
@@ -106,7 +110,7 @@ public sealed class CommandTests : IDisposable
 
         Assert.True(result.GetProperty("complete").GetBoolean());
         Assert.Equal(1, result.GetProperty("violations").GetInt32());
-        Assert.Equal(8, result.GetProperty("checkedRules").GetInt32());
+        Assert.Equal(142, result.GetProperty("checkedRules").GetInt32());
     }
 
     [Fact]
@@ -132,7 +136,7 @@ public sealed class CommandTests : IDisposable
         var second = await RunAsync(["show", "--rule", "FMT-07"], CancellationToken.None);
 
         Assert.Equal(0, first.GetProperty("matched").GetInt32());
-        Assert.False(first.GetProperty("ruleChecked").GetBoolean());
+        Assert.True(first.GetProperty("ruleChecked").GetBoolean());
         Assert.Equal(1, first.GetProperty("violations").GetInt32());
         Assert.Equal(1, second.GetProperty("matched").GetInt32());
         Assert.True(second.GetProperty("ruleChecked").GetBoolean());

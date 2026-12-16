@@ -6,11 +6,22 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace EastGuard.Cli.Scanning;
 
-internal sealed record FileStyle(string? Generated, string? Braces, string? Namespace)
+internal sealed record FileStyle(
+    string? Generated,
+    string? Braces,
+    string? Namespace,
+    string? IndentStyle = null,
+    string? IndentSize = null,
+    string? OpenBrace = null,
+    bool ExplicitTypes = false)
 {
     private const string GeneratedKey = "generated_code";
     private const string BracesKey = "csharp_prefer_braces";
     private const string NamespaceKey = "csharp_style_namespace_declarations";
+
+    private const string OpenBraceKey = "csharp_new_line_before_open_brace";
+    private static readonly string[] VarKeys =
+        ["csharp_style_var_for_built_in_types", "csharp_style_var_when_type_is_apparent", "csharp_style_var_elsewhere"];
 
     public static FileStyle FromProject(AnalyzerConfigOptions options)
     {
@@ -18,7 +29,13 @@ internal sealed record FileStyle(string? Generated, string? Braces, string? Name
         options.TryGetValue(BracesKey, out var braces);
         options.TryGetValue(NamespaceKey, out var namespaces);
 
-        return new FileStyle(generated, braces, namespaces);
+        options.TryGetValue("indent_style", out var indentStyle);
+        options.TryGetValue("indent_size", out var indentSize);
+
+        options.TryGetValue(OpenBraceKey, out var openBrace);
+        var explicitTypes = VarKeys.Any(k => options.TryGetValue(k, out var setting) && PrefersExplicit(setting));
+
+        return new FileStyle(generated, braces, namespaces, indentStyle, indentSize, openBrace, explicitTypes);
     }
 
     public static FileStyle ForSingleFile(AnalysisRun run)
@@ -49,7 +66,16 @@ internal sealed record FileStyle(string? Generated, string? Braces, string? Name
         return new FileStyle(
             options.GetValueOrDefault(GeneratedKey),
             options.GetValueOrDefault(BracesKey),
-            options.GetValueOrDefault(NamespaceKey));
+            options.GetValueOrDefault(NamespaceKey),
+            options.GetValueOrDefault("indent_style"),
+            options.GetValueOrDefault("indent_size"),
+            options.GetValueOrDefault(OpenBraceKey),
+            VarKeys.Any(k => PrefersExplicit(options.GetValueOrDefault(k))));
+    }
+
+    private static bool PrefersExplicit(string? setting)
+    {
+        return setting?.Split(':')[0].Trim().Equals("false", StringComparison.OrdinalIgnoreCase) == true;
     }
 
     public bool IsGenerated(string path, CompilationUnitSyntax root)
@@ -89,6 +115,17 @@ internal sealed record FileStyle(string? Generated, string? Braces, string? Name
     {
         var braces = Braces?.Split(':')[0].Trim().ToLowerInvariant();
         var namespaces = Namespace?.Split(':')[0].Trim().ToLowerInvariant();
+
+        if (id == "EG0131" && ExplicitTypes)
+        {
+            return "A local csharp_style_var setting prefers explicit types. Check the applicable category.";
+        }
+
+        if (id == "EG0313" && OpenBrace != null &&
+            !OpenBrace.Split(':')[0].Trim().Equals("all", StringComparison.OrdinalIgnoreCase))
+        {
+            return $"Check the local {OpenBraceKey} preference.";
+        }
 
         if (id == "EG0004" && braces is "false" or "when_multiline")
         {

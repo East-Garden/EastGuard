@@ -18,6 +18,8 @@ dotnet test EastGuard.slnx -c Release --no-build
 dotnet run --project src/EastGuard.Cli -c Release --no-build -- analyze EastGuard.slnx --no-save
 dotnet pack src/EastGuard.Cli -c Release --no-build -o artifacts/packages -p:Version=$version
 ./tests/Verify-Tool.ps1
+dotnet pack src/EastGuard.Analysis -c Release --no-build -o artifacts/packages -p:Version=$version
+./tests/Verify-Analyzer.ps1 -Version $version
 ```
 
 To try the package you built, install it with
@@ -29,7 +31,7 @@ extract the workflow artifact into an empty directory and point `--source` to th
 
 The [EastGuard workflow](../.github/workflows/eastguard.yml) runs on pull requests to `main`, pushes
 to `main`, and manual dispatches. On Ubuntu with .NET 10, it verifies the source archive, builds and
-tests Release, analyzes the solution, packs the CLI, and runs the packaged smoke test. Incomplete
+tests Release, analyzes the solution, packs the CLI and analyzer, and runs both packaged smoke tests. Incomplete
 self-analysis or violations fail the workflow. Review findings are informational. The packaged
 smoke test covers ARK-02 with a roles profile.
 
@@ -53,8 +55,8 @@ without that override use the base version.
 ## Package delivery
 
 Pull requests verify the proposed version. Successful pushes and manual runs on private `main`
-keep the tested package as an Actions artifact for 14 days, subject to repository policy.
+keep the tested packages as an Actions artifact for 14 days, subject to repository policy.
 When the version increases and the commit is still at the tip of `main`, the release job tags
-that commit and attaches the tested `.nupkg` to a GitHub Release with generated notes. Reserve
+that commit and attaches both tested `.nupkg` files to a GitHub Release with generated notes. Reserve
 stable tags for this workflow. A rerun after publication sees the tag and skips the release.
 GitHub Releases and Actions artifacts are the package delivery channels.

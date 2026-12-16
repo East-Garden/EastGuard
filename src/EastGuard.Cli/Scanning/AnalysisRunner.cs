@@ -107,7 +107,7 @@ internal static class AnalysisRunner
     private static void AnalyzeFile(AnalysisRun run, SourceScan scan, CancellationToken cancellationToken)
     {
         run.Notes.Add("Standalone file. C# syntax only with default settings, no project symbols or LINQ-05.");
-        var style = FileStyle.ForSingleFile(run);
+        var style = SingleFileStyle.Load(run);
         using var stream = File.OpenRead(run.Target);
         var text = SourceText.From(stream);
         var tree = CSharpSyntaxTree.ParseText(text, path: run.Target, cancellationToken: cancellationToken);

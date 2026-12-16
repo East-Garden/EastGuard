@@ -6,6 +6,7 @@ EastGuard is a local C# code review tool for [Personal Coding Standard 1.0](docs
 Run it on a file, project, or solution to see which rules were checked, where findings occurred, and
 which decisions need a reviewer. Developers and coding agents can start with a short summary and
 retrieve individual findings as needed.
+Its optional analyzer reports EG0001 through EG0010 in C# editors and builds.
 
 ## The philosophy
 
@@ -48,6 +49,42 @@ If you have the source checkout, try EastGuard directly from the repository root
 ```sh
 dotnet run --project src/EastGuard.Cli -- explain CS-06
 ```
+
+## IDE and build warnings
+
+Use a C# host with Roslyn 4.8 or later. Download `EastGuard.Analyzers` from the private release
+or build the package locally from this repository with the .NET 10 SDK.
+
+```sh
+dotnet pack src/EastGuard.Analysis -c Release -o artifacts/packages -p:Version=0.4.0
+```
+
+Add the folder containing the package as a NuGet source in the **consuming** solution.
+For example, run `dotnet nuget add source /absolute/path/to/packages --name EastGuard`.
+Add this item group inside the existing `Project` element in `Directory.Build.props` above your
+C# projects, or in one `.csproj` for a single project. Match the version to your package.
+With central package management, put the version in `Directory.Packages.props` instead.
+
+```xml
+<ItemGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+  <PackageReference Include="EastGuard.Analyzers" Version="0.4.0" PrivateAssets="all" />
+</ItemGroup>
+```
+
+Restore and open the solution. For example, `if (ok) return;` should show EG0004 at `if`.
+Enable live analyzer diagnostics in the IDE. In Visual Studio, select **Entire solution**
+for background analysis of closed files, or run `dotnet build` to check all included projects.
+EG0001 through EG0010 default to warnings, including the line length guideline and local style
+conflicts. Projects treating warnings as errors may fail builds. Adjust severity in `.editorconfig`.
+
+```ini
+[*.cs]
+dotnet_diagnostic.EG0006.severity = suggestion
+dotnet_diagnostic.EG0003.severity = none
+```
+
+The analyzer uses the current document and compilation. It writes no history. Use the CLI for
+project graph checks (ARK-02 / EG0011), completeness checks, reports and comparisons.
 
 ## Read the results
 

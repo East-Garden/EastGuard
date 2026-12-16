@@ -185,6 +185,8 @@ public static partial class ReviewChecks
 
                 break;
             case VariableDeclaratorSyntax variable:
+                var fieldName = variable.Identifier.ValueText;
+
                 if (variable.Identifier.ValueText.TrimStart('_') is "ct" or "db" or "ctx" or "repo" or "ex")
                 {
                     Add(results, "EG0124", variable.Identifier);
@@ -192,7 +194,7 @@ public static partial class ReviewChecks
 
                 if (variable.Parent?.Parent is FieldDeclarationSyntax field && field.Modifiers.Any(SyntaxKind.PrivateKeyword) &&
                     !field.Modifiers.Any(SyntaxKind.StaticKeyword) && !field.Modifiers.Any(SyntaxKind.ConstKeyword) &&
-                    variable.Identifier.ValueText is not ['_', >= 'a' and <= 'z', ..])
+                    !(fieldName.Length > 1 && fieldName[0] == '_' && fieldName[1] is >= 'a' and <= 'z'))
                 {
                     Add(results, "EG0128", variable.Identifier);
                 }

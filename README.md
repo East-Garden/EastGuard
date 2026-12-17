@@ -45,9 +45,14 @@ logic and source generators.
 
 ```sh
 dotnet restore ./App.slnx
-./tools/eastguard analyze ./App.slnx
+./tools/eastguard analyze ./App.slnx --report ./artifacts/scan.html
 ./tools/eastguard show --kind review --limit 5
 ```
+
+Open `./artifacts/scan.html` in a browser to explore the full scan offline. The summary shows
+**EG alignment**, the percentage of scored checks without violations. Use `eastguard show --file-scores`
+to see each analyzed file in the terminal. Review items have no penalty. See
+[scoring and interactive reports](docs/Usage.md#eg-alignment-and-interactive-reports) for limits.
 
 If you have the source checkout, try EastGuard directly from the repository root.
 

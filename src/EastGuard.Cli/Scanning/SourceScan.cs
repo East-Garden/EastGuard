@@ -154,7 +154,7 @@ internal sealed class SourceScan
         {
             Id = check.Id,
             Rule = group.Ids.Single(),
-            Kind = conflict != null || group.ReviewOnly || group.Classification == "S" ? "review" : "violation",
+            Kind = conflict != null || !group.CanReportViolation ? "review" : "violation",
             Project = input.Project?.Name ?? "",
             ProjectPath = input.Project?.Path,
             Framework = input.Project?.Framework,

@@ -84,7 +84,11 @@ csharp_style_namespace_declarations = block_scoped
     dotnet restore Demo.slnx --source $packages -p:NuGetAudit=false -m:1
     if ($LASTEXITCODE) { throw 'Could not prepare the test projects.' }
 
-    $first = Invoke-EastGuardVerification @('analyze','Demo.slnx','--full')
+    $first = Invoke-EastGuardVerification @('analyze','Demo.slnx','--full','--report','scan.html')
+    if ($first.alignment.files.Count -ne 2 -or $first.alignment.failed -ne 1 -or
+        $first.alignment.score -ge 100 -or !(Select-String -Quiet -Path scan.html -Pattern 'EG alignment')) {
+        throw 'Expected an interactive report and one scored failure across both client variants.'
+    }
     if (Test-Path Demo.slnx.egsettings.json) { throw 'JSON analysis created a profile without consent.' }
     if (!$first.complete -or $first.projects.Count -ne 3 -or $first.documents -ne 3 -or
         ($first.coverage | Where-Object rule -eq "STR-03").reviews -ne 2 -or

@@ -1,3 +1,4 @@
+using EastGuard.CodeFixes;
 using EastGuard.Cli.Catalog;
 
 namespace EastGuard.Tests;
@@ -36,7 +37,7 @@ public sealed class CatalogTests
     }
 
     [Fact]
-    public void GetRule_ActiveCheck_ResolvesToTestedGroupWithoutAutomaticFix()
+    public void GetRule_ActiveCheck_ResolvesToTestedGroup()
     {
         var catalog = RuleCatalog.Current;
 
@@ -50,7 +51,6 @@ public sealed class CatalogTests
             }
 
             Assert.NotNull(group.Action);
-            Assert.False(group.CanFix);
             Assert.Equal("xUnit", group.Tests);
 
             foreach (var check in group.Checks)
@@ -58,5 +58,23 @@ public sealed class CatalogTests
                 Assert.Same(group, catalog.GetRule(check.Id));
             }
         }
+    }
+
+    [Fact]
+    public void CanFix_MatchesExportedQuickActions()
+    {
+        var ids = new LayoutFixProvider().FixableDiagnosticIds
+            .Concat(new ReviewFixProvider().FixableDiagnosticIds)
+            .Order()
+            .ToArray();
+        var advertised = RuleCatalog.Current.Active.Where(g => g.CanFix)
+            .SelectMany(g => g.Checks)
+            .Select(c => c.Id)
+            .Order();
+
+        Assert.Equal(advertised, ids);
+        Assert.Equal(ids, CodeFixTests.Examples.Select(row => (string)row[0])
+            .Distinct()
+            .Order());
     }
 }

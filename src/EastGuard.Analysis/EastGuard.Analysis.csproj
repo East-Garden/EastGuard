@@ -5,13 +5,15 @@
     <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
     <IsPackable>true</IsPackable>
     <PackageId>EastGuard.Analyzers</PackageId>
-    <Description>EastGuard C# warnings for Roslyn IDEs and builds</Description>
+    <Description>EastGuard C# diagnostics and IDE quick actions for Roslyn</Description>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../EastGuard.Cli/Catalog/Rules.json" LogicalName="EastGuard.Rules.json" />
+    <ProjectReference Include="../EastGuard.CodeFixes/EastGuard.CodeFixes.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    <None Include="../EastGuard.CodeFixes/$(OutputPath)EastGuard.CodeFixes.dll" Pack="true" PackagePath="analyzers/dotnet/cs" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" PrivateAssets="all" />
     <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="analyzers/dotnet/cs" />
     <None Include="EastGuard.Analyzers.props" Pack="true" PackagePath="build/" />

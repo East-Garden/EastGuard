@@ -157,19 +157,7 @@ public static partial class ReviewChecks
 
         foreach (var member in type.Members)
         {
-            var rank = member switch
-            {
-                FieldDeclarationSyntax f when f.Modifiers.Any(SyntaxKind.ConstKeyword) => 1,
-                FieldDeclarationSyntax f when f.Modifiers.Any(SyntaxKind.StaticKeyword) => 2,
-                FieldDeclarationSyntax f when f.Modifiers.Any(SyntaxKind.PrivateKeyword) => 3,
-                ConstructorDeclarationSyntax => 4,
-                PropertyDeclarationSyntax => 5,
-                MethodDeclarationSyntax m when m.Modifiers.Any(SyntaxKind.PublicKeyword) => 6,
-                MethodDeclarationSyntax m when m.Modifiers.Any(SyntaxKind.InternalKeyword) => 7,
-                MethodDeclarationSyntax m when m.Modifiers.Any(SyntaxKind.PrivateKeyword) => 8,
-                BaseTypeDeclarationSyntax => 9,
-                _ => 0
-            };
+            var rank = MemberOrder.Rank(member);
 
             if (rank > 0 && rank < previous)
             {

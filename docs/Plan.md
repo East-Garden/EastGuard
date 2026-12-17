@@ -19,6 +19,11 @@ initial design and feasibility assessment. It includes a Swedish snapshot of thi
 | 0.2 · Rule extensions | FMT-07, FMT-09 and an opt-in project-level ARK-02 check. Paired migration exclusion. | Tests for exclusions, separate IDs, switches, graph reachability and missing roles. |
 | IDE integration | Roslyn analyzer package for every active CLI diagnostic, including Razor, project settings and an optional project graph snapshot. | Analyzer driver tests and a multi-project package smoke test. |
 
+## IDE quick actions
+
+The analyzer package ships [quick actions](../README.md#ide-quick-actions) for selected C# findings.
+Layout actions support Fix All. Review each semantic change separately. The CLI reports availability.
+
 ## Analysis expansion on this branch
 
 Added 147 rule IDs with partial checks. The CLI separates manual review and pending decisions
@@ -46,7 +51,7 @@ counterexamples before considering wider use.
    for build reporting. Require measured precision and explicit handling of incomplete results before
    proposing a CI gate. Verify live warnings in individual IDE versions. Consider a
    persistent service only if measured latency justifies workspace isolation and invalidation complexity.
-5. **Preview fixes later.** Start with simple brace insertions. Require unchanged input, reviewable diffs,
+5. **Extend quick actions.** Verify previews across IDE versions. Require unchanged input, reviewable diffs,
    preserved comments and directives, successful builds and tests, and an empty second diff.
 
 ## Verification checklist

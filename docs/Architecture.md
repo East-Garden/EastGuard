@@ -29,6 +29,45 @@ All implementation and documentation use English. The canonical rule IDs and the
 remain unchanged. Synthetic examples intentionally include invalid code. Framework callbacks are
 used for cancellation, LINQ, and xUnit. No style exemption is configured for EastGuard itself.
 
+## IDE quick actions
+
+`EastGuard.CodeFixes` targets .NET Standard 2.0 and Roslyn Workspaces 4.8. The analyzer package
+places the two assemblies together under `analyzers/dotnet/cs`. The project reference only orders
+the build. The compiler analyzer and CLI have no runtime dependency on the fix assembly.
+The IDE supplies Workspaces and composition services. Build diagnostics retain their existing IDs,
+severity and configuration.
+
+Both C# providers use the document snapshot that produced the diagnostic. They skip stale trees
+and syntax diagnostics. `LayoutFixProvider` reparses edits and checks syntax equivalence for
+trivia-only changes. It supports Roslyn's batch fixer. Overlapping changes can require a second
+pass. It skips ambiguous edits such as multiple namespace blocks, comments in whitespace gaps,
+and lines that cannot be wrapped at supported syntax boundaries.
+
+`ReviewFixProvider` offers one change at a time. Symbol renames use the Roslyn solution renamer.
+File renames depend on workspace support. Other edits are rebound in the changed document,
+which must compile without errors or CS86xx warnings. This check does not verify every caller,
+dependent project, configuration or runtime effect. For example, making a property init-only can
+break assignments elsewhere and awaiting a forwarded task can change how exceptions surface.
+
+The provider checks names across partial declarations before lifting a local function. It skips
+conflicts with inherited members, statically imported helpers and sibling local functions.
+Arguments stay inside calls that the compiler can omit, including unimplemented partial methods.
+Switch conversion requires identity conversions for every returned expression and skips NaN
+and reference identity comparisons where constant patterns can give different results.
+
+Pattern binding skips captured variables, ref aliases and sources written inside the branch.
+The context disposal action requires local ownership. It skips aliases, transfers to fields,
+arguments and captures. Supported uses include direct synchronous calls like `SaveChanges()`
+and calls awaited as statements. Review any side effects inside the called methods.
+
+Project settings, Razor markup, experimental reviews and decisions requiring domain knowledge
+remain manual.
+
+When adding a fix, update the provider's IDs, mark its catalog group with `canFix`, add an
+analyzer-driven example and exercise unsupported cases. The tests compare the catalog, provider
+IDs and examples, then compile and reanalyze the changed documents. The analyzer smoke test
+also exercises packaged discovery and a repeat run with `dotnet format`.
+
 ## Terminal banner
 
 The CLI validates banner options with the command arguments. Suppression happens before terminal
@@ -122,15 +161,15 @@ and 100 M. This assessment changes no requirements in the personal standard.
 
 ### Boundaries
 
-The 157 active IDs include narrow checks. Review signals based on identifier suffixes, attribute
+The 158 active IDs include narrow checks. Review signals based on identifier suffixes, attribute
 names and call shapes can match unrelated frameworks. For example, an `ItemRepository` method
 with `Add` and no direct save prompts a DB-05 review even when a helper completes the transaction.
 The check does not trace the helper. Confirm ownership, framework identity, side effects and runtime
 behavior before acting. Test-specific candidates generally need a recognized method attribute.
 `ReviewTests.cs` contains paired examples for each new syntax check.
 
-- VAR-01 compares bound types for single locals, including target-typed creation. Unlike a code fix,
-  it cannot prove the replacement preserves behavior in all contexts. A local preference against
+- VAR-01 compares bound types for single locals, including target-typed creation.
+  Type equality alone cannot prove the replacement preserves behavior in all contexts. A local preference against
   `var` in any category downgrades findings to review. ASYNC-01 covers direct task forwarding.
   MET-03 inspects operations for instance references. Method group consumers still need review.
 - FMT-01 checks multiline blocks and types. A local opening-brace preference other than `all`

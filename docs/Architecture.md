@@ -48,6 +48,11 @@ File renames depend on workspace support. Other edits are rebound in the changed
 which must compile without errors or CS86xx warnings. This check does not verify every caller,
 dependent project, configuration or runtime effect. For example, making a property init-only can
 break assignments elsewhere and awaiting a forwarded task can change how exceptions surface.
+The provider skips lifting a local function that would hide a base member or lose access to
+a sibling local function. It keeps arguments inside calls that the compiler can omit, including
+unimplemented partial methods. Switch conversion skips NaN and reference identity comparisons
+where constant patterns can give different results.
+
 Project settings, Razor markup, experimental reviews and decisions requiring domain knowledge
 remain manual.
 

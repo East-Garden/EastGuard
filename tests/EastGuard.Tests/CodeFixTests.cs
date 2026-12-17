@@ -20,6 +20,8 @@ public sealed class CodeFixTests
     public static IEnumerable<object[]> Examples =>
     [
         ["EG0001", "class C { int M() { int F() => 5; return F(); } }", "private static int F()"],
+        ["EG0001", "class C { int M() { int F(int n) => n > 0 ? F(n - 1) : 0; return F(2); } }",
+            "private static int F(int n)"],
         ["EG0003", "#region A\nclass C {} // keep\n#endregion\n", "class C {} // keep\n"],
         ["EG0004", "class C { void M(bool b) { if (b) return; } }", "if (b)\n{\n    return;\n}"],
         ["EG0004", "class C { void M(bool b) { if (b) {} else return; } }", "else\n{"],
@@ -38,6 +40,8 @@ public sealed class CodeFixTests
         ["EG0116", "class ItemRepository { int Get(int id) => id; }", "GetById(int id)"],
         ["EG0119", "class C { private int M() => 5; }", "private static int M()"],
         ["EG0120", "class C { void M() { M2(F()); } int F() => 3; void M2(int n) {} }", "M2(fResult)"],
+        ["EG0120", "partial class C { partial void Consume(int x); partial void Consume(int x) {} " +
+            "int Compute() => 3; void M() { Consume(Compute()); } }", "Consume(computeResult);"],
         ["EG0124", "class C { int M() { var ctx = 3; return ctx; } }", "return context;"],
         ["EG0125", "using System; class C { Func<int,Func<int,int>> M() => a => b => a + b; }", "item => a + item"],
         ["EG0128", "class C { private int Count; int M() => Count; }", "=> _count;"],
@@ -48,6 +52,8 @@ public sealed class CodeFixTests
         ["EG0132", "class C { int[] Items { get; } = new int[] { 1, 2 }; }", "[ 1, 2 ]"],
         ["EG0138", "class C { int M(bool a, bool b) { return a ? 1 : b ? 2 : 3; } }", "return b ? 2 : 3;"],
         ["EG0139", "class C { int M(int x) { if (x == 1) return 2; else if (x == 2) return 1; else return 0; } }",
+            "return x switch"],
+        ["EG0139", "class C { int M(string x) { if (x == null) return 1; else if (x == \"a\") return 2; else return 3; } }",
             "return x switch"],
         ["EG0140", "class C { void M(object x) { if (null != x) {} } }", "if (x != null)"],
         ["EG0141", "using System.Linq; class C { object M(int[] x) => x.Where(v => v > 1 && v < 5); }",
@@ -123,15 +129,27 @@ public sealed class CodeFixTests
     [Theory]
     [InlineData("EG0001", "class C { int M(int x) { int F() => x; return F(); } }")]
     [InlineData("EG0001", "class C { static int x; int M(int x) { int F() => x; return F(); } }")]
+    [InlineData("EG0001", "class A { protected int F() => 1; } class B : A {} " +
+        "class C : B { int Other() => F(); int M() { int F() => 2; return F(); } }")]
+    [InlineData("EG0001", "class C { static int G() => 1; int M() { int F() => G(); int G() => 2; return F(); } }")]
+    [InlineData("EG0001", "class C { static int G<T>() => 1; int M() { int F() => G<int>(); int G<T>() => 2; return F(); } }")]
     [InlineData("EG0003", "#region A // keep\nclass C {}\n#endregion")]
     [InlineData("EG0004", "class C { void M() { if (true)\n#if !DEBUG\nreturn;\n#else\nM();\n#endif\n} }")]
     [InlineData("EG0005", "namespace A {} namespace B {}")]
     [InlineData("EG0119", "class C { int M() => 1; int N(C other) => other.M(); }")]
     [InlineData("EG0120", "class C { bool More(int i) => true; int Next() => 0; void M() { while (More(Next())) {} } }")]
+    [InlineData("EG0120", "partial class C { partial void Consume(int x); int count; " +
+        "int Compute() => ++count; void M() { Consume(Compute()); } }")]
     [InlineData("EG0128", "class C { private int x, _x; }")]
     [InlineData("EG0124", "class C { void M() { var ctx = 1; { var context = 2; } } }")]
     [InlineData("EG0131", "class var {} class C { void M() { int number = 1; } }")]
     [InlineData("EG0132", "class C { object[] P { get; } = new string[] { }; }")]
+    [InlineData("EG0139", "class C { int M(double x) { if (x == double.NaN) return 1; " +
+        "else if (x == 0) return 2; else return 3; } }")]
+    [InlineData("EG0139", "class C { int M(float x) { if (x == 0) return 1; " +
+        "else if (x == float.NaN) return 2; else return 3; } }")]
+    [InlineData("EG0139", "class C { int M(object x) { if (x == null) return 1; " +
+        "else if (x == \"a\") return 2; else return 3; } }")]
     [InlineData("EG0141", "using System.Linq; class C { object M(int[] xs) => xs.Where(x => x == 1 || x == 5); }")]
     [InlineData("EG0140", "class C { public static bool operator ==(C a, C b) => false;" +
         "public static bool operator !=(C a, C b) => true; void M(C x) { if (null == x) {} } }")]

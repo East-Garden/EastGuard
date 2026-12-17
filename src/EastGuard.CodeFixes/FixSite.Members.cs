@@ -119,17 +119,27 @@ internal sealed partial class FixSite
         if (local.Parent is not BlockSyntax || local.FirstAncestorOrSelf<MethodDeclarationSyntax>() is not { } method ||
             method.Parent is not ClassDeclarationSyntax type || local.AttributeLists.Count > 0 ||
             local.Modifiers.Any(SyntaxKind.ExternKeyword) ||
-            model.GetDeclaredSymbol(type, Cancellation)?.GetMembers(local.Identifier.ValueText).Length != 0 ||
+            model.GetDeclaredSymbol(type, Cancellation) is not { } containingType ||
             !string.IsNullOrWhiteSpace(local.GetLeadingTrivia().ToFullString()) ||
             !string.IsNullOrWhiteSpace(local.GetTrailingTrivia().ToFullString()))
         {
             return null;
         }
 
-        // A captured local could silently bind to a different member after the move.
-        if (local.DescendantNodes().OfType<IdentifierNameSyntax>()
+        // Adding a class method can redirect existing calls to an inherited member.
+        for (var current = containingType; current != null; current = current.BaseType)
+        {
+            if (!current.GetMembers(local.Identifier.ValueText).IsEmpty)
+            {
+                return null;
+            }
+        }
+
+        // A captured name, including a sibling local function, could bind to a class member after the move.
+        if (local.DescendantNodes().OfType<SimpleNameSyntax>()
             .Select(n => model.GetSymbolInfo(n, Cancellation).Symbol)
-            .Any(s => s is ILocalSymbol or IParameterSymbol or ITypeParameterSymbol &&
+            .Any(s => s is ILocalSymbol or IParameterSymbol or ITypeParameterSymbol or
+                IMethodSymbol { MethodKind: MethodKind.LocalFunction } &&
                 !s.Locations.Any(l => l.SourceTree == _root.SyntaxTree && local.Span.Contains(l.SourceSpan))))
         {
             return null;

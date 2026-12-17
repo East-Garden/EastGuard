@@ -20,6 +20,7 @@ internal sealed partial class FixSite
             model.GetSymbolInfo(value, Cancellation).Symbol is not IMethodSymbol { ReturnsByRef: false, ReturnsByRefReadonly: false } inner ||
             inner.ReturnType.TypeKind == TypeKind.Dynamic || statement.ContainsDirectives ||
             model.GetOperation(call, Cancellation) is not IInvocationOperation operation ||
+            operation.TargetMethod is { IsPartialDefinition: true, PartialImplementationPart: null } ||
             operation.TargetMethod.GetAttributes().Any(a =>
                 a.AttributeClass?.ToDisplayString() == "System.Diagnostics.ConditionalAttribute") ||
             operation.TargetMethod.Parameters.Any(p => p.GetAttributes().Any(a =>
@@ -57,8 +58,9 @@ internal sealed partial class FixSite
         {
             if (part.Condition is not BinaryExpressionSyntax test ||
                 model.GetOperation(test, Cancellation) is not IBinaryOperation
-                { OperatorKind: BinaryOperatorKind.Equals, OperatorMethod: null } ||
-                !SyntaxFactory.AreEquivalent(test.Left, key) || !model.GetConstantValue(test.Right, Cancellation).HasValue ||
+                { OperatorKind: BinaryOperatorKind.Equals, OperatorMethod: null } comparison ||
+                !SyntaxFactory.AreEquivalent(test.Left, key) ||
+                !MatchesConstantPattern(comparison, model.GetConstantValue(test.Right, Cancellation)) ||
                 Returned(part.Statement) is not { } value)
             {
                 return null;
@@ -78,6 +80,19 @@ internal sealed partial class FixSite
         var body = string.Join(line + _unit, arms);
 
         return Replace(branch, $"return {key} switch{line}{{{line}{_unit}{body}{line}}};");
+    }
+
+    private static bool MatchesConstantPattern(IBinaryOperation comparison, Optional<object?> constant)
+    {
+        // A constant pattern matches NaN and compares string values even for an object input.
+        // The original equality operator can instead return false or compare object identity.
+        if (!constant.HasValue || constant.Value is double.NaN or float.NaN)
+        {
+            return false;
+        }
+
+        return constant.Value == null || comparison.LeftOperand.Type is
+            { IsValueType: true } or { SpecialType: SpecialType.System_String };
     }
 
     private static ExpressionSyntax? Returned(StatementSyntax? statement)

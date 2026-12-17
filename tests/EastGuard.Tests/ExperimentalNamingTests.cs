@@ -62,6 +62,28 @@ public sealed class ExperimentalNamingTests : IDisposable
     }
 
     [Theory]
+    [InlineData(true, "knownInputsOnly")]
+    [InlineData(false, "stale")]
+    public void RecordDocuments_AdditionalConfigPreservesResolvedInput(bool enabled, string expected)
+    {
+        var config = Path.Combine(_folder.FullName, ".egconfig");
+        File.WriteAllText(config, """{"experimentalNaming":true}""");
+        var run = CreateRun();
+        Assert.True(NamingConfiguration.Resolve(run, null, null));
+        var original = run.Inputs[config];
+        var content = JsonSerializer.Serialize(new { experimentalNaming = enabled });
+        File.WriteAllText(config, content);
+        using var workspace = new AdhocWorkspace();
+        var project = workspace.AddProject("Sample", LanguageNames.CSharp)
+            .AddAdditionalDocument(".egconfig", content, filePath: config).Project;
+
+        WorkspaceScan.RecordDocuments(project, run);
+
+        Assert.Equal(original, run.Inputs[config]);
+        Assert.Equal(expected, InputHash.GetStatus(run));
+    }
+
+    [Theory]
     [InlineData("invalid")]
     [InlineData("[]")]
     [InlineData("{\"experimentalNaming\":1}")]

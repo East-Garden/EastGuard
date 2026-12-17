@@ -111,6 +111,21 @@ internal static class WorkspaceScan
         run.Timings.ValidationMs = clock.ElapsedMilliseconds;
     }
 
+    internal static void RecordDocuments(Project project, AnalysisRun run)
+    {
+        var documents = project.Documents.Concat<TextDocument>(project.AdditionalDocuments)
+            .Concat(project.AnalyzerConfigDocuments);
+
+        foreach (var document in documents)
+        {
+            // An additional file may already have supplied the naming setting for this run.
+            if (document.FilePath is { } path && !run.Inputs.ContainsKey(path))
+            {
+                run.Inputs.Add(path, InputHash.Read(path));
+            }
+        }
+    }
+
     private static async Task AnalyzeProjectAsync(
         Project project,
         AnalysisRun run,
@@ -129,23 +144,8 @@ internal static class WorkspaceScan
         options.GlobalOptions.TryGetValue("build_property.TargetFramework", out var framework);
         var variant = new Runs.ProjectInfo(project.FilePath, project.Name, framework, project.DocumentIds.Count);
         run.Projects.Add(variant);
-        run.Inputs[project.FilePath] = InputHash.Read(project.FilePath);
-
-        foreach (var config in project.AnalyzerConfigDocuments)
-        {
-            if (config.FilePath != null)
-            {
-                run.Inputs[config.FilePath] = InputHash.Read(config.FilePath);
-            }
-        }
-
-        foreach (var document in project.Documents.Concat<TextDocument>(project.AdditionalDocuments))
-        {
-            if (document.FilePath != null)
-            {
-                run.Inputs[document.FilePath] = InputHash.Read(document.FilePath);
-            }
-        }
+        run.Inputs.TryAdd(project.FilePath, InputHash.Read(project.FilePath));
+        RecordDocuments(project, run);
 
         var clock = Stopwatch.StartNew();
         progress?.Compiling();

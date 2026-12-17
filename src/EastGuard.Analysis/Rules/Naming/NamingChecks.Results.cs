@@ -7,7 +7,7 @@ public static partial class NamingChecks
 {
     private static Evidence? Contradiction(BoundMethod scope, string[] words)
     {
-        if (scope.Returns.Count == 0)
+        if (scope.Returns.Count == 0 || scope.MayChangeInputs || words.Contains("not"))
         {
             return null;
         }
@@ -18,9 +18,16 @@ public static partial class NamingChecks
             .Distinct()
             .ToArray();
 
+        // Applying a lower bound takes the greater value. An upper bound takes the lesser.
+        if (opposites.Length == 1 && opposites[0] is "min" or "max" &&
+            words[0] is "apply" or "clamp" or "enforce" or "ensure" or "limit")
+        {
+            return null;
+        }
+
         if (opposites.Length == 1)
         {
-            var names = scope.DirectResults.Select(ResultName)
+            var names = scope.DirectResults.Select(result => ResultName(scope, result))
                 .ToArray();
 
             if (names.All(n => Result(n) == opposites[0]))
@@ -30,11 +37,6 @@ public static partial class NamingChecks
 
                 return new Evidence(string.Join(" and ", details), [.. scope.DirectResults]);
             }
-        }
-
-        if (scope.MayChangeInputs)
-        {
-            return null;
         }
 
         // The narrow operation pairs require the unmodified input and the original return expression.
@@ -87,12 +89,49 @@ public static partial class NamingChecks
         }
     }
 
-    private static string ResultName(IOperation result) => result switch
+    private static string ResultName(BoundMethod scope, IOperation result) => result switch
     {
-        IInvocationOperation call => Target(call.TargetMethod),
-        IBinaryOperation { OperatorMethod: null } binary => binary.OperatorKind.ToString(),
+        IInvocationOperation call when DirectArguments(scope, call) => Target(call.TargetMethod),
+        IBinaryOperation { OperatorMethod: null, IsLifted: false } binary
+            when DirectOperand(binary.LeftOperand) && DirectOperand(binary.RightOperand) =>
+                binary.OperatorKind.ToString(),
         _ => ""
     };
+
+    private static bool DirectOperand(IOperation value) => IsParameter(value) || value is ILiteralOperation;
+
+    private static bool DirectArguments(BoundMethod scope, IInvocationOperation call)
+    {
+        if (call.TargetMethod.ContainingType.Name is "Math" or "MathF")
+        {
+            return call.Arguments.All(a => DirectOperand(a.Value));
+        }
+
+        // Require an unchanged LINQ source. A comparer or a transformed key can reverse the result.
+        if (call.Arguments.Length is < 1 or > 2 || call.Arguments[0].Parameter?.Ordinal != 0 ||
+            !IsParameter(call.Arguments[0].Value))
+        {
+            return false;
+        }
+
+        if (call.Arguments.Length == 1)
+        {
+            return true;
+        }
+
+        var argument = call.Arguments[1];
+
+        return argument.Parameter?.Name switch
+        {
+            "keySelector" or "selector" => IdentitySelector(scope, argument.Value),
+            "predicate" => IsParameter(argument.Value) || Selector(scope, argument.Value) != null,
+            _ => false
+        };
+    }
+
+    private static bool IdentitySelector(BoundMethod scope, IOperation value) =>
+        Selector(scope, value) is { Parameter: var parameter, Result: IParameterReferenceOperation key } &&
+        Same(key.Parameter, parameter);
 
     private static string? Opposite(string word) => word switch
     {
@@ -198,8 +237,7 @@ public static partial class NamingChecks
             _ => null
         };
 
-        if (direction == null || Selector(scope, argument.Value) is not
-            { Parameter: var parameter, Result: IParameterReferenceOperation key } || !Same(key.Parameter, parameter))
+        if (direction == null || !IdentitySelector(scope, argument.Value))
         {
             return null;
         }

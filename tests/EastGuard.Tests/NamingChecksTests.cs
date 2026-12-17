@@ -20,6 +20,11 @@ public sealed class NamingChecksTests
     [Theory]
     [InlineData("/* 🎯 */ int GetMaximum(int a, int b) => Math.Min(a, b);", "Math.Min(a, b)", "Math.Min")]
     [InlineData("int GetFirst(int[] a) => a.Last();", "a.Last()", "Enumerable.Last")]
+    [InlineData("bool IsEqual(int a, int b) => a != b;", "a != b", "NotEquals")]
+    [InlineData("int Difference(int a, int b) => a + b;", "a + b", "Add")]
+    [InlineData("IEnumerable<int> SortAscending(int[] a) => a.OrderByDescending(x => x);",
+        "a.OrderByDescending(x => x)", "Enumerable.OrderByDescending")]
+    [InlineData("int GetMinimum(int[] a) => a.Max(x => x);", "a.Max(x => x)", "Enumerable.Max")]
     [InlineData("Task<int> GetMinimumAsync(int x) => Task.FromResult(Math.Max(x, 2));", "Math.Max(x, 2)", "Math.Max")]
     [InlineData("IEnumerable<int> TakePage(int[] a, int n) => a.Skip(n);", "a.Skip(n)", "Enumerable.Skip")]
     [InlineData("string GetDirectory(string p) => Path.GetExtension(p);", "Path.GetExtension(p)", "Path.GetExtension")]
@@ -61,6 +66,18 @@ public sealed class NamingChecksTests
 
     [Theory]
     [InlineData("int GetMaximum(int a, int b) => Math.Max(a, b);")]
+    [InlineData("bool IsNotEqual(int a, int b) => a != b;")]
+    [InlineData("bool AreNotEqual(int a, int b) => a != b;")]
+    [InlineData("int ApplyMinimumPrice(int x, int floor) => Math.Max(x, floor);")]
+    [InlineData("int ClampToMaximum(int x, int max) => Math.Min(x, max);")]
+    [InlineData("int Difference(int a, int b) { b = -b; return a + b; }")]
+    [InlineData("int Difference(int a, int b) => a + -b;")]
+    [InlineData("double Floor(double x) => Math.Ceiling(x - 0.5);")]
+    [InlineData("int GetFirst(int[] a) => a.Reverse().Last();")]
+    [InlineData("long GetMaximum(int[] a) => a.Min(x => -(long)x);")]
+    [InlineData("IEnumerable<int> SortAscending(int[] a) => a.OrderByDescending(x => -(long)x);")]
+    [InlineData("IEnumerable<int> SortAscending(int[] a, IComparer<int> c) => a.OrderByDescending(x => x, c);")]
+    [InlineData("int GetMinimum(int[] a, IComparer<int> c) => a.Max(c);")]
     [InlineData("int GetMaximum(int a, int b) => Math.Max(a, Math.Min(a, b));")]
     [InlineData("int GetMaximum(int x) { if (Math.Min(x, 2) > 0) return x; return Math.Max(x, 1); }")]
     [InlineData("int GetMaximum(int x) { int Min() => Math.Min(x, 1); return x; }")]
@@ -126,6 +143,11 @@ public sealed class NamingChecksTests
 
     [Theory]
     [InlineData("bool IsReady(Item item) { item.Count = 1; return true; }", "item.Count", "Item.Count")]
+    [InlineData("Task<int> LoadAsync() { _page = 1; return Task.FromResult(_page); }", "_page", "Query._page")]
+    [InlineData("ValueTask<int> Load() { _page = 1; return new(_page); }", "_page", "Query._page")]
+    [InlineData("bool IsReady(Item i, Item j) { Reset(out j); i.Count = 1; return true; }", "i.Count", "Item.Count")]
+    [InlineData("string GetCode(Item i) { i.Code = Make(); return i.Code; }", "i.Code", "Item.Code")]
+    [InlineData("bool CanCreate(Item i) { i.Count++; return true; }", "i.Count", "Item.Count")]
     [InlineData("int GetFirst(int[] a) { a[0] = 0; return a[0]; }", "a[0]", "writes to")]
     [InlineData("bool IsReady() { _page++; return true; }", "_page", "Query._page")]
     [InlineData("bool IsReady(ref int count) { count = 1; return true; }", "count", "writes to")]
@@ -157,6 +179,20 @@ public sealed class NamingChecksTests
 
     [Theory]
     [InlineData("bool IsReady(Item item) { if (false) item.Count = 1; return true; }")]
+    [InlineData("bool IsReady(Item i) { Reset(out i); i.Count = 1; return true; }")]
+    [InlineData("bool IsReady(Item i) { Replace(ref i); i.Count++; return true; }")]
+    [InlineData("bool IsReady(Item i) { (i, _) = (new Item(), 0); i.Count = 1; return true; }")]
+    [InlineData("bool IsReady(Item i) { ref var r = ref i; r = new Item(); i.Count = 1; return true; }")]
+    [InlineData("bool IsReady(Item i) { void Change() => i = new(); Change(); i.Count = 1; return true; }")]
+    [InlineData("bool IsReady(Item i) { Action change = () => i = new(); change(); i.Count = 1; return true; }")]
+    [InlineData("void LoadItems() { _page = 1; }")]
+    [InlineData("async Task LoadAsync() { _page = await Task.FromResult(1); }")]
+    [InlineData("Task Load() { _page = 1; return Task.CompletedTask; }")]
+    [InlineData("ValueTask Load() { _page = 1; return default; }")]
+    [InlineData("string GetOrCreateCode(Item i) { if (i.Code == null) i.Code = Make(); return i.Code; }")]
+    [InlineData("string GetOrInitializeCode(Item i) { i.Code = Make(); return i.Code; }")]
+    [InlineData("string GetOrInitializeCode(Item i) { i.Code ??= Make(); return i.Code; }")]
+    [InlineData("string GetCode(Item i) { Reset(out i); i.Code ??= Make(); return i.Code; }")]
     [InlineData("bool IsReady() { var item = new Item(); item.Count++; return true; }")]
     [InlineData("bool IsReady() { _cache = Make(); return true; }")]
     [InlineData("bool IsReady(IStore store) { store.UpdateAsync(); return true; }")]
@@ -299,6 +335,8 @@ public sealed class NamingChecksTests
             string _title, _cache;
             bool _dirty;
             string Make() => "code";
+            void Reset(out Item item) => item = new();
+            void Replace(ref Item item) => item = new();
         }
         class Item { public int Count; public string Code { get; set; } public Item Next; public int[] Values; }
         struct Value { public string Code; }

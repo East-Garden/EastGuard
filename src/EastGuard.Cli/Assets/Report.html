@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>EastGuard scan report</title>
+<style>
+    * { box-sizing: border-box }
+    :root {
+        --ink: #12263c;
+        --muted: #546882;
+        --line: #dce4ec;
+        --blue: #075fc2;
+        --white: #fff;
+        --bg: #f3f6fa;
+    }
+    body {
+        margin: 0;
+        font: 15px/1.5 system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        background: var(--bg);
+        overflow-wrap: anywhere;
+    }
+    main, header > div { max-width: 1160px; margin: auto; padding: 0 24px }
+    header { background: #04090f; color: white }
+    header > div, .row, nav, #controls, footer, .score { display: flex; align-items: center; gap: 12px }
+    header > div { height: 66px; font-size: 19px; font-weight: 650 }
+    header svg { width: 42px; height: 42px; margin: 0 -7px }
+    header span { font-size: 14px; font-weight: 450; color: #b7cadd; padding-left: 14px; border-left: 1px solid #3e4a57 }
+    .row, #controls, footer { flex-wrap: wrap }
+    .row { margin-top: 32px }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 32px); line-height: 1.25; letter-spacing: -.03em }
+    .muted, small, time, footer { color: var(--muted); font-size: 13px }
+    time, #previous, #reset { margin-left: auto }
+    .badge { display: inline-block; font-size: 12px; font-weight: 650; padding: 3px 9px; border-radius: 6px }
+    .complete { color: #07695b; background: #ccf5ec }
+    .violation { color: #aa2c30; background: #ffe6e4 }
+    .review { color: #865200; background: #fff0cb }
+    #alerts p { padding: 10px 15px; border-radius: 6px }
+    .card { background: white; border-radius: 14px; border: 1px solid var(--line); margin: 24px 0 }
+    #metrics { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; overflow: hidden }
+    #metrics > * { padding: 24px; text-align: left; border: none; border-radius: 0 }
+    #metrics button { border-left: 1px solid var(--line) }
+    #metrics strong { display: block; font-size: 30px; letter-spacing: -.03em; margin: 4px 0 }
+    .score { background: linear-gradient(120deg, #10243e, #073951); color: white; gap: 20px }
+    .score small { display: block; color: #b5d7e5; margin-top: 6px }
+    .ring {
+        --value: 0%;
+        width: 96px;
+        height: 96px;
+        border-radius: 50%;
+        flex: none;
+        display: grid;
+        place-items: center;
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -.04em;
+        background: radial-gradient(closest-side, #0d2942 84%, transparent 86%),
+                    conic-gradient(#31e8ce var(--value), #ffffff20 0);
+    }
+    input, select, button {
+        border: 1px solid #c6d1de;
+        border-radius: 7px;
+        background: white;
+        color: inherit;
+        padding: 8px 12px;
+        font: inherit;
+        max-width: 100%;
+    }
+    button, summary { cursor: pointer; font-weight: 600 }
+    button:enabled:hover, summary:hover { background-color: #edf6ff; color: var(--blue) }
+    button:disabled { opacity: .5; cursor: default }
+    :focus-visible { outline: 3px solid #1085e9; outline-offset: -3px }
+    nav { padding: 0 18px; border-bottom: 1px solid var(--line); gap: 16px }
+    nav button { padding: 16px 8px; border: none; border-radius: 0; border-bottom: 3px solid transparent }
+    nav [aria-pressed=true] { border-color: var(--blue); color: var(--blue) }
+    #controls, footer { padding: 16px 24px; font-size: 14px }
+    #search { flex: 1 1 250px; min-width: 0 }
+    #reset, .link { color: var(--blue); border: none; padding: 4px 0; text-align: left; overflow-wrap: anywhere }
+    #selection { margin: 12px 24px 0; color: var(--blue) }
+    table { width: 100%; text-align: left; border-collapse: collapse; font-size: 14px }
+    th, td { padding: 13px 20px; border-bottom: 1px solid var(--line) }
+    th { font-size: 12px; color: var(--muted); background: var(--bg); white-space: nowrap }
+    td:first-child { width: 50% }
+    td small, summary small { display: block; font-weight: 400 }
+    progress { width: 80px; height: 8px; margin-right: 10px; vertical-align: middle; accent-color: #008a82 }
+    .number { white-space: nowrap }
+    details { border-bottom: 1px solid var(--line) }
+    summary { padding: 16px 24px }
+    summary > * { margin-right: 10px }
+    summary small { margin: 6px 0 0 18px }
+    .body { padding: 0 24px 20px 42px; font-size: 14px }
+    p { margin: 6px 0 }
+    dl { display: grid; grid-template-columns: 1fr 3fr; gap: 10px 16px; padding: 24px; margin: 0 }
+    dt { color: var(--muted) }
+    dd { margin: 0 }
+    .empty { color: var(--muted); padding: 40px; text-align: center }
+    [hidden] { display: none !important }
+    @media (max-width: 900px) {
+        #metrics { grid-template-columns: repeat(3, 1fr) }
+        #metrics > * { padding: 14px }
+        .score { grid-column: 1 / -1 }
+        time { margin-left: 0 }
+        th, td { padding: 10px }
+        progress { display: none }
+    }
+    @media (max-width: 620px) {
+        main, header > div { padding: 0 12px }
+        #metrics button { padding: 12px 8px; font-size: 13px }
+        #metrics button small { display: none }
+        #metrics strong { font-size: 24px }
+        nav { justify-content: space-between; gap: 0; padding: 0 6px }
+        nav button { font-size: 13px; padding: 12px 4px }
+        #controls, summary, .body, dl, footer { padding: 12px; gap: 8px }
+        #search { flex-basis: 100% }
+        #reset { margin-left: 0 }
+        thead { display: none }
+        tr { display: flex; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line) }
+        td:first-child { width: 100% }
+        td { border: none; padding: 2px 12px 2px 0 }
+        td[data-label]::before { content: attr(data-label) " "; font-size: 12px; color: var(--muted) }
+    }
+</style>
+</head>
+<body>
+<header><div><!--icon--> EastGuard <span>Scan report</span></div></header>
+<main>
+    <noscript>Enable JavaScript to explore this offline report.</noscript>
+    <div class="row"><h1 id="target"></h1><span id="status"></span><time></time></div>
+    <p class="muted" id="context"></p>
+    <div id="alerts"></div>
+    <section class="card" id="metrics" aria-label="Scan totals">
+        <div class="score">
+            <div class="ring"></div>
+            <div><b>EG alignment</b><small id="basis"></small></div>
+        </div>
+    </section>
+    <section class="card" aria-label="Scan results">
+        <nav aria-label="Report views"></nav>
+        <div id="selection"></div>
+        <div id="controls">
+            <input id="search" type="search" aria-label="Search">
+            <select id="filter" aria-label="Filter results"></select>
+            <button id="reset">Reset</button>
+        </div>
+        <div id="results"></div>
+        <footer>
+            <span id="range" role="status"></span>
+            <button id="previous">Previous</button>
+            <button id="next">Next</button>
+        </footer>
+    </section>
+</main>
+<script type="application/json" id="data"><!--data--></script>
+<script>
+"use strict";
+const $ = selector => document.querySelector(selector);
+const {summary: scan, rules} = JSON.parse($("#data").textContent);
+const {files, score, checks, failed} = scan.alignment;
+const catalog = new Map(rules.flatMap(group => group.ids.map(id => [id, group])));
+const nameOf = path => path.split(/[\\/]/).pop();
+const percent = score => score == null ? "N/A" : score + "%";
+const results = $("#results");
+const search = $("#search");
+const filter = $("#filter");
+const pageSize = 50;
+let view, selectedFile, selectedRule, offset;
+
+function element(tag, text, className) {
+    const node = document.createElement(tag);
+    if (text != null) node.textContent = text;
+    if (className) node.className = className;
+    return node;
+}
+
+function button(text, action, className) {
+    const node = element("button", text, className);
+    node.onclick = action;
+    return node;
+}
+
+function metric(title, count, label, action) {
+    const node = button(title, action);
+    node.append(element("strong", count), element("small", label));
+    $("#metrics").append(node);
+}
+
+$("#target").textContent = nameOf(scan.target);
+$("time").textContent = new Date(scan.started).toLocaleString();
+$("#status").className = "badge " + (scan.complete ? "complete" : "violation");
+$("#status").textContent = scan.complete ? "Complete" : "Incomplete";
+$("#context").textContent = [scan.scope === "syntax" ? "Standalone file" : "Workspace",
+    "Standard " + scan.standard, scan.checkedRules + " rules checked", scan.milliseconds + " ms"].join("  ·  ");
+const warnings = {
+    stale: "Inputs have changed since this scan. Scores describe the saved run.",
+    engineChanged: "The analysis engine has changed. Scan again for scores and rule guidance.",
+    unreadable: "Some inputs could not be verified. Scores describe the saved run."
+};
+if (warnings[scan.freshness]) $("#alerts").append(element("p", warnings[scan.freshness], "review"));
+for (const issue of scan.issues) $("#alerts").append(element("p", issue, "violation"));
+$(".ring").textContent = percent(score);
+$(".ring").style.setProperty("--value", (score ?? 0) + "%");
+$("#basis").textContent = score == null ? "No score available" :
+    (checks - failed) + " of " + checks + " checks without violations";
+metric("Files", files.length, "Analyzed paths", () => openView("Files"));
+metric("Violations", scan.violations, "Confirmed findings", () => openView("Findings", "Violations"));
+metric("Reviews", scan.reviews, "Need judgment", () => openView("Findings", "Reviews"));
+
+const views = {
+    Files: ["Search file paths", "Lowest score", "Most violations", "Most reviews", "File name"],
+    Findings: ["Search paths, symbols, projects, rules or messages", "All findings", "Violations", "Reviews"],
+    Coverage: ["Search rules and diagnostics", "All rules", "Checked", "Unchecked", "With findings"],
+    Details: []
+};
+for (const title of Object.keys(views)) {
+    $("nav").append(button(title, () => openView(title)));
+}
+
+function openView(title, choice, file, rule) {
+    view = title;
+    selectedFile = file;
+    selectedRule = rule;
+    $("#selection").textContent = file || rule || "";
+    $("#selection").hidden = !file && !rule;
+    for (const tab of $("nav").children) tab.setAttribute("aria-pressed", tab.textContent === view);
+    $("#controls").hidden = $("footer").hidden = view === "Details";
+    const [placeholder, ...options] = views[view];
+    search.placeholder = placeholder || "";
+    search.value = "";
+    filter.replaceChildren(...options.map(option => element("option", option)));
+    filter.value = choice || options[0];
+    firstPage();
+    if (file || rule) {
+        search.focus();
+        $("nav").scrollIntoView();
+    }
+}
+
+function fileTable(rows) {
+    const table = element("table");
+    const headings = ["File", "EG alignment", "Violations", "Reviews"];
+    const header = table.createTHead().insertRow();
+    for (const label of headings) header.append(element("th", label));
+    const body = table.createTBody();
+    for (const item of rows) {
+        const row = body.insertRow();
+        const path = row.insertCell();
+        path.append(button(nameOf(item.path), () => openView("Findings", null, item.path), "link"),
+            element("small", item.path));
+        const score = row.insertCell();
+        score.className = "number";
+        if (item.score != null) {
+            const bar = element("progress");
+            bar.max = 100;
+            bar.value = item.score;
+            bar.setAttribute("aria-label", "EG alignment");
+            score.append(bar);
+        }
+        score.append(percent(item.score));
+        if (scan.freshness !== "engineChanged") {
+            score.append(element("small", item.checks ? item.failed + " of " + item.checks + " failed" : "Review only"));
+        }
+        row.insertCell().textContent = item.violations;
+        row.insertCell().textContent = item.reviews;
+        for (let i = 1; i < headings.length; i++) row.cells[i].dataset.label = headings[i];
+    }
+    results.append(table);
+}
+
+function detail(title, subtitle, kind) {
+    const panel = element("details");
+    const heading = element("summary");
+    if (kind) heading.append(element("span", kind, "badge " + kind));
+    heading.append(title, element("small", subtitle));
+    const body = element("div", null, "body");
+    panel.append(heading, body);
+    results.append(panel);
+    return body;
+}
+
+function finding(item) {
+    const group = catalog.get(item.rule);
+    const location = item.file + "(" + item.line + "," + item.column + ")";
+    const title = [item.rule, item.id, item.message].join(" · ");
+    const body = detail(title, [location, item.project, item.framework].filter(Boolean).join(" · "), item.kind);
+    const reason = group?.checks.find(check => check.id === item.id)?.reason;
+    for (const text of [item.projectPath, item.symbol, item.conflict, reason, group?.action]) {
+        if (text) body.append(element("p", text));
+    }
+    if (item.evidence?.length) {
+        const positions = item.evidence.map(e => "(" + e.line + "," + e.column + ")");
+        body.append(element("p", "Evidence at " + positions.join(", ")));
+    }
+}
+
+function coverage(item) {
+    const group = catalog.get(item.rule);
+    const counts = item.documents + " documents · " + item.projects + " project variants";
+    const scope = item.documents || item.projects ? counts : "Unchecked";
+    const body = detail(item.rule + "  " + (group?.title || ""),
+        scope + " · " + item.violations + " violations · " + item.reviews + " reviews");
+    if (group) {
+        body.append(element("p", group.method), element("p", group.limitations));
+        for (const check of group.checks) body.append(element("p", check.id + " · " + check.message));
+    }
+    if (item.violations || item.reviews) {
+        body.append(button("Show findings", () => openView("Findings", null, null, item.rule), "link"));
+    }
+}
+
+function scanDetails() {
+    const list = element("dl");
+    function add(label, text) {
+        list.append(element("dt", label), element("dd", text));
+    }
+    add("EG alignment", "Each violation-capable rule checked on a file counts once across variants. " +
+        "A violation fails that check. The application includes one ARK-02 check per tested presentation variant. " +
+        "The percentage measures checks without violations. Reviews carry no penalty. " +
+        "Incomplete scans, incompatible engines and files with only review checks have no score.");
+    add("Target", scan.target);
+    add("Run", scan.id);
+    add("EastGuard", scan.version);
+    add("Freshness at export", scan.freshness);
+    add("Profile", scan.profile || "None");
+    add("Documents", scan.documents + " analyzed · " + scan.generated + " generated · " +
+        scan.excludedMigrations + " excluded migrations · " + scan.cacheHits + " reused");
+    add("Experimental naming", scan.experimentalNaming ? "Enabled" : "Disabled");
+    for (const [phase, ms] of Object.entries(scan.timings)) add(phase.replace(/Ms$/, ""), ms + " ms");
+    for (const project of scan.projects) add(project.name, [project.path, project.framework].filter(Boolean).join(" · "));
+    for (const note of scan.notes) add("Note", note);
+    results.append(list);
+}
+
+function matches(query, ...values) {
+    return !query || values.some(value => value?.toLowerCase().includes(query));
+}
+
+function visibleRows() {
+    const query = search.value.trim().toLowerCase();
+    const mode = filter.value;
+    if (view === "Files") {
+        const rows = files.filter(item => matches(query, item.path));
+        if (mode === "Most violations") rows.sort((a, b) => b.violations - a.violations);
+        if (mode === "Most reviews") rows.sort((a, b) => b.reviews - a.reviews);
+        if (mode === "File name") rows.sort((a, b) => nameOf(a.path).localeCompare(nameOf(b.path)));
+        return rows;
+    }
+    if (view === "Findings") {
+        return scan.findings.filter(item => (!selectedFile || item.file === selectedFile)
+            && (!selectedRule || item.rule === selectedRule)
+            && (mode === "All findings" || mode.toLowerCase() === item.kind + "s")
+            && matches(query, item.file, item.symbol, item.project, item.framework, item.rule, item.id, item.message));
+    }
+    return scan.coverage.filter(item => {
+        const group = catalog.get(item.rule);
+        const checked = item.documents + item.projects > 0;
+        if (mode === "Checked" && !checked || mode === "Unchecked" && checked) return false;
+        if (mode === "With findings" && !item.violations && !item.reviews) return false;
+        return matches(query, item.rule, group?.title) || group?.checks.some(c => matches(query, c.id, c.message));
+    });
+}
+
+function render() {
+    results.replaceChildren();
+    if (view === "Details") return scanDetails();
+    const rows = visibleRows();
+    const page = rows.slice(offset, offset + pageSize);
+    if (!page.length) results.append(element("p", view === "Findings" ? "No matching findings" : "No matching results", "empty"));
+    else if (view === "Files") fileTable(page);
+    else page.forEach(view === "Findings" ? finding : coverage);
+    $("#range").textContent = rows.length ? (offset + 1) + "–" + (offset + page.length) + " of " + rows.length : "0 results";
+    $("#previous").disabled = offset === 0;
+    $("#next").disabled = offset + pageSize >= rows.length;
+}
+
+function firstPage() {
+    offset = 0;
+    render();
+}
+
+function turnPage(delta) {
+    offset += delta;
+    render();
+    search.focus();
+    $("nav").scrollIntoView();
+}
+
+search.oninput = filter.onchange = firstPage;
+$("#reset").onclick = () => openView(view);
+$("#previous").onclick = () => turnPage(-pageSize);
+$("#next").onclick = () => turnPage(pageSize);
+openView("Files");
+</script>
+</body>
+</html>

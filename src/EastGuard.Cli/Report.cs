@@ -14,6 +14,7 @@ internal static class Report
         var count = run.Files.Count(f => f.Rules.Length > 0);
         var generated = run.Files.Count(f => f.Generated);
         var excludedMigrations = run.Files.Count(f => f.ExcludedMigration);
+        var alignment = Alignment.Calculate(run);
         var coverage = GetCoverage(run);
         var checkedRules = coverage.Count(c => c.Checked && run.AvailableRules.Contains(c.Rule));
         var checkedExperimentalRules = coverage.Count(c => c.Checked) - checkedRules;
@@ -38,7 +39,7 @@ internal static class Report
             .Take(options.Page.Limit)
             .ToArray();
 
-        if (options.Json)
+        if (options.Json || options.ReportPath != null)
         {
             var result = new
             {
@@ -65,6 +66,7 @@ internal static class Report
                 ruleChecked,
                 totalRules = RuleCatalog.Current.Groups.Sum(g => g.Ids.Length),
                 coverage,
+                alignment,
                 violations,
                 reviews,
                 run.Issues,
@@ -72,9 +74,26 @@ internal static class Report
                 matched = matches.Count,
                 findings = historical ? page : []
             };
-            output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
 
-            return;
+            if (options.ReportPath != null)
+            {
+                var full = result with
+                {
+                    findings = run.Findings.ToArray(),
+                    matched = run.Findings.Count,
+                    ruleChecked = null
+                };
+                HtmlReport.Write(options.ReportPath, full, run, freshness);
+            }
+
+            if (options.Json)
+            {
+                output.WriteLine(JsonSerializer.Serialize(result, JsonSerializerOptions.Web));
+
+                return;
+            }
+
+            output.WriteLine($"Interactive report written to {options.ReportPath}.");
         }
 
         var status = run.Complete ? "Complete" : "INCOMPLETE";
@@ -123,6 +142,23 @@ internal static class Report
         }
 
         output.WriteLine($"Violations {violations} · Review items {reviews}");
+
+        var basis = alignment.Score == null
+            ? "no comparable checks"
+            : $"{alignment.Checks - alignment.Failed} of {alignment.Checks} checks without violations";
+        output.WriteLine($"EG alignment {FormatScore(alignment.Score)} · {basis}");
+
+        if (options.FileScores || options.File != null)
+        {
+            foreach (var file in alignment.Files)
+            {
+                if (options.File == null || file.Path.Contains(options.File, StringComparison.OrdinalIgnoreCase))
+                {
+                    var path = Path.GetRelativePath(Environment.CurrentDirectory, file.Path);
+                    output.WriteLine($"  {FormatScore(file.Score),8}  {path}");
+                }
+            }
+        }
 
         if (!historical)
         {
@@ -202,6 +238,11 @@ internal static class Report
             var counts = $"violations {row.Violations}  reviews {row.Reviews}";
             output.WriteLine($"{row.Rule}  documents {row.Documents}  projects {row.Projects}  {counts}");
         }
+    }
+
+    private static string FormatScore(decimal? score)
+    {
+        return score == null ? "N/A" : $"{score:0.##}%";
     }
 
     private static Coverage Difference(string rule, Coverage[] oldRows, Coverage[] newRows)

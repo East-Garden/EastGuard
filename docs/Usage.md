@@ -124,6 +124,53 @@ or structured items with `--json`. A manual item requires human judgment. A pend
 an unresolved configuration or rule ownership decision. Automated coverage counts only checks
 that ran.
 
+## EG alignment and interactive reports
+
+```sh
+eastguard analyze ./App.slnx --file-scores --report ./artifacts/scan.html
+eastguard show --file OrderService.cs
+eastguard show --run latest --report ./artifacts/saved.html
+eastguard analyze ./Example.cs --no-save --json --report ./artifacts/example.html
+```
+
+The **EG alignment** percentage measures how many scored checks ran without a violation.
+A check is one standard rule capable of reporting violations on one analyzed file path. For example,
+if 10 such rules ran and two produced violations, that file scores 80%. Repeated violations of
+either rule still count as two failed checks in total. A linked or multi-targeted file gets one
+check per distinct rule across its variants. A violation in any variant fails that check.
+
+The application percentage uses the combined counts across files. ARK-02 adds one check per
+tested presentation project variant, regardless of how many routes it reports. Percentages round
+to two decimal places. Only a run with zero failed checks can reach 100%.
+
+- Reviews, including local style conflicts, carry no penalty. Review-only rules, experimental naming,
+  unchecked rules, generated files and excluded migrations contribute no checks.
+- Incomplete scans, runs from another engine and inputs with no scorable checks (such as standalone
+  Razor markup) show `N/A` or JSON `null`. A stale score describes the saved inputs.
+- A high score can coexist with many review items and limited coverage. Compare like scopes and
+  check the coverage before drawing conclusions about adherence to the full standard.
+
+Use `--file-scores` with `analyze` or `show` for text output ordered by lowest score first.
+`show --file` also displays scores for matching paths. JSON includes `alignment.score`,
+`alignment.checks`, `alignment.failed` and `alignment.files`. Each file includes its path, score,
+check and failure counts, and raw violation and review totals. Filters and paging leave the
+application score and JSON alignment data unchanged.
+
+### Explore the HTML report
+
+`--report <path.html>` writes the whole scan, including all findings, even when `show` filters or
+pages the terminal results. EastGuard creates parent directories and replaces an existing report.
+Use a dedicated output path. The export works with `--no-save` and leaves `--json` output parseable.
+Incomplete scans still produce a report with issues and exit 2.
+
+Open the HTML file locally in a browser with JavaScript enabled. Sort files, select a path to
+inspect its findings, or search for a symbol, project or diagnostic. Expand a finding to read
+guidance, conflicts and evidence locations when available. Coverage lists checked and unchecked
+rules. Details includes the run ID, input freshness at export, project variants, notes and timings.
+
+Keep reports private. The self-contained file embeds paths, symbol names, findings and technical
+messages. It requires no network access and omits source text and cache data.
+
 ## Interpret results
 
 | Field or status | Meaning |

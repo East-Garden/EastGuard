@@ -12,6 +12,8 @@ internal sealed record Options(string Command, string Argument)
     public string? Rule { get; init; }
     public string? Profile { get; init; }
     public string? AnalyzerGraph { get; init; }
+    public string? ReportPath { get; init; }
+    public bool FileScores { get; init; }
     public string? File { get; init; }
     public string? Project { get; init; }
     public string? Symbol { get; init; }
@@ -39,11 +41,12 @@ internal sealed record Options(string Command, string Argument)
             "analyze" =>
             [
                 "--store", "--full", "--no-save", "--profile", "--no-progress", "--analyzer-graph",
-                "--experimental-naming", "--no-experimental-naming"
+                "--experimental-naming", "--no-experimental-naming", "--report", "--file-scores"
             ],
             "show" =>
             [
-                "--store", "--run", "--rule", "--file", "--symbol", "--kind", "--project", "--offset", "--limit"
+                "--store", "--run", "--rule", "--file", "--symbol", "--kind", "--project", "--offset", "--limit",
+                "--report", "--file-scores"
             ],
             "compare" => ["--store", "--run"],
             "rules" => ["--all"],
@@ -74,7 +77,7 @@ internal sealed record Options(string Command, string Argument)
                 throw new ArgumentException($"Unexpected or duplicate argument {key}.");
             }
 
-            if (key is "--json" or "--all" or "--full" or "--no-save" or "--quiet" or "--no-banner"
+            if (key is "--json" or "--file-scores" or "--all" or "--full" or "--no-save" or "--quiet" or "--no-banner"
                 or "--no-color" or "--no-progress" or "--experimental-naming" or "--no-experimental-naming")
             {
                 values.Add(key, "");
@@ -126,6 +129,13 @@ internal sealed record Options(string Command, string Argument)
             throw new ArgumentException($"--analyzer-graph requires a path ending with {ArchitectureGraphFile.Suffix}.");
         }
 
+        var reportPath = values.GetValueOrDefault("--report");
+
+        if (reportPath != null && !reportPath.EndsWith(".html", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new ArgumentException("--report requires a path ending with .html.");
+        }
+
         if (rule != null)
         {
             RuleCatalog.Current.GetRule(rule);
@@ -138,6 +148,8 @@ internal sealed record Options(string Command, string Argument)
             Rule = rule,
             Profile = values.GetValueOrDefault("--profile"),
             AnalyzerGraph = analyzerGraph,
+            ReportPath = reportPath,
+            FileScores = values.ContainsKey("--file-scores"),
             File = values.GetValueOrDefault("--file"),
             Project = values.GetValueOrDefault("--project"),
             Symbol = values.GetValueOrDefault("--symbol"),

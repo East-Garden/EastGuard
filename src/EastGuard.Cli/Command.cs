@@ -27,6 +27,8 @@ internal static class Command
         and then .egconfig ({"experimentalNaming": true}). Default off. See rules --all.
         Interactive analysis offers to create a profile for ARK-02 when one is missing.
         Use --analyzer-graph <name.eastguard.graph.xml> to export the evaluated graph for the IDE analyzer.
+        Use --file-scores with analyze or show to list EG alignment by file.
+        Use --report <path.html> with analyze or show to export the entire scan as interactive HTML.
         Use --no-progress with analyze to hide the interactive spinner.
         Analyze trusted projects only. MSBuild and source generators can run project code.
         """;

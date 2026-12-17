@@ -32,6 +32,7 @@ public sealed class CommandTests : IDisposable
         Assert.Equal("stale", stale.GetProperty("freshness").GetString());
         Assert.Equal(1, second.GetProperty("cacheHits").GetInt32());
         Assert.Equal(0, second.GetProperty("violations").GetInt32());
+        Assert.Equal(100m, second.GetProperty("alignment").GetProperty("score").GetDecimal());
         Assert.Equal(3, second.GetProperty("reviews").GetInt32());
 
         foreach (var finding in details.GetProperty("findings").EnumerateArray())
@@ -248,6 +249,111 @@ public sealed class CommandTests : IDisposable
         Assert.Equal(0, result.GetProperty("cacheHits").GetInt32());
     }
 
+    [Fact]
+    public async Task ExecuteAsync_UnsavedReport_ExportsAllFindingsAndKeepsJsonAsSummary()
+    {
+        var path = Path.Combine(_folder.FullName, "reports", "Example.html");
+        var lines = Enumerable.Repeat("        if (true) return;", 25);
+        var statements = string.Join("\n\n", lines);
+        File.WriteAllText(Source, $$"""
+            namespace N;
+
+            class C
+            {
+                void M()
+                {
+            {{statements}}
+                }
+            }
+            // PRIVATE_STRING
+            """);
+
+        var json = await RunAsync(["analyze", Source, "--no-save", "--report", path], CancellationToken.None);
+
+        Assert.Empty(_folder.GetFiles("*.eastguard.json"));
+        Assert.Empty(json.GetProperty("findings").EnumerateArray());
+        var alignment = json.GetProperty("alignment");
+        var file = Assert.Single(alignment.GetProperty("files").EnumerateArray());
+        Assert.Equal(Source, file.GetProperty("path").GetString());
+        Assert.Equal(1, alignment.GetProperty("failed").GetInt32());
+        Assert.Equal(alignment.GetProperty("score").GetDecimal(), file.GetProperty("score").GetDecimal());
+        var html = File.ReadAllText(path);
+        Assert.DoesNotContain("PRIVATE_STRING", html);
+        Assert.DoesNotContain("cacheKey", html);
+        var report = ReadReport(path);
+        Assert.Equal(alignment.GetRawText(), report.GetProperty("alignment").GetRawText());
+        Assert.True(report.GetProperty("findings").GetArrayLength() >= 25);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_FilteredShow_ExportsTheOriginalWholeScanWithFreshness()
+    {
+        var path = Path.Combine(_folder.FullName, "Report.html");
+        File.WriteAllText(Source, "class C { void M() { if (true) return; } }");
+        var before = await RunAsync(["analyze", Source], CancellationToken.None);
+        File.WriteAllText(Source, "namespace N; class C { }");
+        await RunAsync(["analyze", Source, "--report", path], CancellationToken.None);
+
+        var id = before.GetProperty("id").GetString()!;
+        string[] command = ["show", "--run", id, "--rule", "FL-02", "--limit", "1", "--report", path];
+        var page = await RunAsync(command, CancellationToken.None);
+
+        Assert.Single(page.GetProperty("findings").EnumerateArray());
+        var report = ReadReport(path);
+        Assert.Equal("stale", report.GetProperty("freshness").GetString());
+        Assert.Equal(id, report.GetProperty("id").GetString());
+        Assert.Equal(before.GetProperty("matched").GetInt32(), report.GetProperty("findings").GetArrayLength());
+        Assert.Equal(before.GetProperty("alignment").GetRawText(), page.GetProperty("alignment").GetRawText());
+    }
+
+    [Theory]
+    [InlineData("Demo.cs", "class C {", false)]
+    [InlineData("Demo.razor", "<p>Example</p>", true)]
+    public async Task ExecuteAsync_IncompleteOrReviewOnly_ExportsWithoutScores(string name, string text, bool complete)
+    {
+        var path = Path.Combine(_folder.FullName, "Report.html");
+        var input = Path.Combine(_folder.FullName, name);
+        File.WriteAllText(input, text);
+
+        await RunAsync(["analyze", input, "--report", path], CancellationToken.None);
+
+        var report = ReadReport(path);
+        Assert.Equal(complete, report.GetProperty("complete").GetBoolean());
+        var alignment = report.GetProperty("alignment");
+        Assert.Equal(JsonValueKind.Null, alignment.GetProperty("score").ValueKind);
+        var file = Assert.Single(alignment.GetProperty("files").EnumerateArray());
+        Assert.Equal(JsonValueKind.Null, file.GetProperty("score").ValueKind);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_UntrustedNote_EncodesScriptDelimitersAndRetainsText()
+    {
+        const string note = "</script><script>alert('example')</script>";
+        var run = new AnalysisRun { Target = Source, Scope = "syntax", Notes = [note] };
+        new RunStore(_folder.FullName).Save(run);
+        var path = Path.Combine(_folder.FullName, "Report.html");
+
+        await RunAsync(["show", "--report", path], CancellationToken.None);
+
+        Assert.DoesNotContain(note, File.ReadAllText(path));
+        var notes = ReadReport(path).GetProperty("notes");
+        Assert.Equal(note, Assert.Single(notes.EnumerateArray()).GetString());
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_FileScores_ListsCleanFileInText()
+    {
+        File.WriteAllText(Source, "namespace N; class C { }");
+        using var output = new StringWriter();
+        string[] args = ["analyze", Source, "--file-scores", "--no-save"];
+
+        var exit = await Command.ExecuteAsync(args, output, null, CancellationToken.None);
+
+        Assert.Equal(0, exit);
+        Assert.Contains("EG alignment 100%", output.ToString());
+        Assert.Contains("100%  " + Path.GetRelativePath(Environment.CurrentDirectory, Source), output.ToString());
+    }
+
     [Theory]
     [InlineData("show --rule unknown")]
     [InlineData("show --limit 0")]
@@ -262,6 +368,11 @@ public sealed class CommandTests : IDisposable
     [InlineData("analyze Demo.csproj --experimental-naming --no-experimental-naming")]
     [InlineData("analyze Demo.csproj --experimental-naming --experimental-naming")]
     [InlineData("show --experimental-naming")]
+    [InlineData("analyze File.cs --report")]
+    [InlineData("analyze File.cs --report File.cs")]
+    [InlineData("show --report a.html --report b.html")]
+    [InlineData("compare latest --report a.html")]
+    [InlineData("rules --file-scores")]
     [InlineData("fix")]
     public void Parse_InvalidOptions_FailsBeforeLoading(string text)
     {
@@ -281,6 +392,17 @@ public sealed class CommandTests : IDisposable
     public void Dispose()
     {
         _folder.Delete(recursive: true);
+    }
+
+    private static JsonElement ReadReport(string path)
+    {
+        const string marker = """<script type="application/json" id="data">""";
+        var html = File.ReadAllText(path);
+        var start = html.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
+        var end = html.IndexOf("</script>", start, StringComparison.Ordinal);
+        using var data = JsonDocument.Parse(html[start..end]);
+
+        return data.RootElement.GetProperty("summary").Clone();
     }
 
     private async Task<JsonElement> RunAsync(string[] args, CancellationToken cancellationToken)

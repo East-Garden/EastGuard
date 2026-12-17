@@ -120,6 +120,7 @@ internal sealed partial class FixSite
             method.Parent is not ClassDeclarationSyntax type || local.AttributeLists.Count > 0 ||
             local.Modifiers.Any(SyntaxKind.ExternKeyword) ||
             model.GetDeclaredSymbol(type, Cancellation) is not { } containingType ||
+            model.GetDeclaredSymbol(local, Cancellation) is not IMethodSymbol function ||
             !string.IsNullOrWhiteSpace(local.GetLeadingTrivia().ToFullString()) ||
             !string.IsNullOrWhiteSpace(local.GetTrailingTrivia().ToFullString()))
         {
@@ -133,6 +134,11 @@ internal sealed partial class FixSite
             {
                 return null;
             }
+        }
+
+        if (WouldShadowName(containingType, function, model))
+        {
+            return null;
         }
 
         // A captured name, including a sibling local function, could bind to a class member after the move.
@@ -157,6 +163,40 @@ internal sealed partial class FixSite
 
         return Change(new TextChange(remove, ""),
             new TextChange(new TextSpan(method.FullSpan.End, 0), _newline + body + _newline));
+    }
+
+    private bool WouldShadowName(INamedTypeSymbol type, IMethodSymbol function, SemanticModel model)
+    {
+        // Each partial declaration can import different static methods. Only existing
+        // references to the local function itself are safe to rebind to the new member.
+        foreach (var part in type.DeclaringSyntaxReferences)
+        {
+            var declaration = part.GetSyntax(Cancellation);
+            var partModel = part.SyntaxTree == model.SyntaxTree
+                ? model
+                : model.Compilation.GetSemanticModel(part.SyntaxTree);
+
+            foreach (var name in declaration.DescendantNodes().OfType<SimpleNameSyntax>())
+            {
+                Cancellation.ThrowIfCancellationRequested();
+
+                if (name.Identifier.ValueText != function.Name ||
+                    name.Parent is MemberAccessExpressionSyntax access && access.Name == name ||
+                    name.Parent is MemberBindingExpressionSyntax)
+                {
+                    continue;
+                }
+
+                var existing = partModel.GetSymbolInfo(name, Cancellation).Symbol;
+
+                if (!SymbolEqualityComparer.Default.Equals(existing?.OriginalDefinition, function))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private Document? DocumentThrows(MethodDeclarationSyntax method, SemanticModel model)

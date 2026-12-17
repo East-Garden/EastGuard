@@ -16,12 +16,15 @@ public sealed class CodeFixTests
     private const string TaskImport = "using System.Threading.Tasks; ";
     private const string TokenImport = "using System.Threading; ";
     private const string Methods = "class C { private void A() {} public void B() {} }";
+    private const string ContextFactory = "using System.IO; class C { MemoryStream CreateDbContext() => new(); ";
 
     public static IEnumerable<object[]> Examples =>
     [
         ["EG0001", "class C { int M() { int F() => 5; return F(); } }", "private static int F()"],
         ["EG0001", "class C { int M() { int F(int n) => n > 0 ? F(n - 1) : 0; return F(2); } }",
             "private static int F(int n)"],
+        ["EG0001", "static class Helpers { public static int F() => 1; } " +
+            "class C { int Other() => Helpers.F(); int M() { int F() => 2; return F(); } }", "private static int F()"],
         ["EG0003", "#region A\nclass C {} // keep\n#endregion\n", "class C {} // keep\n"],
         ["EG0004", "class C { void M(bool b) { if (b) return; } }", "if (b)\n{\n    return;\n}"],
         ["EG0004", "class C { void M(bool b) { if (b) {} else return; } }", "else\n{"],
@@ -55,6 +58,8 @@ public sealed class CodeFixTests
             "return x switch"],
         ["EG0139", "class C { int M(string x) { if (x == null) return 1; else if (x == \"a\") return 2; else return 3; } }",
             "return x switch"],
+        ["EG0139", "class C { object M(int x) { if (x == 1) return (object)1; " +
+            "else if (x == 2) return (object)2.5; else return (object)0; } }", "1 => (object)1"],
         ["EG0140", "class C { void M(object x) { if (null != x) {} } }", "if (x != null)"],
         ["EG0141", "using System.Linq; class C { object M(int[] x) => x.Where(v => v > 1 && v < 5); }",
             ".Where(v => v < 5)"],
@@ -77,6 +82,11 @@ public sealed class CodeFixTests
         ["EG0190", TokenImport + "class C { void M(CancellationToken token) { while (true) {} } }", "token.ThrowIfCancellationRequested();"],
         ["EG0192", "class C { System.IO.MemoryStream CreateDbContext() => new(); void M() { var x = CreateDbContext(); } }",
             "using var x"],
+        ["EG0192", ContextFactory + "void M() { var ctx = CreateDbContext(); ctx.Flush(); } }", "using var ctx"],
+        ["EG0192", ContextFactory + "async System.Threading.Tasks.Task M() { var ctx = CreateDbContext(); " +
+            "await ctx.FlushAsync(); } }", "using var ctx"],
+        ["EG0192", ContextFactory + "MemoryStream ctx; object M() { var ctx = CreateDbContext(); " +
+            "ctx.Flush(); return this.ctx; } }", "using var ctx"],
         ["EG0204", "public class ARepository {}", "internal class ARepository"],
         ["EG0230", "class AViewModel { static int X { get; set; } }", "int X"],
         ["EG0264", Test + "\n// Arrange\nM(); } void M() {} }", "\nM();"],
@@ -97,6 +107,8 @@ public sealed class CodeFixTests
         ["EG0329", "class Different {}", "Different.cs"],
         ["EG0330", "class C { int X { get; } int Id { get; } }", "int Id { get; } int X"],
         ["EG0332", "class C { void M(object x) { if (x is string) { var s = (string)x; } } }", "var s = matchedX;"],
+        ["EG0332", "class C { void M(object x, object y) { ref object alias = ref y; " +
+            "if (x is string) { alias = 1; var s = (string)x; } } }", "var s = matchedX;"],
         ["EG0338", "class C { public class D {} }", "private class D"],
         ["EG0340", "class C { void M(bool @event) { M(true); } }", "M(@event: true)"]
     ];
@@ -133,6 +145,8 @@ public sealed class CodeFixTests
         "class C : B { int Other() => F(); int M() { int F() => 2; return F(); } }")]
     [InlineData("EG0001", "class C { static int G() => 1; int M() { int F() => G(); int G() => 2; return F(); } }")]
     [InlineData("EG0001", "class C { static int G<T>() => 1; int M() { int F() => G<int>(); int G<T>() => 2; return F(); } }")]
+    [InlineData("EG0001", "using static Helpers; static class Helpers { public static int F() => 1; } " +
+        "class C { int Other() => F(); int M() { int F() => 2; return F(); } }")]
     [InlineData("EG0003", "#region A // keep\nclass C {}\n#endregion")]
     [InlineData("EG0004", "class C { void M() { if (true)\n#if !DEBUG\nreturn;\n#else\nM();\n#endif\n} }")]
     [InlineData("EG0005", "namespace A {} namespace B {}")]
@@ -150,6 +164,10 @@ public sealed class CodeFixTests
         "else if (x == float.NaN) return 2; else return 3; } }")]
     [InlineData("EG0139", "class C { int M(object x) { if (x == null) return 1; " +
         "else if (x == \"a\") return 2; else return 3; } }")]
+    [InlineData("EG0139", "class C { object M(int x) { if (x == 1) return 1; " +
+        "else if (x == 2) return 2.5; else return 0; } }")]
+    [InlineData("EG0139", "class C { double M(int x) { if (x == 1) return 1.0; " +
+        "else if (x == 2) return 2.5; else return 0; } }")]
     [InlineData("EG0141", "using System.Linq; class C { object M(int[] xs) => xs.Where(x => x == 1 || x == 5); }")]
     [InlineData("EG0140", "class C { public static bool operator ==(C a, C b) => false;" +
         "public static bool operator !=(C a, C b) => true; void M(C x) { if (null == x) {} } }")]
@@ -158,8 +176,23 @@ public sealed class CodeFixTests
     [InlineData("EG0184", "#nullable enable\nclass C { string F(string? value) => value!; }")]
     [InlineData("EG0188", TokenImport + "class C { private void M(CancellationToken token = default) { M(); } }")]
     [InlineData("EG0192", "class C { int CreateDbContext() => 0; void M() { var x = CreateDbContext(); } }")]
+    [InlineData("EG0192", ContextFactory + "object M() { var ctx = CreateDbContext(); var result = ctx; return result; } }")]
+    [InlineData("EG0192", ContextFactory + "MemoryStream saved; void M() { var ctx = CreateDbContext(); saved = ctx; } }")]
+    [InlineData("EG0192", ContextFactory + "void Save(object x) {} void M() { var ctx = CreateDbContext(); Save(ctx); } }")]
+    [InlineData("EG0192", ContextFactory + "System.Action M() { var ctx = CreateDbContext(); " +
+        "System.Action later = () => ctx.Flush(); return later; } }")]
+    [InlineData("EG0192", ContextFactory + "void M() { var ctx = CreateDbContext(); ctx.FlushAsync(); } }")]
+    [InlineData("EG0192", TaskImport + "class C { Task<object> CreateDbContextAsync() => Task.FromResult(new object()); " +
+        "void M() { var pending = CreateDbContextAsync(); } }")]
     [InlineData("EG0308", "class C {\n/// <summary>Unique</summary>\npublic void M() {} }")]
     [InlineData("EG0332", "class C { void M(object x) { if (x is string) { x = null; var s = (string)x; } } }")]
+    [InlineData("EG0332", "class C { void M() { object x = \"a\"; System.Action change = () => x = 1; " +
+        "if (x is string) { change(); var s = (string)x; } } }")]
+    [InlineData("EG0332", "class C { void M(object x) { ref object alias = ref x; " +
+        "if (x is string) { alias = 1; var s = (string)x; } } }")]
+    [InlineData("EG0332", "class C { void M(ref object x, ref object y) { if (x is string) { y = 1; var s = (string)x; } } }")]
+    [InlineData("EG0332", "class C { void M(object x) { ref object alias = ref x; " +
+        "if (alias is string) { x = 1; var s = (string)alias; } } }")]
     [InlineData("EG0316", "class C { void M(int x, /* keep */ int y\n) {} }")]
     [InlineData("EG0323", "class C { int A { get; } = 1; private int _x = 2; }")]
     [InlineData("EG0340", "class C { void M(params bool[] args) { M(true); } }")]
@@ -167,6 +200,17 @@ public sealed class CodeFixTests
     {
         using var workspace = new AdhocWorkspace();
         Assert.Empty(await ActionsAsync(CreateDocument(workspace, source), id));
+    }
+
+    [Fact]
+    public async Task LiftFunction_StaticImportInAnotherPartialDeclaration_OffersNothing()
+    {
+        using var workspace = new AdhocWorkspace();
+        var first = CreateDocument(workspace, "partial class C { int M() { int F() => 2; return F(); } }");
+        var other = first.Project.AddDocument("Other.cs",
+            "using static Helpers; static class Helpers { public static int F() => 1; } partial class C { int Other() => F(); }");
+
+        Assert.Empty(await ActionsAsync(other.Project.GetDocument(first.Id)!, "EG0001"));
     }
 
     [Fact]

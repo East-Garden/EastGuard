@@ -48,10 +48,17 @@ File renames depend on workspace support. Other edits are rebound in the changed
 which must compile without errors or CS86xx warnings. This check does not verify every caller,
 dependent project, configuration or runtime effect. For example, making a property init-only can
 break assignments elsewhere and awaiting a forwarded task can change how exceptions surface.
-The provider skips lifting a local function that would hide a base member or lose access to
-a sibling local function. It keeps arguments inside calls that the compiler can omit, including
-unimplemented partial methods. Switch conversion skips NaN and reference identity comparisons
-where constant patterns can give different results.
+
+The provider checks names across partial declarations before lifting a local function. It skips
+conflicts with inherited members, statically imported helpers and sibling local functions.
+Arguments stay inside calls that the compiler can omit, including unimplemented partial methods.
+Switch conversion requires identity conversions for every returned expression and skips NaN
+and reference identity comparisons where constant patterns can give different results.
+
+Pattern binding skips captured variables, ref aliases and sources written inside the branch.
+The context disposal action requires local ownership. It skips aliases, transfers to fields,
+arguments and captures. Supported uses include direct synchronous calls like `SaveChanges()`
+and calls awaited as statements. Review any side effects inside the called methods.
 
 Project settings, Razor markup, experimental reviews and decisions requiring domain knowledge
 remain manual.

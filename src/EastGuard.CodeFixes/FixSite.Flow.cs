@@ -61,7 +61,7 @@ internal sealed partial class FixSite
                 { OperatorKind: BinaryOperatorKind.Equals, OperatorMethod: null } comparison ||
                 !SyntaxFactory.AreEquivalent(test.Left, key) ||
                 !MatchesConstantPattern(comparison, model.GetConstantValue(test.Right, Cancellation)) ||
-                Returned(part.Statement) is not { } value)
+                ReturnedWithoutConversion(part.Statement, model) is not { } value)
             {
                 return null;
             }
@@ -70,7 +70,7 @@ internal sealed partial class FixSite
             current = part.Else?.Statement;
         }
 
-        if (Returned(current) is not { } fallback)
+        if (ReturnedWithoutConversion(current, model) is not { } fallback)
         {
             return null;
         }
@@ -95,14 +95,17 @@ internal sealed partial class FixSite
             { IsValueType: true } or { SpecialType: SpecialType.System_String };
     }
 
-    private static ExpressionSyntax? Returned(StatementSyntax? statement)
+    private ExpressionSyntax? ReturnedWithoutConversion(StatementSyntax? statement, SemanticModel model)
     {
         if (statement is BlockSyntax { Statements.Count: 1 } block)
         {
             statement = block.Statements[0];
         }
 
-        return (statement as ReturnStatementSyntax)?.Expression;
+        // A switch can infer a common type before converting to the return type,
+        // e.g. turning a boxed int into a boxed double.
+        return statement is ReturnStatementSyntax { Expression: { } value } &&
+            model.GetConversion(value, Cancellation).IsIdentity ? value : null;
     }
 
     private Document? NullGuard(SyntaxNode node, SemanticModel model)
@@ -216,18 +219,48 @@ internal sealed partial class FixSite
         var expression = call?.Parent as AwaitExpressionSyntax ?? (ExpressionSyntax?)call;
 
         if (call == null || call.SpanStart != Span.Start ||
+            model.GetSymbolInfo(call, Cancellation).Symbol is not IMethodSymbol factory ||
+            factory.Name == "CreateDbContextAsync" && expression is not AwaitExpressionSyntax ||
             expression?.Parent is not EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax variable } ||
             variable.Parent?.Parent is not LocalDeclarationStatementSyntax { Declaration.Variables.Count: 1 } local ||
             local.Parent is not BlockSyntax block || model.GetTypeInfo(expression, Cancellation).Type is not { } type ||
             !type.AllInterfaces.Any(i => i.SpecialType == SpecialType.System_IDisposable) ||
-            block.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
-                .Any(a => a.Expression.ToString() == variable.Identifier.Text && a.Name.Identifier.ValueText is "Dispose" or "DisposeAsync") ||
-            block.DescendantNodes().OfType<ReturnStatementSyntax>()
-                .Any(s => s.DescendantTokens().Any(t => t.ValueText == variable.Identifier.ValueText)))
+            model.GetDeclaredSymbol(variable, Cancellation) is not ILocalSymbol context ||
+            model.AnalyzeDataFlow(block) is not { Succeeded: true } flow ||
+            flow.Captured.Contains(context, SymbolEqualityComparer.Default))
         {
             return null;
         }
 
+        // Reject the first possible transfer of ownership, including aliases, arguments
+        // and field assignments. Only allow direct calls that finish within this scope.
+        foreach (var use in block.DescendantNodes().OfType<IdentifierNameSyntax>())
+        {
+            Cancellation.ThrowIfCancellationRequested();
+
+            if (use.Identifier.ValueText == context.Name &&
+                SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(use, Cancellation).Symbol, context) &&
+                !IsLocalContextCall(use, model))
+            {
+                return null;
+            }
+        }
+
         return Insert(local.SpanStart, "using ");
+    }
+
+    private bool IsLocalContextCall(IdentifierNameSyntax use, SemanticModel model)
+    {
+        if (use.Parent is not MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax call } access ||
+            access.Expression != use || model.GetSymbolInfo(call, Cancellation).Symbol is not IMethodSymbol method ||
+            method.IsStatic || method.IsExtensionMethod || method.Name is "Dispose" or "DisposeAsync")
+        {
+            return false;
+        }
+
+        // SaveChanges returns the number of entries written. A discarded Task can outlive the block.
+        return call.Parent is AwaitExpressionSyntax { Parent: ExpressionStatementSyntax } ||
+            call.Parent is ExpressionStatementSyntax && (method.ReturnsVoid && !method.IsAsync ||
+                method.ReturnType.SpecialType == SpecialType.System_Int32);
     }
 }

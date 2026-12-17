@@ -30,10 +30,8 @@ internal sealed partial class FixSite
     private Document? BindPattern(IfStatementSyntax branch, SemanticModel model)
     {
         if (branch.Condition is not BinaryExpressionSyntax { Left: IdentifierNameSyntax source } test ||
-            model.GetSymbolInfo(source, Cancellation).Symbol is not (ILocalSymbol or IParameterSymbol) ||
             model.GetTypeInfo(test.Right, Cancellation).Type is not { IsReferenceType: true } ||
-            model.AnalyzeDataFlow(branch.Statement) is not { Succeeded: true } flow ||
-            flow.WrittenInside.Contains(model.GetSymbolInfo(source, Cancellation).Symbol, SymbolEqualityComparer.Default))
+            !IsStableSource(source, branch, model))
         {
             return null;
         }
@@ -60,6 +58,38 @@ internal sealed partial class FixSite
         edits.Add(new TextChange(new TextSpan(test.Span.End, 0), " " + name));
 
         return Change(edits.ToArray());
+    }
+
+    private bool IsStableSource(IdentifierNameSyntax source, IfStatementSyntax branch, SemanticModel model)
+    {
+        var symbol = model.GetSymbolInfo(source, Cancellation).Symbol;
+
+        if (symbol is not (ILocalSymbol { RefKind: RefKind.None } or IParameterSymbol { RefKind: RefKind.None }) ||
+            model.AnalyzeDataFlow(branch.Statement) is not { Succeeded: true } flow ||
+            flow.WrittenInside.Contains(symbol, SymbolEqualityComparer.Default) ||
+            flow.Captured.Contains(symbol, SymbolEqualityComparer.Default))
+        {
+            return false;
+        }
+
+        // A write through an alias established before the test need not appear in WrittenInside.
+        var scope = branch.FirstAncestorOrSelf<MemberDeclarationSyntax>();
+        var body = scope is null or GlobalStatementSyntax ? (SyntaxNode)_root : scope;
+
+        foreach (var node in body.DescendantNodes())
+        {
+            Cancellation.ThrowIfCancellationRequested();
+
+            if (node is RefExpressionSyntax or MakeRefExpressionSyntax or ArgumentSyntax { RefKindKeyword.RawKind: not 0 } &&
+                node.DescendantNodes().OfType<IdentifierNameSyntax>()
+                    .Any(n => n.Identifier.ValueText == symbol.Name &&
+                        SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(n, Cancellation).Symbol, symbol)))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private InvocationExpressionSyntax? EnumerableCall(SyntaxNode node, SemanticModel model, params string[] names)

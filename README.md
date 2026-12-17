@@ -173,6 +173,31 @@ Regenerate the graph when the roles, project paths, target frameworks, or evalua
 references change. The graph contains absolute project paths and is local to the checkout.
 Use the CLI for input completeness, reports and comparisons.
 
+### IDE quick actions
+
+The analyzer package includes C# quick actions for 60 diagnostics across 59 standard rules.
+Place the caret on a finding and open **Quick Actions** (Ctrl+. in Visual Studio).
+For example, select **Add braces** on the EG0004 warning above and preview the change.
+Use `eastguard explain EG0004` or the `canFix` field in `eastguard rules --json` to check availability.
+A supported rule can still require manual review for a particular occurrence.
+
+| Action | Rules with supported cases |
+|---|---|
+| Format code, add braces and separate lines | FL-02, LINQ-05, FMT-01 through FMT-10 |
+| Replace phase labels with whitespace and remove regions | TEST-11, DOK-02, DOK-07 |
+| Rename symbols and files | DB-08, DB-09, NAM-03, NAM-04, NAM-07 through NAM-09, TEST-12, STR-08 |
+| Organize members, namespaces and methods | MET-03, STR-01 through STR-03, STR-09, CS-06, CS-07 |
+| Simplify expressions, calls and flow | MET-04, VAR-01, VAR-02, FL-03 through FL-05, LINQ-01, LINQ-02, NULL-01, NULL-02, CS-01, CS-09 |
+| Review contracts, visibility and state | KF-12, LINQ-06, DOM-04, TYP-02, DI-07, FEL-06, NULL-03, ARK-03, BLZ-07 |
+| Review guards, asynchronous work and disposal | FEL-04, ASYNC-01, ASYNC-02, ASYNC-04, EF-01 |
+| Inherit matching documentation or document guarded throws | DOK-04, DOK-05 |
+
+**Fix All** is available for the first two rows and converting a single namespace block to file
+scope. Other actions require individual review. Check the preview and run your tests, especially
+for changes to public APIs, serialization, exception timing, cancellation or resource lifetimes.
+Renames can update references across the solution. External consumers and string-based lookups
+may need separate changes. See [quick action limits](docs/Architecture.md#ide-quick-actions).
+
 ## Read the results
 
 Start with the summary. A **violation** identifies a pattern within a check's documented scope.
@@ -180,7 +205,7 @@ A **review** asks you to inspect the code in context. Look at **coverage** to se
 and resolve any incomplete analysis before relying on its counts. Use `checklist` for rules that
 require human assessment or are awaiting a decision.
 
-EastGuard leaves source files unchanged. Add `--json` for automation or `--no-save` to analyze
+CLI analysis leaves source files unchanged. Add `--json` for automation or `--no-save` to analyze
 without reading or writing local run history.
 
 ## Documentation

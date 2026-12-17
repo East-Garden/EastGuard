@@ -11,7 +11,7 @@ namespace EastGuard.Tests;
 
 public sealed class AnalyzerTests
 {
-    private static readonly MetadataReference[] References = CreateReferences();
+    internal static readonly MetadataReference[] References = CreateReferences();
 
     [Fact]
     public void SupportedDiagnostics_MatchAllActiveChecksInCatalog()

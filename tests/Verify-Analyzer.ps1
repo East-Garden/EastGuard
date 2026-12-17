@@ -86,6 +86,10 @@ public class Review
     dotnet restore Demo.slnx --source $packages --packages ./cache -p:NuGetAudit=false -m:1
     if ($LASTEXITCODE) { throw 'Analyzer package restore failed.' }
 
+    if (!(Test-Path "cache/eastguard.analyzers/$Version/analyzers/dotnet/cs/EastGuard.CodeFixes.dll")) {
+        throw 'The analyzer package is missing its IDE quick actions.'
+    }
+
     $analysis = dotnet $cli analyze Demo.slnx --profile roles.json --analyzer-graph Demo.eastguard.graph.xml --no-save --json
     if ($LASTEXITCODE -or !(Test-Path Demo.eastguard.graph.xml)) {
         throw "Analyzer graph export failed. $analysis"
@@ -130,6 +134,13 @@ public class Review
     if ($LASTEXITCODE -or ($session -match 'AD0001') -or !($session -match 'EG0901.*EXP-NAM-001')) {
         throw "Expected the environment to enable naming reviews. $session"
     }
+
+    dotnet format analyzers Client/Client.csproj --no-restore --diagnostics EG0004
+    if ($LASTEXITCODE -or !(Select-String -Quiet -Path Client/Example.cs -Pattern '^\s*return;')) {
+        throw 'Roslyn did not discover and apply the packaged brace fix.'
+    }
+    dotnet format analyzers Client/Client.csproj --no-restore --diagnostics EG0004 --verify-no-changes
+    if ($LASTEXITCODE) { throw 'The packaged brace fix was not idempotent.' }
 }
 finally {
     $env:EASTGUARD_EXPERIMENTAL_NAMING = $originalNaming

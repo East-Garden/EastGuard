@@ -143,6 +143,7 @@
       "limitations": "Review public mutation on a domain model. C# syntax only. Verify symbol identity and intent.",
       "action": "Keep as much state immutable as possible. For an ordinary update, use `with` to create a revised immutable domain model and pass it to the repository. Database entities may have public setters.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0106",
@@ -314,6 +315,7 @@
       "limitations": "Check Get versus Find against return nullability. C# syntax only. Verify symbol identity and intent.",
       "action": "Implement only the lookup contracts needed. For any key, `Get` requires a match and throws an exception if the object is missing. `Find` returns a nullable result and the caller handles `null` explicitly. A technical failure must remain distinguishable from a missing result.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0115",
@@ -336,6 +338,7 @@
       "limitations": "Review a repository lookup by id without a ById suffix. C# syntax only. Verify symbol identity and intent.",
       "action": "Identify the object and operation, as in `SearchBookingsAsync`. Include the key even for ID lookups. `GetBookingByIdAsync` and `GetBookingByReferenceNumberAsync` make the distinction visible at the call site. Avoid relying on overloads alone.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0116",
@@ -393,6 +396,7 @@
       "limitations": "Private ordinary methods without an instance reference. Check external method group uses and framework callbacks.",
       "action": "Use `private static` when no instance member is needed. A method using an injected repository stored in an instance field remains an instance method.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0119",
@@ -415,6 +419,7 @@
       "limitations": "Review a nested call used directly as an argument. C# syntax only. Verify symbol identity and intent.",
       "action": "Prefer an explicit `if` for an absent `Find` result. Use a successful `Get` result directly. Give a method result a descriptive name before passing it on. Pass a self-explanatory property directly.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0120",
@@ -485,6 +490,7 @@
       "limitations": "Review a shortened local name. C# syntax only. Verify symbol identity and intent.",
       "action": "In your own identifiers, `config`, `args`, `min`, `max`, `temp` and `dto` are acceptable. Spell out `cancellationToken`, `database`, `context`, `repository` and `exception`.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0124",
@@ -507,6 +513,7 @@
       "limitations": "Review a short parameter name in a nested lambda. C# syntax only. Verify symbol identity and intent.",
       "action": "The object's initial can suffice in a simple LINQ expression. Use full names in complex expressions, especially when several objects appear at different nesting levels.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0125",
@@ -555,6 +562,7 @@
       "limitations": "Review private instance field naming. C# syntax only. Verify symbol identity and intent.",
       "action": "For a few injected dependencies, a primary constructor with direct parameter access is fine. For many dependencies, prefer an ordinary constructor and explicit private `readonly` fields. Use `_camelCase` for private fields. Mutable internal state always needs an explicit underscored field, including in classes with primary constructors.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0128",
@@ -577,6 +585,7 @@
       "limitations": "Check abbreviation casing in this property name. C# syntax only. Verify symbol identity and intent.",
       "action": "Use forms such as `Id`, `BookingId`, `ApiUrl` and `PdfUrl`. Local examples include `bookingId` and `pdfUrl`.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0129",
@@ -599,6 +608,7 @@
       "limitations": "Review collection and item names differing only in case. C# syntax only. Verify symbol identity and intent.",
       "action": "Use plural names for collections. In Swedish code, add the suffix `Lista` to the collection when an individual item appears in the same context. This also distinguishes words with identical singular and plural forms.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0130",
@@ -621,6 +631,7 @@
       "limitations": "Bound single locals with matching types or target-typed new. Excludes tuples, constants and most context-dependent initializers. Verify binding after editing.",
       "action": "Use `var` wherever the compiler can infer the type, including primitives and method results. When creating an instance, put the type after `new`.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0131",
@@ -643,6 +654,7 @@
       "limitations": "Review a collection expression for this explicitly typed property. C# syntax only. Verify symbol identity and intent.",
       "action": "For a local, write `var bookings = new List<Booking>()`. When the type is already declared, use a collection expression, as in `public IReadOnlyList<Booking> Bookings { get; init; } = []`.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0132",
@@ -715,6 +727,7 @@
       "limitations": "C# branches and loops only. The check excludes other statements such as using and lock.",
       "action": "Enclose the body of the branch or loop in braces.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0004",
@@ -737,6 +750,7 @@
       "limitations": "Review nested conditional expressions. C# syntax only. Verify symbol identity and intent.",
       "action": "Use `?:` for simple expressions, especially when choosing between value types. Keep short expressions on one line and put longer alternatives on separate lines. For complex choices, use an early return in an `if` and continue without an `else`. Avoid nested conditional operators. A private method with early returns can clarify priority when several conditions determine a value.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0138",
@@ -759,6 +773,7 @@
       "limitations": "Consider a switch expression for repeated comparisons of the same key. C# syntax only. Verify symbol identity and intent.",
       "action": "Use a `switch` expression when comparing one value with multiple alternatives that each yield a result.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0139",
@@ -781,6 +796,7 @@
       "limitations": "Review a null comparison with the literal on the left. C# syntax only. Verify symbol identity and intent.",
       "action": "Prefer `status is Status.New or Status.Active` for alternative values and `count >= 1 && count <= 100` for ranges. Use ordinary Boolean operators to test multiple properties. Check `booking != null` first when the object might be missing.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0140",
@@ -803,6 +819,7 @@
       "limitations": "Review how compound filter conditions are grouped. C# syntax only. Verify symbol identity and intent.",
       "action": "Use separate `Where` calls for independent filters. Keep related conditions together, such as the lower and upper bounds of the same date range.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0141",
@@ -825,6 +842,7 @@
       "limitations": "Review query steps after intermediate materialization. C# syntax only. Verify symbol identity and intent.",
       "action": "Name the initial selection. Keep related projection, deduplication and sorting in one chain. If the intermediate result feeds only the next step, materializing the final result is sufficient.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0142",
@@ -889,6 +907,7 @@
       "limitations": "Requires a project. Only directly chained extension calls to Enumerable or Queryable with method names on the same line are covered.",
       "action": "Place each chained LINQ call on its own line, including ToList.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0008",
@@ -912,6 +931,7 @@
       "limitations": "Review a concrete list in a repository contract. C# syntax only. Verify symbol identity and intent.",
       "action": "Use `Task<IReadOnlyList<T>>` for asynchronous repository methods returning materialized lists. A local `List<T>` may be used to build the result.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0146",
@@ -973,6 +993,7 @@
       "limitations": "Review a writable value object property. C# syntax only. Verify symbol identity and intent.",
       "action": "Validate a value such as a reference number at construction. The domain model can then expose a typed `init` property and support `with`. Obtain actual format requirements from the domain. A nonblank check alone establishes no format. Evaluate cross-field rules such as status and completion date separately.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0150",
@@ -1043,6 +1064,7 @@
       "limitations": "Review required initialization for an annotated property. C# syntax only. Verify symbol identity and intent.",
       "action": "Mark mandatory properties `required`, including Boolean and enum properties, even if the caller chooses the default value. Optional relationships may be omitted. A collection allowed to start empty can use `= []`. Require explicit input with `required` when the caller must provide the collection.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0154",
@@ -1236,6 +1258,7 @@
       "limitations": "Review public visibility of this service implementation. C# syntax only. Verify symbol identity and intent.",
       "action": "Declare service and repository interfaces `public` and concrete implementations `internal`. Each project registers its internal classes through a public registration method. Callers use the interfaces. The startup project can coordinate module registration while presentation remains separate under ARK-02. Registration names and lifetimes such as `AddScoped` are illustrative.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0164",
@@ -1499,6 +1522,7 @@
       "limitations": "Review an alternative throw helper at this boundary. C# syntax only. Verify symbol identity and intent.",
       "action": "Trust types and established internal contracts where reasonable. Avoid repeated argument checks. Use an explicit braced `if` and an appropriate exception when necessary.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0178",
@@ -1543,6 +1567,7 @@
       "limitations": "Check the base type and shape of this exception hierarchy. C# syntax only. Verify symbol identity and intent.",
       "action": "Derive business exceptions from an abstract `BusinessException` with no additional properties. Derive `NotFoundException` directly from `Exception`. Catch specific subtypes as needed. A required `Get` may throw a resource-specific exception. An optional `Find` returns `null` (DB-08).",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0180",
@@ -1609,6 +1634,7 @@
       "limitations": "Consider a null operator for this explicit fallback. C# syntax only. Verify symbol identity and intent.",
       "action": "Use `owner?.Team?.Name ?? \"Unassigned\"` for a shared fallback. Branch explicitly when absence requires action.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0183",
@@ -1631,6 +1657,7 @@
       "limitations": "Check the guarantee behind null suppression. C# syntax only. Verify symbol identity and intent.",
       "action": "Express optionality in types. Use `OfType<T>()` to keep present objects after projection. Reserve `!` for justified framework guarantees such as assignment before use.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0184",
@@ -1653,6 +1680,7 @@
       "limitations": "Review a nullable collection return contract. C# syntax only. Verify symbol identity and intent.",
       "action": "Keep collections non-null and directly iterable, including required collections under TYP-02.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0185",
@@ -1697,6 +1725,7 @@
       "limitations": "Single return or expression-bodied method directly invoking a matching Task or ValueTask method. Verify exception timing.",
       "action": "Use `async` and `await` even for direct forwarding.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0187",
@@ -1719,6 +1748,7 @@
       "limitations": "Review a default cancellation token on an internal contract. C# syntax only. Verify symbol identity and intent.",
       "action": "Only the outermost application boundary may offer a default token on the caller's contract. Require and forward it internally wherever supported. A public repository interface still serves an internal role.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0188",
@@ -1763,6 +1793,7 @@
       "limitations": "Check cancellation in a loop with an unused token. C# syntax only. Verify symbol identity and intent.",
       "action": "Normally forward the token. During long computations or around noncancelable calls, use `cancellationToken.ThrowIfCancellationRequested()` at suitable points such as between iterations.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0190",
@@ -1798,6 +1829,7 @@
       "limitations": "Review disposal of a factory-created context. C# syntax only. Verify symbol identity and intent.",
       "action": "Inject `DbContext` when its lifetime matches the unit of work. Consider `IDbContextFactory<TContext>` per operation in Blazor Server. The creator disposes factory-created contexts. Each writing repository method saves its work (DB-05). Guard against unintended pending changes in reused contexts.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0192",
@@ -2061,6 +2093,7 @@
       "limitations": "Review a public repository implementation. C# syntax only. Verify symbol identity and intent.",
       "action": "Inspect public contracts exposed by each new reference. Keep implementations `internal` (DI-07). An accessible repository interface can still bypass services. Let project structure support compiler enforcement. Architecture tests and custom analyzers are optional.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0204",
@@ -2534,6 +2567,7 @@
       "limitations": "Review shared mutable view model state. C# syntax only. Verify symbol identity and intent.",
       "action": "Keep local mutable state and computed display values in a passive model. Avoid mutating shared or domain objects. Let components orchestrate calls. Use an active model when separate testing and coordination simplify complex loading, saving and available actions. Keep lifecycle and component communication in the component. Give each state one owner.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0230",
@@ -3147,6 +3181,7 @@
       "limitations": "Review the explicit test phase label. C# syntax only. Verify symbol identity and intent.",
       "action": "Use spacing to show the three phases. Omit routine phase comments.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0264",
@@ -3169,6 +3204,7 @@
       "limitations": "Consider a role-based name for the test subject. C# syntax only. Verify symbol identity and intent.",
       "action": "Prefer `service` or a more specific name over `sut`.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0265",
@@ -3864,6 +3900,7 @@
       "limitations": "Consider separating phases with whitespace instead of a phase label. C# syntax only. Verify symbol identity and intent.",
       "action": "Avoid routine step labels. Extract distinct responsibilities when the flow becomes obscure and keep important calls visible.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0306",
@@ -3899,6 +3936,7 @@
       "limitations": "Review contract documentation on an implementation. C# syntax only. Verify symbol identity and intent.",
       "action": "Place shared documentation on the interface. Prefer `<inheritdoc />` on implementations when useful, or document only the interface. Keep implementation details near the code.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0308",
@@ -3921,6 +3959,7 @@
       "limitations": "Review visible throws missing exception documentation. C# syntax only. Verify symbol identity and intent.",
       "action": "Use `<exception>` for each actionable exception subtype and its trigger, including integration failures.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0309",
@@ -3963,6 +4002,7 @@
       "limitations": "One finding per active opening directive, including in tests.",
       "action": "Remove the region and review the class's responsibilities and member order.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0003",
@@ -3998,6 +4038,7 @@
       "limitations": "Multiline C# statement, method and type blocks. Inline constructs and initializer braces are excluded.",
       "action": "Place braces on separate lines. Use K&R in JavaScript. Include braces even for a single statement.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0313",
@@ -4020,6 +4061,7 @@
       "limitations": "Statements immediately inside braced blocks. Uses indent_style and indent_size with a four-space default.",
       "action": "Respect existing indentation. The default also applies to JavaScript.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0314",
@@ -4040,6 +4082,7 @@
       "limitations": "Counts physical lines exceeding 120 UTF-16 code units, including comments, strings and inactive code. A tab counts as one unit.",
       "action": "Consider wrapping the expression. Keep the longer line if it is clearer.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0006",
@@ -4062,6 +4105,7 @@
       "limitations": "Review line breaks in this wrapped signature. C# syntax only. Verify symbol identity and intent.",
       "action": "Keep short signatures together. Otherwise break after the opening parenthesis, indent one parameter per line and close after the last. No fixed count applies.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0316",
@@ -4084,6 +4128,7 @@
       "limitations": "Separate arguments sharing a line in a multiline call. C# syntax only. Verify symbol identity and intent.",
       "action": "Keep short calls together regardless of declaration layout. Place long or complex arguments on separate lines.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0317",
@@ -4106,6 +4151,7 @@
       "limitations": "Separate assignments in this initializer. C# syntax only. Verify symbol identity and intent.",
       "action": "Keep a single short property assignment compact. Give multiple assignments separate lines. Omit the final comma in object and collection initializers, including multiline forms.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0318",
@@ -4126,6 +4172,7 @@
       "limitations": "Only the trailing separator is checked. FMT-06 covers other initializer layout choices.",
       "action": "Remove the final comma while keeping comments intact.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0009",
@@ -4148,6 +4195,7 @@
       "limitations": "Adjacent statements in an explicit block, excluding directives, comments and returns covered by FMT-09.",
       "action": "Separate control structures from adjacent statements in the same block. Keep `if` and `else` together, as well as `try`, `catch` and `finally`. Leave a blank line before `return` when another statement precedes it in that block.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0320",
@@ -4168,6 +4216,7 @@
       "limitations": "Excludes top-level statements and unbraced switch sections. Other spacing around control structures is pending.",
       "action": "Leave one blank line between the previous statement and return.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0010",
@@ -4190,6 +4239,7 @@
       "limitations": "Keep attributes attached to the property. C# syntax only. Verify symbol identity and intent.",
       "action": "Group simple fields and properties compactly. Separate larger groups and substantial or attributed members with blank lines. Keep attributes attached.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0322",
@@ -4212,6 +4262,7 @@
       "limitations": "Explicitly recognized member categories in each class declaration. Other members are ignored.",
       "action": "Order constants, static fields, private instance fields, constructors, properties, public methods, internal methods, private methods and nested types. Split separate responsibilities.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0323",
@@ -4234,6 +4285,7 @@
       "limitations": "Place public methods before private helpers. C# syntax only. Verify symbol identity and intent.",
       "action": "Private helpers may follow first-use order. Avoid continual reshuffling.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0324",
@@ -4254,6 +4306,7 @@
       "limitations": "C# 10 or later. One finding per namespace block and at most one for global types per file. Indentation is outside the check.",
       "action": "Use a file-scoped namespace. Check the effect on type identity and split the file if needed.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0005",
@@ -4339,6 +4392,7 @@
       "limitations": "One top-level type. Skips dotted file roles, Program and GlobalUsings.",
       "action": "Preserve the full type name, including interface prefixes and Swedish letters. Allow conventional names such as `Program.cs`, `GlobalUsings.cs` and related Blazor files.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0329",
@@ -4361,6 +4415,7 @@
       "limitations": "Review an identifier after other properties or a computed value before stored data. C# syntax only. Verify symbol identity and intent.",
       "action": "Put IDs first, group related business data, then list relationships and metadata. Place calculated values last.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0330",
@@ -4405,6 +4460,7 @@
       "limitations": "Consider binding the checked value in a pattern. C# syntax only. Verify symbol identity and intent.",
       "action": "Bind the value in an `is` pattern or an `is not` guard under FL-05.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0332",
@@ -4513,6 +4569,7 @@
       "limitations": "Only active C# code that can be parsed.",
       "action": "Keep the step inline or extract a private method. Make it static if it has no instance dependencies.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0001",
@@ -4535,6 +4592,7 @@
       "limitations": "Review visibility or behavior of this nested type. C# syntax only. Verify symbol identity and intent.",
       "action": "Place a small private record, model or enum last when only one class needs it. Make types with independent behavior or several consumers standalone.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0338",
@@ -4577,6 +4635,7 @@
       "limitations": "Review an unnamed Boolean argument. C# syntax only. Verify symbol identity and intent.",
       "action": "Leave clear positional calls concise. Name obscure literals, especially booleans. Repeated groups of named arguments warrant a signature review. Separate independent operations selected by flags.",
       "tests": "xUnit",
+      "canFix": true,
       "checks": [
         {
           "id": "EG0340",

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/EastGuard.Analysis/EastGuard.Analysis.csproj" />
+    <Project Path="src/EastGuard.CodeFixes/EastGuard.CodeFixes.csproj" />
     <Project Path="src/EastGuard.Cli/EastGuard.Cli.csproj" />
   </Folder>
   <Folder Name="/tests/">

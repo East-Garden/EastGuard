@@ -170,7 +170,7 @@ internal static class Command
             }
 
             var fix = group.CanFix ? "yes" : "no";
-            output.WriteLine($"Tests {group.Tests} · automatic fix {fix}");
+            output.WriteLine($"Tests {group.Tests} · IDE quick fix {fix}");
 
             return;
         }

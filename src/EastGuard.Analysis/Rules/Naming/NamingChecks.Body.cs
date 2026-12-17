@@ -12,6 +12,7 @@ public static partial class NamingChecks
     private sealed class BoundMethod(IMethodSymbol method, SemanticModel model, CancellationToken token)
     {
         private readonly HashSet<IParameterSymbol> _reassigned = new(SymbolEqualityComparer.Default);
+        private bool _mayReplaceReceivers;
         private int _characters;
         private int _operations;
 
@@ -21,11 +22,21 @@ public static partial class NamingChecks
         public Evidence? Persistence { get; private set; }
         public Evidence? Behavior { get; private set; }
         public bool MayChangeInputs { get; private set; }
+        public bool IsCommand => method.ReturnsVoid ||
+            method.ReturnType is INamedTypeSymbol { Arity: 0, Name: "Task" or "ValueTask" } type &&
+            Same(type, model.Compilation.GetTypeByMetadataName($"System.Threading.Tasks.{type.Name}"));
         public int ParameterCount => method.Parameters.Length;
         public bool OnlyResult => _operations == 1 && Returns.Count == 1;
         public string Owner => method.ContainingType.Name;
 
         public IOperation? Original(IOperation op) => model.GetOperation(op.Syntax, token);
+
+        public bool IsExternal(IOperation? receiver)
+        {
+            return IsThis(receiver) || receiver is IParameterReferenceOperation parameter &&
+                !_mayReplaceReceivers && !_reassigned.Contains(parameter.Parameter) &&
+                (parameter.Parameter.RefKind == RefKind.Ref || parameter.Type?.IsReferenceType == true);
+        }
 
         public NamingReview Review(TextSpan identifier, string id, Evidence evidence, string question)
         {
@@ -89,9 +100,7 @@ public static partial class NamingChecks
             foreach (var op in root.DescendantsAndSelf())
             {
                 token.ThrowIfCancellationRequested();
-                MayChangeInputs |= MayInvokeCapture(op) || op is IAssignmentOperation or
-                    IIncrementOrDecrementOperation or
-                    IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out };
+                TrackInputChanges(op);
 
                 var supported = op switch
                 {
@@ -110,6 +119,33 @@ public static partial class NamingChecks
             }
 
             return true;
+        }
+
+        private void TrackInputChanges(IOperation op)
+        {
+            if (op is IDeconstructionAssignmentOperation or ISimpleAssignmentOperation { IsRef: true } or
+                IInvocationOperation { TargetMethod.MethodKind: MethodKind.LocalFunction or MethodKind.DelegateInvoke })
+            {
+                // A captured or aliased parameter can be replaced without a direct assignment here.
+                _mayReplaceReceivers = true;
+                MayChangeInputs = true;
+
+                return;
+            }
+
+            var target = op switch
+            {
+                IAssignmentOperation assignment => assignment.Target,
+                IIncrementOrDecrementOperation increment => increment.Target,
+                IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } argument => argument.Value,
+                _ => null
+            };
+            MayChangeInputs |= target != null;
+
+            if (target is IParameterReferenceOperation parameter)
+            {
+                _reassigned.Add(parameter.Parameter);
+            }
         }
 
         private bool AddReturn(IOperation expression)
@@ -180,15 +216,14 @@ public static partial class NamingChecks
                 case IMemberReferenceOperation member:
                     name = Target(member.Member);
                     type = member.Instance?.Type ?? member.Member.ContainingType;
-                    external = member.Member.IsStatic || External(member.Instance);
+                    external = member.Member.IsStatic || IsExternal(member.Instance);
                     break;
                 case IArrayElementReferenceOperation element:
                     name = "element";
                     type = element.ArrayReference.Type;
-                    external = External(element.ArrayReference);
+                    external = IsExternal(element.ArrayReference);
                     break;
                 case IParameterReferenceOperation parameter:
-                    _reassigned.Add(parameter.Parameter);
                     name = parameter.Parameter.Name;
                     type = parameter.Type;
                     external = parameter.Parameter.RefKind == RefKind.Ref;
@@ -211,13 +246,6 @@ public static partial class NamingChecks
             }
 
             return true;
-        }
-
-        private bool External(IOperation? receiver)
-        {
-            return IsThis(receiver) || receiver is IParameterReferenceOperation parameter &&
-                !_reassigned.Contains(parameter.Parameter) &&
-                (parameter.Parameter.RefKind == RefKind.Ref || parameter.Type?.IsReferenceType == true);
         }
 
         // Skip a method as a whole when its signatures or operations exceed the analysis budget.

@@ -185,11 +185,15 @@ migration exclusions. They never cache bound operations. The first supported que
 
 1. A query may hide a write to externally visible state. Direct writes, a matching field increment
    or decrement and a narrow conditional assignment to a returned parameter member can qualify.
-   A call alone cannot establish that data was saved. Aliases, nested receivers and methods that
-   return a coalescing assignment directly can be missed.
+   The check skips commands returning `void`, `Task` or `ValueTask` and names that announce an
+   effect, such as `GetOrCreateCode`. It can miss writes after a possible parameter replacement
+   through `ref`, `out`, deconstruction or a captured function. A call alone cannot establish that
+   data was saved. Nested receivers and methods returning a coalescing assignment directly can be missed.
 2. A promised result may contradict all reachable returns. Examples include opposing framework
-   operations, arithmetic steps and an identity ordering followed by array creation. Unrecognized
-   wrappers, mixed results, custom operators and unit conversions limit this check.
+   operations, arithmetic steps and an identity ordering followed by array creation. The check
+   skips names containing the word `Not` and recognizes bounds such as `ApplyMinimumPrice`.
+   Changed inputs, transformed operands or sequences, nonidentity sort keys and explicit comparers
+   can obscure the result, so the check skips these cases.
 3. A generic name may hide an operation such as counting an array, selecting a lower bound,
    replacing characters or filtering a sequence. Domain-specific meanings still need human review.
 

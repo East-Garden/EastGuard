@@ -15,14 +15,15 @@ public static partial class NamingChecks
     private static bool AnnouncesWrite(string[] words) =>
         words.SkipWhile(w => w is not ("and" or "or" or "then" or "with"))
             .Any(w => w is "save" or "persist" or "update" or "delete" or "remove" or "record" or "add" or
-                "set" or "write" or "mark" or "increment" or "reset" or "store" or "change" or "commit");
+                "set" or "write" or "mark" or "increment" or "reset" or "store" or "change" or "commit" or
+                "create" or "initialize");
 
     private static bool IsThis(IOperation? receiver) =>
         receiver is IInstanceReferenceOperation { ReferenceKind: InstanceReferenceKind.ContainingTypeInstance };
 
     private static Evidence? Write(BoundMethod scope, string[] words, ControlFlowGraph graph)
     {
-        if (AnnouncesWrite(words))
+        if (scope.IsCommand || AnnouncesWrite(words))
         {
             return null;
         }
@@ -48,10 +49,10 @@ public static partial class NamingChecks
                 : assignment;
         }
 
-        if (words.Contains("create") || words.Contains("initialize") || scope.Returns.Count != 1 ||
+        if (scope.Returns.Count != 1 ||
             Unwrap(scope.Returns[0]) is not IMemberReferenceOperation returned || Incidental(Target(returned.Member)) ||
-            returned.Instance is not IParameterReferenceOperation { Parameter.RefKind: RefKind.None,
-                Type.IsReferenceType: true } parameter || returned.Member is not (IFieldSymbol or IPropertySymbol) ||
+            returned.Instance is not IParameterReferenceOperation { Parameter.RefKind: RefKind.None } parameter ||
+            !scope.IsExternal(parameter) || returned.Member is not (IFieldSymbol or IPropertySymbol) ||
             returned.Member is IPropertySymbol { IsIndexer: true })
         {
             return null;
@@ -66,7 +67,7 @@ public static partial class NamingChecks
             .Take(513)
             .ToArray();
 
-        if (operations.Length > 512 || operations.Any(op => Reassigned(op, parameter.Parameter)))
+        if (operations.Length > 512)
         {
             return null;
         }
@@ -94,24 +95,6 @@ public static partial class NamingChecks
         return null;
     }
 
-    private static bool Reassigned(IOperation op, IParameterSymbol parameter)
-    {
-        if (op is IDeconstructionAssignmentOperation or ISimpleAssignmentOperation { IsRef: true } ||
-            MayInvokeCapture(op))
-        {
-            return true;
-        }
-
-        var target = op switch
-        {
-            IAssignmentOperation assignment => assignment.Target,
-            IArgumentOperation { Parameter.RefKind: RefKind.Ref or RefKind.Out } argument => argument.Value,
-            _ => null
-        };
-
-        return target is IParameterReferenceOperation p && Same(parameter, p.Parameter);
-    }
-
     private static IOperation? ResolveCapture(IFlowCaptureReferenceOperation reference,
         ILookup<CaptureId, IFlowCaptureOperation> definitions)
     {
@@ -136,7 +119,4 @@ public static partial class NamingChecks
     private static bool SameTarget(IMemberReferenceOperation a, IMemberReferenceOperation b) =>
         Same(a.Member, b.Member) && a.Instance is IParameterReferenceOperation left &&
         b.Instance is IParameterReferenceOperation right && Same(left.Parameter, right.Parameter);
-
-    private static bool MayInvokeCapture(IOperation op) => op is IInvocationOperation
-        { TargetMethod.MethodKind: MethodKind.LocalFunction or MethodKind.DelegateInvoke };
 }

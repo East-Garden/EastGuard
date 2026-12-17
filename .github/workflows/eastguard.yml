@@ -71,11 +71,12 @@ jobs:
           if ($result.violations -ne 0) { throw 'Self-analysis found violations.' }
 
       - name: Pack CLI
-        run: dotnet pack src/EastGuard.Cli -c Release --no-restore -p:Version="$PACKAGE_VERSION" -o artifacts/packages
+        shell: pwsh
+        run: ./scripts/Pack-Cli.ps1 -Version $env:PACKAGE_VERSION -Distribution Tool
 
       - name: Verify packaged CLI
         shell: pwsh
-        run: ./tests/Verify-Tool.ps1
+        run: ./tests/Verify-Tool.ps1 -Version $env:PACKAGE_VERSION
 
       - name: Pack and verify analyzer
         shell: pwsh
@@ -120,21 +121,19 @@ jobs:
         env:
           PACKAGE_VERSION: ${{ needs.verify.outputs.version }}
         run: |
-          $publish = Join-Path $env:RUNNER_TEMP 'eastguard-publish'
-          # Extract the bundled Roslyn assemblies and their adjacent MSBuild hosts together.
-          dotnet publish src/EastGuard.Cli -c Release -r win-x64 --no-self-contained `
-            -p:PublishSingleFile=true -p:IncludeAllContentForSelfExtract=true `
-            -p:PackAsTool=false -p:DebugType=embedded -p:Version="$env:PACKAGE_VERSION" -o $publish
-          if ($LASTEXITCODE) { throw 'Windows CLI publishing failed.' }
-
-          $directory = New-Item -ItemType Directory -Path artifacts/windows
-          $executable = Join-Path $directory.FullName "EastGuard.Cli.${env:PACKAGE_VERSION}.win-x64.exe"
-          Copy-Item -LiteralPath (Join-Path $publish 'EastGuard.Cli.exe') -Destination $executable
+          ./scripts/Pack-Cli.ps1 -Version $env:PACKAGE_VERSION -Distribution Windows
+          $executable = Resolve-Path "artifacts/windows/EastGuard.Cli.${env:PACKAGE_VERSION}.win-x64.exe"
           "EASTGUARD_EXE=$executable" >> $env:GITHUB_ENV
 
       - name: Verify the standalone executable
         shell: pwsh
+        env:
+          PACKAGE_VERSION: ${{ needs.verify.outputs.version }}
         run: |
+          $info = & $env:EASTGUARD_EXE --version --json | ConvertFrom-Json
+          if ($LASTEXITCODE -or !$info.canUpdate -or $info.version -ne $env:PACKAGE_VERSION) {
+            throw 'Expected an updatable Windows executable with the release version.'
+          }
           & $env:EASTGUARD_EXE explain CS-06
           if ($LASTEXITCODE) { throw 'The Windows executable could not explain a rule.' }
           dotnet restore EastGuard.slnx

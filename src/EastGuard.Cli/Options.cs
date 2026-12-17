@@ -25,6 +25,7 @@ internal sealed record Options(string Command, string Argument)
     public bool NoSave { get; init; }
     public bool All { get; init; }
     public bool Quiet { get; init; }
+    public bool CheckOnly { get; init; }
     public BannerOptions Banner { get; init; } = new();
     private bool NoProgress { get; init; }
     public bool ShowProgress => Command == "analyze" && !Json && !NoProgress;
@@ -34,6 +35,7 @@ internal sealed record Options(string Command, string Argument)
         var command = args.FirstOrDefault() switch
         {
             null or "help" or "--help" or "-h" => "help",
+            "--version" => "version",
             var name => name
         };
         string[] allowed = command switch
@@ -51,7 +53,8 @@ internal sealed record Options(string Command, string Argument)
             "compare" => ["--store", "--run"],
             "rules" => ["--all"],
             "checklist" => ["--rule"],
-            "explain" or "help" => [],
+            "update" => ["--check"],
+            "explain" or "help" or "version" => [],
             _ => throw new ArgumentException("Unknown command. See eastguard --help.")
         };
 
@@ -78,7 +81,8 @@ internal sealed record Options(string Command, string Argument)
             }
 
             if (key is "--json" or "--file-scores" or "--all" or "--full" or "--no-save" or "--quiet" or "--no-banner"
-                or "--no-color" or "--no-progress" or "--experimental-naming" or "--no-experimental-naming")
+                or "--no-color" or "--no-progress" or "--experimental-naming" or "--no-experimental-naming"
+                or "--check")
             {
                 values.Add(key, "");
 
@@ -161,6 +165,7 @@ internal sealed record Options(string Command, string Argument)
             NoSave = values.ContainsKey("--no-save"),
             All = values.ContainsKey("--all"),
             Quiet = values.ContainsKey("--quiet"),
+            CheckOnly = values.ContainsKey("--check"),
             NoProgress = values.ContainsKey("--no-progress"),
             Banner = BannerOptions.Parse(values)
         };

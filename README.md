@@ -100,12 +100,6 @@ for the Windows handoff, offline use and JSON output. To move from a version wit
 download the new executable or use `dotnet tool update EastGuard.Cli --tool-path ./tools --source ./packages`
 with the downloaded package.
 
-## MET-04 argument calls
-
-The CLI and analyzer distinguish project and asynchronous calls (EG0341) from uncertain cases
-(EG0120). Verified technical values, conversions, test observations and FakeItEasy matchers can
-pass without a diagnostic. See the [decision order and approved signatures](docs/Usage.md#met-04-argument-calls).
-
 ## IDE and build warnings
 
 Use a C# host with Roslyn 4.8 or later. Download `EastGuard.Analyzers` from

@@ -1,6 +1,6 @@
 # Roslyn tool proposal · 15 December 2026
 
-[Initial matrix](Matrix.md) · [Standard](Standard.md) · [Swedish proposal](../sv/Verktygsforslag.md)
+[Initial matrix](Matrix.md) · [Standard](https://github.com/East-Garden/ReadableCodeStandard/blob/main/en/Standard.md) · [Swedish proposal](../sv/Verktygsforslag.md)
 
 ## Decision to consider
 

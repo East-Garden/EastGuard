@@ -1,16 +1,14 @@
-# EastGuard source documents
+# EastGuard implementation history
 
-Use the standard to decide what a rule means. Use the [live catalog](../../src/EastGuard.Cli/Catalog/Rules.json)
-to see what EastGuard checks today. The proposal and initial matrix describe the starting point on
-15 December 2026. Their example commands and classifications are historical.
+The [EastGarden Readable Code Standard](https://github.com/East-Garden/ReadableCodeStandard)
+defines the rules. See the [formal specification](https://github.com/East-Garden/ReadableCodeStandard/blob/main/SPECIFICATION.md)
+for requirements and the [guide](https://github.com/East-Garden/ReadableCodeStandard/blob/main/en/Standard.md)
+for examples. The [live catalog](../../src/EastGuard.Cli/Catalog/Rules.json) records what EastGuard checks.
+
+The proposal and matrix describe the initial design on 15 December 2026. Their commands and classifications are historical.
 
 | Material | English | Swedish |
 |---|---|---|
-| Personal Coding Standard 1.0 | [All 38 chapters](en/Standard.md) | [Approved original](sv/Personlig-kodstandard.md) |
-| Agent guidance | [Working guide](en/AgentGuide.md) | [Original instructions](sv/AGENTS.md) |
-| Review | [Checklist](en/Review.md) | [Checklist](sv/Kodgranskningschecklista.md) |
-| Companion example | [API client](en/ApiClientExample.md) | [API client](sv/ApiKlientExempel.cs) |
-| Formatting settings | [Project EditorConfig](../../.editorconfig) | [Original template](sv/.editorconfig) |
 | Initial design | [Proposal](en/Proposal.md) | [Proposal](sv/Verktygsforslag.md) |
 | Initial feasibility | [Rule matrix](en/Matrix.md) | [Rule matrix](sv/Regelmatris.md) |
 | Delivery | [Current plan](../Plan.md) | [Plan at 0.2.0](sv/Plan.md) |
@@ -44,23 +42,7 @@ for the historical assessment. The amended row records P in the live catalog. Th
 classification totals are 15 A, 23 P, 133 S and 100 M. The earlier texts remain in Git history.
 See the [current exceptions and diagnostic boundaries](../Usage.md#met-04-argument-calls).
 
-## Provenance and verification
+## Verification
 
-The Swedish standard, working instructions, checklist, template and API example are byte-preserving copies
-of the installed 1.0 release. The Swedish proposal and matrix use repository links. Private reference names
-and a private link were removed from the proposal. The English editions retain the rule IDs and condense
-examples and rationale. Consult the approved original when interpreting an exception.
-
-The source folder is a snapshot. There is no automatic synchronization with the installed standard or
-the notes vault. Review source changes before updating translations or the catalog. Only the English
-[implementation plan](../Plan.md) tracks ongoing work.
-
-From the project root in PowerShell 7, run the following offline checks.
-
-```powershell
-./tests/Verify-Sources.ps1
-```
-
-The check validates the pinned standard against the catalog and compares chapter numbers, rule groups,
-initial classifications and checklist counts. It cannot determine whether a translation preserves meaning.
-Run `./tests/Verify-Standard.ps1` separately to check the installed standard for changes.
+Follow the [development guide](../Development.md#build-and-verify) to check the source hash,
+rule order, matrices and checklist counts. Review the wording of translations manually.

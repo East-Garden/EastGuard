@@ -9,7 +9,7 @@ namespace EastGuard.Cli;
 internal static class Command
 {
     private const string Help = """
-        EastGuard · Personal Coding Standard 1.0
+        EastGuard · EastGarden Readable Code Standard 1.0
 
         eastguard analyze [file.cs|file.razor|project.csproj|solution.sln[x]] [--profile roles.json] [--full] [--no-save]
                           [--report path.html] [--no-open] [--text | --json] [--file-scores]

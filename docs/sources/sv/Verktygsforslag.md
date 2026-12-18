@@ -1,6 +1,6 @@
-# Roslyn för personlig kodstandard – verktygsförslag
+# Roslyn för EastGarden Readable Code Standard – verktygsförslag
 
-Förslag 2026-12-15 · [Regelmatris](Regelmatris.md) · [Kodstandard](Personlig-kodstandard.md)
+Förslag 2026-12-15 · [Regelmatris](Regelmatris.md) · [Kodstandard](https://github.com/East-Garden/ReadableCodeStandard/blob/main/sv/Standard.md)
 
 Projektanknutna exempel har anonymiserats. Kommandona beskriver förslaget. Se [README](../../../README.md) för aktuella kommandon.
 

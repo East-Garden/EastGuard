@@ -1,11 +1,18 @@
 #requires -Version 7.0
 
+param(
+    [string]$StandardRoot = (Join-Path $PSScriptRoot '../../ReadableCodeStandard')
+)
+
 $ErrorActionPreference = 'Stop'
-$root = Join-Path $PSScriptRoot '../docs/sources'
-$standard = Join-Path $root 'sv/Personlig-kodstandard.md'
+$history = Join-Path $PSScriptRoot '../docs/sources'
+$standard = Join-Path $StandardRoot 'sv/Standard.md'
+if (!(Test-Path -LiteralPath $standard -PathType Leaf)) {
+    throw 'Missing ReadableCodeStandard checkout. See docs/Development.md or supply -StandardRoot.'
+}
 $parts = @('Standard-01-12.md', 'Standard-13-23.md', 'Standard-24-38.md')
 $english = foreach ($part in $parts) {
-    Get-Content -LiteralPath (Join-Path $root "en/$part")
+    Get-Content -LiteralPath (Join-Path $StandardRoot "en/$part")
 }
 $swedish = Get-Content -LiteralPath $standard
 
@@ -36,24 +43,32 @@ if (($translated -join '|') -cne ($headings -join '|')) {
     throw 'The chapter or rule sequence differs between the two editions.'
 }
 
-$originalRows = Get-MatrixRows "$root/sv/Regelmatris.md"
-$translatedRows = Get-MatrixRows "$root/en/Matrix.md"
+$specification = Get-Content -LiteralPath "$StandardRoot/SPECIFICATION.md"
+$groups = $headings -notmatch '^Chapter ' -replace '^KF-04, KF-06$', 'KF-04, KF-05, KF-06'
+$expectedIds = $groups -split ', '
+$clauses = Get-SourceHeadings $specification
+$ids = $specification -cmatch '^### ' -replace '^### ', ''
+if (($ids -join '|') -cne ($expectedIds -join '|') -or
+    ($clauses -join '|') -cne (($headings -match '^Chapter ') -join '|')) {
+    throw 'The formal specification differs from the guide in chapter or rule order.'
+}
+
+$originalRows = Get-MatrixRows "$history/sv/Regelmatris.md"
+$translatedRows = Get-MatrixRows "$history/en/Matrix.md"
 if (($originalRows -join '|') -cne ($translatedRows -join '|')) {
     throw 'The initial matrix IDs or classifications differ between editions.'
 }
 
-# The standard abbreviates one inclusive range. Both historical matrices spell out all three IDs.
-$groups = $headings -notmatch '^Chapter ' -replace '^KF-04, KF-06$', 'KF-04, KF-05, KF-06'
 $matrixGroups = $originalRows -replace ' \| [APSM]$', ''
 if (($matrixGroups -join '|') -cne ($groups -join '|')) {
     throw 'The historical matrix does not follow the original rule groups.'
 }
 
-$items = @(Select-String -LiteralPath "$root/sv/Kodgranskningschecklista.md" -Pattern '^- \[ \] ')
-$translatedItems = @(Select-String -LiteralPath "$root/en/Review.md" -Pattern '^- \[ \] ')
+$items = @(Select-String -LiteralPath "$StandardRoot/sv/Kodgranskningschecklista.md" -Pattern '^- \[ \] ')
+$translatedItems = @(Select-String -LiteralPath "$StandardRoot/en/Review.md" -Pattern '^- \[ \] ')
 if ($items.Count -eq 0 -or $items.Count -ne $translatedItems.Count) {
     throw 'Review checklist item counts differ or the checklist is empty.'
 }
 
 $chapters = @($headings -match '^Chapter ').Count
-Write-Output "Both editions contain $chapters chapters, $($groups.Count) matrix rows and $($items.Count) checklist items."
+Write-Output "Verified the specification and guides with $chapters chapters, $($groups.Count) matrix rows and $($items.Count) checklist items."

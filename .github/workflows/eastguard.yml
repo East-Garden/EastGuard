@@ -47,9 +47,17 @@ jobs:
         with:
           dotnet-version: '10.0.x'
 
+      - name: Check out the EastGarden Readable Code Standard
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: East-Garden/ReadableCodeStandard
+          ref: e116562fb12c8200048db0e34089590147654122
+          path: artifacts/standard
+          persist-credentials: false
+
       - name: Verify standard, catalog and translations
         shell: pwsh
-        run: ./tests/Verify-Sources.ps1
+        run: ./tests/Verify-Sources.ps1 -StandardRoot ./artifacts/standard
 
       - name: Restore
         run: dotnet restore EastGuard.slnx

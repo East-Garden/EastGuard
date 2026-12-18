@@ -26,7 +26,7 @@ Other SDKs, older project formats, and IDE hosts need separate compatibility tes
    test assembly. `Verify-Tool.ps1` invokes the locally installed package in separate processes.
 
 All implementation and documentation use English. The canonical rule IDs remain stable. The approved
-MET-04 amendment is documented in the source archive. Synthetic examples intentionally include
+MET-04 amendment is documented in the [implementation history](sources/README.md). Synthetic examples intentionally include
 invalid code. Framework callbacks are
 used for cancellation, LINQ, and xUnit. No style exemption is configured for EastGuard itself.
 
@@ -143,7 +143,7 @@ Razor markup has a separate limited scan. CSS and JavaScript remain outside the 
 ## Rule catalog
 
 [Rules.json](../src/EastGuard.Cli/Catalog/Rules.json) is the single maintained matrix and an embedded
-resource. `rules --all --json` returns the complete view with defaults filled in. The original standard
+resource. `rules --all --json` returns the complete view with defaults filled in. The [Swedish edition](https://github.com/East-Garden/ReadableCodeStandard/blob/main/sv/Standard.md)
 governs meaning. `Verify-Standard.ps1` checks its SHA-256 and ordered groups of IDs. The 262 source
 headings yield 264 catalog groups after two approved splits. The title translations are maintained
 in English. The hash detects changes in the source, not translation errors.
@@ -161,7 +161,7 @@ in English. The hash detects changes in the source, not translation errors.
 VAR-02 is a signal because replacing collection construction can change the concrete type or constructor
 behavior. FMT-07 and FMT-09 own the trailing comma and blank line before return, respectively.
 FMT-06 reviews initializer layout and FMT-08 checks adjacent control flow. Current technical classification gives 15 A, 23 P, 133 S
-and 100 M. This assessment changes no requirements in the personal standard.
+and 100 M. This assessment does not change the EastGarden Readable Code Standard.
 
 ### Boundaries
 

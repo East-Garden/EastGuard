@@ -4,8 +4,9 @@ The project began with an empty working directory. It has no database, schema ch
 The first two iterations are local releases. See the [README](../README.md) to get started, the
 [CLI guide](Usage.md) for commands, the
 [architecture](Architecture.md) for decisions and the [evaluation](Evaluation.md) for measurements and limits.
-The [source archive](sources/README.md) pairs English and Swedish editions of the rule materials,
-initial design and feasibility assessment. It includes a Swedish snapshot of this plan at 0.2.0.
+The [EastGarden Readable Code Standard](https://github.com/East-Garden/ReadableCodeStandard)
+defines the rules. The [implementation history](sources/README.md) preserves the initial design,
+feasibility assessment and Swedish snapshot of this plan at 0.2.0.
 
 ## Completed
 
@@ -62,13 +63,13 @@ counterexamples before considering wider use.
 
 ## Verification checklist
 
-- Run `tests/Verify-Sources.ps1` to check the archived standard and both language editions offline.
-- Run `tests/Verify-Standard.ps1` against the installed 1.0 standard. Review the original if its hash changes.
+- Follow the [verification instructions](Development.md#build-and-verify) to check the pinned standard,
+  translations and catalog. Review the original if its hash changes.
 - Restore, build and test in Release. Pack the tool into `artifacts/packages` and run `tests/Verify-Tool.ps1`
   with PowerShell 7. The script creates an isolated directory under `artifacts/verification`.
 - Pack the analyzer and run `tests/Verify-Analyzer.ps1 -Version <package-version>`.
 - Inspect an installed tool's output on EastGuard.slnx. ARK-02 requires a meaningful profile.
 - For reference validation, use an authorized, private copy outside this working tree. Verify the original
   input hashes and Git status, keep only anonymized aggregates in this project, and dispose of the copy.
-- Check every updated document link. Keep the personal notes summary aligned with released behavior.
+- Check every updated document link.
   Never publish a package, change the standard or commit changes without explicit direction.

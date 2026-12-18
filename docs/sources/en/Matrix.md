@@ -1,6 +1,6 @@
 # Initial Roslyn feasibility matrix · 15 December 2026
 
-[Proposal](Proposal.md) · [Standard](Standard.md) · [Review checklist](Review.md) · [Current coverage](../../../src/EastGuard.Cli/Catalog/Rules.json)
+[Proposal](Proposal.md) · [Standard](https://github.com/East-Garden/ReadableCodeStandard/blob/main/en/Standard.md) · [Review checklist](https://github.com/East-Garden/ReadableCodeStandard/blob/main/en/Review.md) · [Current coverage](../../../src/EastGuard.Cli/Catalog/Rules.json)
 
 This English edition records the original assessment of 262 headings and 271 IDs. Each row describes
 the part of a decision that could be examined. Grouped IDs share an assessment. **A** covers direct

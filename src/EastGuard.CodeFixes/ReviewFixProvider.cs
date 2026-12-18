@@ -10,7 +10,7 @@ public sealed class ReviewFixProvider : CodeFixProvider
 {
     public override ImmutableArray<string> FixableDiagnosticIds { get; } =
         ImmutableArray.Create(
-            "EG0001", "EG0007", "EG0106", "EG0115", "EG0116", "EG0119", "EG0120", "EG0124", "EG0125",
+            "EG0001", "EG0007", "EG0106", "EG0115", "EG0116", "EG0119", "EG0120", "EG0341", "EG0124", "EG0125",
             "EG0128", "EG0129", "EG0130", "EG0131", "EG0132", "EG0138", "EG0139", "EG0140", "EG0141",
             "EG0142", "EG0146", "EG0150", "EG0154",
             "EG0164", "EG0178", "EG0180", "EG0183", "EG0184", "EG0185",

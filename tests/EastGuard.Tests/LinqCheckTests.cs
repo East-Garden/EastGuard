@@ -120,8 +120,9 @@ public sealed class LinqCheckTests
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         Assert.DoesNotContain(compilation.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
 
-        var observation = Assert.Single(LinqCheck.Analyze(
-            tree.GetCompilationUnitRoot(), compilation.GetSemanticModel(tree), CancellationToken.None));
+        var observations = LinqCheck.Analyze(
+            tree.GetCompilationUnitRoot(), compilation.GetSemanticModel(tree), CancellationToken.None);
+        var observation = Assert.Single(observations);
 
         Assert.Equal(new Observation("EG0008", source.LastIndexOf(identifier, StringComparison.Ordinal), identifier.Length), observation);
     }
@@ -168,10 +169,13 @@ public sealed class LinqCheckTests
 
         const string source = "using System.Linq; class C { int Run(int n) => n.Where().Select(); }";
         var tree = CSharpSyntaxTree.ParseText(source);
+        var frameworkBytes = image.ToArray();
+        var reference = MetadataReference.CreateFromImage(frameworkBytes);
+        var allReferences = references.Append(reference);
         var compilation = CSharpCompilation.Create(
             "Example",
             [tree],
-            references.Append(MetadataReference.CreateFromImage(image.ToArray())),
+            allReferences,
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         Assert.DoesNotContain(compilation.GetDiagnostics(), d => d.Severity == DiagnosticSeverity.Error);
 
@@ -194,7 +198,8 @@ public sealed class LinqCheckTests
     [InlineData("data.Where(x => x > 0).ToList(")]
     public void Analyze_BrokenChain_DoesNotGuessBinding(string expression)
     {
-        var model = CreateModel(CreateSource(expression), expectErrors: true);
+        var source = CreateSource(expression);
+        var model = CreateModel(source, expectErrors: true);
         var root = model.SyntaxTree.GetCompilationUnitRoot();
 
         var observations = LinqCheck.Analyze(root, model, CancellationToken.None);

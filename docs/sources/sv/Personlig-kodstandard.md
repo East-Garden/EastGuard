@@ -280,14 +280,25 @@ Använd `private static` när metoden inte behöver någon instansmedlem. En pri
 
 Föredra ett explicit kontrollflöde. När anroparen behöver hantera en utebliven träff från en `Find`-metod, skriv gärna ut kontrollen med `if`. Efter ett lyckat `Get`-anrop kan anroparen använda objektet direkt.
 
-Ge resultatet av ett metodanrop ett beskrivande namn innan det skickas vidare. En självförklarande property kan skickas direkt.
+Ge resultatet av ett metodanrop ett beskrivande namn innan det skickas som argument till ett annat metodanrop eller en konstruktor. Varje steg i en verksamhetsoperation ska kunna läsas och förstås separat. Detta gäller även asynkrona metodanrop. En självförklarande property får skickas direkt.
 
 ```csharp
-var subject = CreateSubject(booking);
-var message = CreateConfirmationMessage(booking, customer.FirstName);
+var kund = HämtaKund(kundId);
+var faktura = SkapaFaktura(kund);
 
-await _emailService.SendAsync(customer.Email, subject, message, cancellationToken);
+await SkickaFakturaAsync(faktura, cancellationToken);
 ```
+
+Både `SkapaFaktura(HämtaKund(kundId))` och `SkickaFakturaAsync(await SkapaFakturaAsync(kundId), cancellationToken)` bryter mot regeln. Vanlig metodkedjning på mottagaren är ingen argumentnästling.
+
+**Undantag**
+
+1. En enkel fabrik för ett tekniskt värde får användas direkt när metodnamnet förklarar värdet och eventuell enhet, till exempel `TimeSpan.FromSeconds(10)`, `TimeSpan.FromMinutes(5)` och `DateOnly.FromDateTime(DateTime.Today)`.
+2. En verifierad standardkonvertering som `id.ToString()` för ett heltal får användas direkt. Namnet räcker inte. Undantaget omfattar varken egna mappningar, parsning eller verksamhetslogik.
+3. En enkel avläsning eller verifiering av ett testresultat får stå direkt i en assertion, till exempel `Assert.Equal(id, Assert.Single(resultat))`, `Assert.Empty(Fake.GetCalls(repository))` och `Assert.NotNull(Assert.IsType<Kund>(resultat))`. Anropa metoden som testas separat, till exempel `var kanRedigera = service.KanRedigera(ärende);` följt av `Assert.True(kanRedigera);`.
+4. Tillåt den struktur som ett verifierat ramverk kräver eller bygger sitt deklarativa uttryck på, till exempel `A.CallTo(() => repository.SparaAsync(A<Kund>.That.Matches(kund => kund.Id == id), A<CancellationToken>._))`. Bedöm uttrycket enligt ramverkets regler. Ett lambda- eller uttrycksträd ger inget generellt undantag.
+
+För undantag 1–3 ska det inre anropet sakna identifierbara sidoeffekter och verksamhetslogik. Det får inte innehålla ytterligare metodanrop, `await`, villkorsuttryck eller tilldelningar. Kontrollera typ, överlagring och metodkontrakt. Vid osäkerhet krävs granskning. Varken testkod eller externa bibliotek har ett generellt undantag.
 
 ### MET-05 · Gruppera parametrar efter betydelse
 

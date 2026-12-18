@@ -112,8 +112,14 @@ internal static class WindowsTerminalViewport
 
         var bounds = ranges.GetElement(0)?.GetBoundingRectangles();
 
-        if (bounds == null || GetForegroundWindow() != window
-            || !automation.CompareElements(focused, automation.GetFocusedElement()))
+        if (bounds == null || GetForegroundWindow() != window)
+        {
+            return null;
+        }
+
+        var currentFocus = automation.GetFocusedElement();
+
+        if (!automation.CompareElements(focused, currentFocus))
         {
             return null;
         }

@@ -37,8 +37,10 @@ public sealed class ScopeTests
         const string prefix = "using System.Threading.Tasks; class Service { public static ";
         var id = RuleCatalog.Current.GetRule("ASYNC-01").Checks.Single().Id;
 
-        Assert.Contains(Bound(caller, prefix + "Task Get() => Task.CompletedTask; }"), o => o.Id == id);
-        Assert.DoesNotContain(Bound(caller, prefix + "Task<int> Get() => Task.FromResult(1); }"), o => o.Id == id);
+        var forwarded = Bound(caller, prefix + "Task Get() => Task.CompletedTask; }");
+        Assert.Contains(forwarded, o => o.Id == id);
+        var generic = Bound(caller, prefix + "Task<int> Get() => Task.FromResult(1); }");
+        Assert.DoesNotContain(generic, o => o.Id == id);
     }
 
     [Theory]
@@ -101,7 +103,13 @@ public sealed class ScopeTests
             .Sum(i => i.GetProperty("ids").GetArrayLength()));
         Assert.Equal(14, items.Where(i => i.GetProperty("status").GetString() == "pending")
             .Sum(i => i.GetProperty("ids").GetArrayLength()));
-        Assert.All(items, i => Assert.False(string.IsNullOrWhiteSpace(i.GetProperty("action").GetString())));
+
+        foreach (var item in items)
+        {
+            var action = item.GetProperty("action").GetString();
+            var missingAction = string.IsNullOrWhiteSpace(action);
+            Assert.False(missingAction);
+        }
     }
 
     [Fact]
@@ -129,7 +137,8 @@ public sealed class ScopeTests
             .GetCompilationUnitRoot();
         var id = RuleCatalog.Current.GetRule("FMT-06").Checks.Single().Id;
 
-        Assert.DoesNotContain(ReviewChecks.Analyze(root, CancellationToken.None), o => o.Id == id);
+        var observations = ReviewChecks.Analyze(root, CancellationToken.None);
+        Assert.DoesNotContain(observations, o => o.Id == id);
         Assert.Throws<OperationCanceledException>(() => ReviewChecks.Analyze(root, new CancellationToken(true)));
     }
 

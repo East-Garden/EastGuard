@@ -7,11 +7,46 @@ namespace EastGuard.Analysis.Rules;
 
 public static class SemanticChecks
 {
-    public static IEnumerable<Observation> Analyze(CompilationUnitSyntax root, SemanticModel model, CancellationToken token)
+    public static IEnumerable<Observation> ReviewUnboundCalls(CompilationUnitSyntax root, CancellationToken token)
     {
+        var check = new NestedCallCheck(null, null, token);
+
+        foreach (var argument in root.DescendantNodes().OfType<ArgumentSyntax>())
+        {
+            token.ThrowIfCancellationRequested();
+
+            if (check.Analyze(argument) is { } finding)
+            {
+                yield return finding;
+            }
+        }
+    }
+
+    public static IEnumerable<Observation> Analyze(
+        CompilationUnitSyntax root,
+        SemanticModel model,
+        CancellationToken token)
+    {
+        return Analyze(root, model, token, null);
+    }
+
+    public static IEnumerable<Observation> Analyze(
+        CompilationUnitSyntax root,
+        SemanticModel model,
+        CancellationToken token,
+        ProjectAssemblies? projects)
+    {
+        projects ??= new ProjectAssemblies(model.Compilation, null);
+        var nestedCalls = new NestedCallCheck(model, projects, token);
+
         foreach (var node in root.DescendantNodes())
         {
             token.ThrowIfCancellationRequested();
+
+            if (node is ArgumentSyntax argument && nestedCalls.Analyze(argument) is { } finding)
+            {
+                yield return finding;
+            }
 
             if (node.ContainsDiagnostics)
             {

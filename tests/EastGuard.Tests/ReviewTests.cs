@@ -52,9 +52,6 @@ public sealed class ReviewTests
     [InlineData("MET-02",
         "class C { void Run() { Run(a.Id,a.Name); } }",
         "class C { void Run() { Run(a.Id,b.Name); } }")]
-    [InlineData("MET-04",
-        "class C { void Run() { Run(Get()); } }",
-        "class C { void Run() { Run(item.Id); } }")]
     [InlineData("LINQ-03",
         "class C { void Run() { xs.Select(x => { Run(); return x; }); } }",
         "class C { void Run() { xs.Select(x => { return x; }); } }")]
@@ -407,8 +404,10 @@ public sealed class ReviewTests
     {
         var id = Assert.Single(RuleCatalog.Current.GetRule(rule).Checks).Id;
 
-        Assert.Contains(Analyze(example), o => o.Id == id && o.Start >= 0 && o.Start + o.Length <= example.Length);
-        Assert.DoesNotContain(Analyze(other), o => o.Id == id);
+        var candidates = Analyze(example);
+        Assert.Contains(candidates, o => o.Id == id && o.Start >= 0 && o.Start + o.Length <= example.Length);
+        var controls = Analyze(other);
+        Assert.DoesNotContain(controls, o => o.Id == id);
         var positive = await AnalyzerTests.AnalyzeAsync(example, requireCleanCompilation: false);
         var negative = await AnalyzerTests.AnalyzeAsync(other, requireCleanCompilation: false);
 

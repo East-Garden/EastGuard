@@ -25,7 +25,8 @@ internal static class Program
                 await ConsoleBanner.TryWriteAsync(options, cancellation.Token);
             }
 
-            var result = await Command.ExecuteAsync(options, Console.Out, ProfilePrompt.ForConsole(), cancellation.Token);
+            var prompt = ProfilePrompt.ForConsole();
+            var result = await Command.ExecuteAsync(options, Console.Out, prompt, cancellation.Token);
             await UpdateNotice.TryWriteAsync(options, cancellation.Token);
 
             return result;

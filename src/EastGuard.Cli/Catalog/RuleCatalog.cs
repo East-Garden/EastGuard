@@ -39,6 +39,7 @@ internal sealed record RuleGroup(string[] Ids, string Title, string Classificati
 {
     public string Scope { get; init; } = "syntax";
     internal bool CanReportViolation => !ReviewOnly && Classification != "S";
+    public bool SyntaxReview { get; init; }
     public bool ReviewOnly { get; init; }
     public string Status { get; init; } = "unimplemented";
     public string Exceptions { get; init; } = "Pending review.";
@@ -49,4 +50,4 @@ internal sealed record RuleGroup(string[] Ids, string Title, string Classificati
     public Check[] Checks { get; init; } = [];
 }
 
-internal sealed record Check(string Id, string Message, string Reason);
+internal sealed record Check(string Id, string Message, string Reason, bool ReviewOnly = false);

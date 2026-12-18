@@ -9,12 +9,13 @@ namespace EastGuard.Tests;
 public sealed class NamingChecksTests
 {
     private static readonly CSharpCompilationOptions Settings = new(OutputKind.DynamicallyLinkedLibrary);
+    private static readonly string RuntimeFolder = Path.GetDirectoryName(typeof(object).Assembly.Location)!;
+    private static readonly string RuntimePath = Path.Combine(RuntimeFolder, "System.Runtime.dll");
     private static readonly MetadataReference[] References =
     [
         MetadataReference.CreateFromFile(typeof(object).Assembly.Location),
         MetadataReference.CreateFromFile(typeof(Enumerable).Assembly.Location),
-        MetadataReference.CreateFromFile(
-            Path.Combine(Path.GetDirectoryName(typeof(object).Assembly.Location)!, "System.Runtime.dll"))
+        MetadataReference.CreateFromFile(RuntimePath)
     ];
 
     [Theory]
@@ -103,7 +104,10 @@ public sealed class NamingChecksTests
     [InlineData("bool IsOdd(int x) => x % 2 == 0 && x > 0;")]
     public void Analyze_UnprovenContradiction_SkipsReview(string member)
     {
-        Assert.Empty(Analyze(CreateTree(member)));
+        var tree = CreateTree(member);
+        var reviews = Analyze(tree);
+
+        Assert.Empty(reviews);
     }
 
     [Fact]
@@ -117,7 +121,8 @@ public sealed class NamingChecksTests
             class Query { double Sin(double x) => System.Math.Cos(x); }
             """);
 
-        Assert.Empty(Analyze(tree));
+        var reviews = Analyze(tree);
+        Assert.Empty(reviews);
     }
 
     [Fact]
@@ -216,7 +221,10 @@ public sealed class NamingChecksTests
     [InlineData("int CurrentPage() { int _page = 1; return ++_page; }")]
     public void Analyze_AnnouncedOrUnprovenWrite_SkipsReview(string member)
     {
-        Assert.Empty(Analyze(CreateTree(member)));
+        var tree = CreateTree(member);
+        var reviews = Analyze(tree);
+
+        Assert.Empty(reviews);
     }
 
     [Theory]
@@ -251,7 +259,10 @@ public sealed class NamingChecksTests
     [InlineData("int[] ProcessList(int[] a) => a.OrderBy(n => n).ToArray();")]
     public void Analyze_MeaningfulNameOrInsufficientEvidence_SkipsReview(string member)
     {
-        Assert.Empty(Analyze(CreateTree(member)));
+        var tree = CreateTree(member);
+        var reviews = Analyze(tree);
+
+        Assert.Empty(reviews);
     }
 
     [Theory]
@@ -262,7 +273,10 @@ public sealed class NamingChecksTests
     [InlineData("bool IsPositive(int x) => x < 0;")]
     public void Analyze_UnsupportedPromises_LeaveForManualReview(string member)
     {
-        Assert.Empty(Analyze(CreateTree(member)));
+        var tree = CreateTree(member);
+        var reviews = Analyze(tree);
+
+        Assert.Empty(reviews);
     }
 
     [Fact]
@@ -285,10 +299,12 @@ public sealed class NamingChecksTests
             }
             """);
 
-        var review = Assert.Single(Analyze(tree));
+        var reviews = Analyze(tree);
+        var review = Assert.Single(reviews);
 
         Assert.Equal("EG0903", review.Id);
-        Assert.Equal("x * y", tree.GetText().ToString(Assert.Single(review.Evidence)));
+        var evidenceSpan = Assert.Single(review.Evidence);
+        Assert.Equal("x * y", tree.GetText().ToString(evidenceSpan));
     }
 
     [Fact]
@@ -297,7 +313,8 @@ public sealed class NamingChecksTests
         var body = string.Concat(Enumerable.Repeat("_page++; ", 200));
         var tree = CreateTree($"bool IsReady() {{ {body} return true; }}");
 
-        Assert.Empty(Analyze(tree));
+        var reviews = Analyze(tree);
+        Assert.Empty(reviews);
         Assert.ThrowsAny<OperationCanceledException>(() => Analyze(tree, token: new CancellationToken(canceled: true)));
     }
 
@@ -310,7 +327,8 @@ public sealed class NamingChecksTests
         var source = tree.GetText().ToString();
         var start = method.Body?.SpanStart ?? method.ExpressionBody!.Expression.SpanStart;
 
-        var review = Assert.Single(Analyze(tree));
+        var reviews = Analyze(tree);
+        var review = Assert.Single(reviews);
 
         Assert.Equal(id, review.Id);
         Assert.Equal(method.Identifier.Span, review.Identifier);

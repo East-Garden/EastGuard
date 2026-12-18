@@ -11,7 +11,8 @@ internal sealed partial class FixSite
     private Document? ExtractCall(SyntaxNode node, SemanticModel model)
     {
         // Keep evaluation order. Only hoist the first argument of a direct method call.
-        if (node is not IdentifierNameSyntax { Parent: InvocationExpressionSyntax call } ||
+        if (node.FirstAncestorOrSelf<InvocationExpressionSyntax>() is not { Parent: ArgumentSyntax argument } ||
+            argument.Parent?.Parent is not InvocationExpressionSyntax { Expression: IdentifierNameSyntax } call ||
             call.Parent is not StatementSyntax { Parent: BlockSyntax } statement ||
             statement is not (ReturnStatementSyntax or ExpressionStatementSyntax) ||
             call.ArgumentList.Arguments.Count(a => a.Expression is InvocationExpressionSyntax) != 1 ||

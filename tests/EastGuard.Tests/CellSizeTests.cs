@@ -30,7 +30,8 @@ public sealed class CellSizeTests
     [InlineData("\u001b[6;20;9tq")]
     public void ParseResponse_UnrelatedInvalidOrIncompleteReport_ReturnsNoSize(string reply)
     {
-        Assert.Null(CellSize.ParseResponse(reply));
+        var size = CellSize.ParseResponse(reply);
+        Assert.Null(size);
     }
 
     [Theory]

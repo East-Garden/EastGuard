@@ -154,10 +154,12 @@ internal sealed partial class FixSite
 
         if (after.IsKind(SyntaxKind.ElseKeyword) || after.IsKind(SyntaxKind.WhileKeyword))
         {
-            if (Line(end).LineNumber == Line(after.SpanStart).LineNumber && White(Gap(body.GetLastToken(), after)))
+            var trailingGap = Gap(body.GetLastToken(), after);
+
+            if (Line(end).LineNumber == Line(after.SpanStart).LineNumber && White(trailingGap))
             {
                 return Change(new TextChange(gap, opening),
-                    new TextChange(Gap(body.GetLastToken(), after), closing + _newline + indent));
+                    new TextChange(trailingGap, closing + _newline + indent));
             }
         }
 
@@ -166,8 +168,10 @@ internal sealed partial class FixSite
 
     private Document? FileScope(NamespaceDeclarationSyntax ns)
     {
+        var nameGap = Gap(ns.Name.GetLastToken(), ns.OpenBraceToken);
+
         if (_root.Members.Count != 1 || ns.Parent != _root || ns.Members.Any(m => m is BaseNamespaceDeclarationSyntax) ||
-            ns.ContainsDirectives || !White(Gap(ns.Name.GetLastToken(), ns.OpenBraceToken)) ||
+            ns.ContainsDirectives || !White(nameGap) ||
             ns.SemicolonToken != default)
         {
             return null;
@@ -182,9 +186,11 @@ internal sealed partial class FixSite
         var edits = new List<TextChange> { new(start, ";") };
         var first = ns.OpenBraceToken.GetNextToken();
 
-        if (first != close && White(Gap(ns.OpenBraceToken, first)))
+        var memberGap = Gap(ns.OpenBraceToken, first);
+
+        if (first != close && White(memberGap))
         {
-            edits.Add(new TextChange(Gap(ns.OpenBraceToken, first), _newline + _newline));
+            edits.Add(new TextChange(memberGap, _newline + _newline));
         }
 
         // Only unindent leading whitespace trivia, never the contents of multiline tokens.
@@ -279,11 +285,13 @@ internal sealed partial class FixSite
         foreach (var item in items)
         {
             var first = item.GetFirstToken();
-            edits.Add(new TextChange(Gap(first.GetPreviousToken(), first), _newline + indent + _unit));
+            var itemGap = Gap(first.GetPreviousToken(), first);
+            edits.Add(new TextChange(itemGap, _newline + indent + _unit));
         }
 
         var close = list.GetLastToken();
-        edits.Add(new TextChange(Gap(close.GetPreviousToken(), close), list is InitializerExpressionSyntax
+        var closingGap = Gap(close.GetPreviousToken(), close);
+        edits.Add(new TextChange(closingGap, list is InitializerExpressionSyntax
             ? _newline + indent
             : ""));
 

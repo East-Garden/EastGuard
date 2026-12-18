@@ -22,7 +22,7 @@ public sealed class CatalogTests
         Assert.Equal(264, catalog.Groups.Length);
         Assert.Equal(271, ids.Count);
         Assert.Distinct(ids);
-        Assert.Equal(158, checks.Count);
+        Assert.Equal(159, checks.Count);
         Assert.Equal(3, catalog.Experimental.Length);
         var extra = catalog.Experimental
             .SelectMany(g => g.Checks)
@@ -47,7 +47,8 @@ public sealed class CatalogTests
 
             foreach (var id in group.Ids)
             {
-                Assert.Same(group, catalog.GetRule(id));
+                var byRule = catalog.GetRule(id);
+                Assert.Same(group, byRule);
             }
 
             Assert.NotNull(group.Action);
@@ -55,7 +56,8 @@ public sealed class CatalogTests
 
             foreach (var check in group.Checks)
             {
-                Assert.Same(group, catalog.GetRule(check.Id));
+                var byCheck = catalog.GetRule(check.Id);
+                Assert.Same(group, byCheck);
             }
         }
     }

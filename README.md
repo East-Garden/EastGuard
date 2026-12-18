@@ -6,7 +6,7 @@ EastGuard is a local C# code review tool for [Personal Coding Standard 1.0](docs
 Run it on a file, project, or solution to see which rules were checked, where findings occurred, and
 which decisions need a reviewer. Developers and coding agents can start with a short summary and
 retrieve individual findings as needed.
-Its optional Roslyn analyzer runs the same 158 active diagnostics as the CLI when the host supplies
+Its optional Roslyn analyzer runs the same 159 active diagnostics as the CLI when the host supplies
 the corresponding inputs.
 
 ## The philosophy
@@ -130,6 +130,12 @@ true color, 256 colors, 16 colors and a text-only ASCII fallback.
 
 See [terminal implementation and host limits](docs/Architecture.md#terminal-banner).
 
+## MET-04 argument calls
+
+The CLI and analyzer distinguish project and asynchronous calls (EG0341) from uncertain cases
+(EG0120). Verified technical values, conversions, test observations and FakeItEasy matchers can
+pass without a diagnostic. See the [decision order and approved signatures](docs/Usage.md#met-04-argument-calls).
+
 ## IDE and build warnings
 
 Use a C# host with Roslyn 4.8 or later. Download `EastGuard.Analyzers` from
@@ -191,7 +197,7 @@ Use the CLI for input completeness, reports and comparisons.
 
 ### IDE quick actions
 
-The analyzer package includes C# quick actions for 60 diagnostics across 59 standard rules.
+The analyzer package includes C# quick actions for 61 diagnostics across 59 standard rules.
 Place the caret on a finding and open **Quick Actions** (Ctrl+. in Visual Studio).
 For example, select **Add braces** on the EG0004 warning above and preview the change.
 Use `eastguard explain EG0004` or the `canFix` field in `eastguard rules --json` to check availability.

@@ -81,6 +81,8 @@ public class Review
 }
 '@
     Set-Content Lib/Query.cs 'using System.Linq; class Query { object Run(int[] x) => x.Skip(1).ToList(); }'
+    Set-Content Lib/Library.cs 'public static class Library { public static int Read() => 1; }'
+    Set-Content Client/Consumer.cs 'class Consumer { void Run() => System.Console.WriteLine(Library.Read()); }'
     Set-Content Lib/DetailsPage.razor '<input />'
 
     dotnet restore Demo.slnx --source $packages --packages ./cache -p:NuGetAudit=false -m:1
@@ -104,6 +106,7 @@ public class Review
     $expected = @(
         'Example.cs\(1,37\).*EG0004.*csharp_prefer_braces=false'
         'Query.cs\(1,\d+\).*EG0008'
+        'Consumer.cs\(1,\d+\).*EG0341'
         'Review.cs\(7,9\).*EG0131'
         'Review.cs\(4,5\).*EG0310'
         'Review.cs\(1,11\).*EG0331'

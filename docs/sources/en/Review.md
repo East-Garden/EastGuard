@@ -11,6 +11,10 @@ Start with risks of incorrect decisions, lost data and broken contracts. Look up
 - [ ] The change follows explicit project rules, preserves others' work and excludes unrelated edits.
       (ARB-01, ARB-03, ARB-17)
 - [ ] Readers can follow conditions, failures, side effects and persistence in execution order. (KF-03, MET-04)
+- [ ] Name method results before passing them to calls or constructors, including awaited results. Verify the
+      contract for technical values, conversions and observations directly inside assertions. Exclude business
+      logic, side effects, further calls, awaits, conditions and assignments. Call the subject separately.
+      Verify declarative patterns against the framework contract. (MET-04)
 - [ ] Abstractions serve a concrete purpose. Callers that need the same business decision share one rule.
       (KF-04 to KF-06, DRY-01)
 - [ ] Tests would catch the most likely regression. The report lists checks run and work remaining.

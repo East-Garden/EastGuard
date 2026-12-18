@@ -112,7 +112,8 @@ public sealed class BannerTests
         string[] flags = flagValue == null ? ["rules"] : ["rules", "--banner-aspect-ratio", flagValue];
         var banner = Options.Parse(flags).Banner;
 
-        Assert.Equal(expected, banner.GetConfiguredAspectRatio(setting));
+        var actual = banner.GetConfiguredAspectRatio(setting);
+        Assert.Equal(expected, actual);
     }
 
     [Theory]
@@ -143,7 +144,8 @@ public sealed class BannerTests
     {
         var options = Options.Parse(flag == null ? ["rules"] : ["rules", flag]);
 
-        Assert.Equal(expected, TerminalCapabilities.ShouldShow(options, redirected, ci));
+        var visible = TerminalCapabilities.ShouldShow(options, redirected, ci);
+        Assert.Equal(expected, visible);
     }
 
     [Theory]

@@ -42,8 +42,9 @@ public sealed class CodeFixTests
         ["EG0115", "class ItemRepository { int? GetCount() => null; }", "FindCount()"],
         ["EG0116", "class ItemRepository { int Get(int id) => id; }", "GetById(int id)"],
         ["EG0119", "class C { private int M() => 5; }", "private static int M()"],
-        ["EG0120", "class C { void M() { M2(F()); } int F() => 3; void M2(int n) {} }", "M2(fResult)"],
-        ["EG0120", "partial class C { partial void Consume(int x); partial void Consume(int x) {} " +
+        ["EG0120", "class C { void M() { Use(System.Math.Abs(-2)); } void Use(int n) {} }", "Use(absResult)"],
+        ["EG0341", "class C { void M() { M2(F()); } int F() => 3; void M2(int n) {} }", "M2(fResult)"],
+        ["EG0341", "partial class C { partial void Consume(int x); partial void Consume(int x) {} " +
             "int Compute() => 3; void M() { Consume(Compute()); } }", "Consume(computeResult);"],
         ["EG0124", "class C { int M() { var ctx = 3; return ctx; } }", "return context;"],
         ["EG0125", "using System; class C { Func<int,Func<int,int>> M() => a => b => a + b; }", "item => a + item"],
@@ -119,7 +120,8 @@ public sealed class CodeFixTests
     {
         using var workspace = new AdhocWorkspace();
         var document = CreateDocument(workspace, source);
-        var action = Assert.Single(await ActionsAsync(document, id));
+        var actions = await ActionsAsync(document, id);
+        var action = Assert.Single(actions);
         Assert.Equal(id, action.EquivalenceKey);
         var operations = await action.GetOperationsAsync(CancellationToken.None);
         var solution = Assert.Single(operations.OfType<ApplyChangesOperation>()).ChangedSolution;
@@ -135,7 +137,8 @@ public sealed class CodeFixTests
             Assert.Contains(expected, (await changed.GetTextAsync()).ToString());
         }
 
-        Assert.DoesNotContain(await DiagnosticsAsync(changed), d => d.Id == id);
+        var afterFix = await DiagnosticsAsync(changed);
+        Assert.DoesNotContain(afterFix, d => d.Id == id);
     }
 
     [Theory]
@@ -151,8 +154,8 @@ public sealed class CodeFixTests
     [InlineData("EG0004", "class C { void M() { if (true)\n#if !DEBUG\nreturn;\n#else\nM();\n#endif\n} }")]
     [InlineData("EG0005", "namespace A {} namespace B {}")]
     [InlineData("EG0119", "class C { int M() => 1; int N(C other) => other.M(); }")]
-    [InlineData("EG0120", "class C { bool More(int i) => true; int Next() => 0; void M() { while (More(Next())) {} } }")]
-    [InlineData("EG0120", "partial class C { partial void Consume(int x); int count; " +
+    [InlineData("EG0341", "class C { bool More(int i) => true; int Next() => 0; void M() { while (More(Next())) {} } }")]
+    [InlineData("EG0341", "partial class C { partial void Consume(int x); int count; " +
         "int Compute() => ++count; void M() { Consume(Compute()); } }")]
     [InlineData("EG0128", "class C { private int x, _x; }")]
     [InlineData("EG0124", "class C { void M() { var ctx = 1; { var context = 2; } } }")]
@@ -199,7 +202,10 @@ public sealed class CodeFixTests
     public async Task Register_UnsupportedShape_OffersNothing(string id, string source)
     {
         using var workspace = new AdhocWorkspace();
-        Assert.Empty(await ActionsAsync(CreateDocument(workspace, source), id));
+        var document = CreateDocument(workspace, source);
+        var actions = await ActionsAsync(document, id);
+
+        Assert.Empty(actions);
     }
 
     [Fact]
@@ -210,7 +216,8 @@ public sealed class CodeFixTests
         var other = first.Project.AddDocument("Other.cs",
             "using static Helpers; static class Helpers { public static int F() => 1; } partial class C { int Other() => F(); }");
 
-        Assert.Empty(await ActionsAsync(other.Project.GetDocument(first.Id)!, "EG0001"));
+        var actions = await ActionsAsync(other.Project.GetDocument(first.Id)!, "EG0001");
+        Assert.Empty(actions);
     }
 
     [Fact]
@@ -221,13 +228,15 @@ public sealed class CodeFixTests
         var other = original.Project.AddDocument("Caller.cs",
             "class Caller { int Read(C value) => value.UserID; string Text => \"UserID\"; }");
         var document = other.Project.GetDocument(original.Id)!;
-        var action = Assert.Single(await ActionsAsync(document, "EG0129"));
+        var actions = await ActionsAsync(document, "EG0129");
+        var action = Assert.Single(actions);
         var operations = await action.GetOperationsAsync(CancellationToken.None);
         var solution = Assert.Single(operations.OfType<ApplyChangesOperation>()).ChangedSolution;
         var caller = (await solution.GetDocument(other.Id)!.GetTextAsync()).ToString();
         Assert.Contains("value.UserId", caller);
         Assert.Contains("\"UserID\"", caller);
-        Assert.DoesNotContain(await DiagnosticsAsync(solution.GetDocument(document.Id)!), d => d.Id == "EG0129");
+        var diagnostics = await DiagnosticsAsync(solution.GetDocument(document.Id)!);
+        Assert.DoesNotContain(diagnostics, d => d.Id == "EG0129");
     }
 
     [Fact]
@@ -235,7 +244,8 @@ public sealed class CodeFixTests
     {
         using var workspace = new AdhocWorkspace();
         var before = CreateDocument(workspace, "class C { void M() { if (true) M(); } }");
-        var diagnostic = Assert.Single(await DiagnosticsAsync(before), d => d.Id == "EG0004");
+        var diagnostics = await DiagnosticsAsync(before);
+        var diagnostic = Assert.Single(diagnostics, d => d.Id == "EG0004");
         var after = before.WithText(SourceText.From("class C { void M() { if (true) { M(); } } }"));
         var context = new CodeFixContext(after, diagnostic, (_, _) => Assert.Fail("Stale fix"), CancellationToken.None);
         await new LayoutFixProvider().RegisterCodeFixesAsync(context);

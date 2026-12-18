@@ -19,11 +19,6 @@ public static partial class ReviewChecks
                     Add(results, "EG0118", call.GetFirstToken());
                 }
 
-                if (call.ArgumentList.Arguments.Any(a => a.Expression is InvocationExpressionSyntax))
-                {
-                    Add(results, "EG0120", call.GetFirstToken());
-                }
-
                 if (Name(call) is "Select" && Lambda(call)?.Block?.Statements.Count > 1)
                 {
                     Add(results, "EG0143", call.GetFirstToken());

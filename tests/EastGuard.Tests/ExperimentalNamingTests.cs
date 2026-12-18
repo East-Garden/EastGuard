@@ -30,7 +30,8 @@ public sealed class ExperimentalNamingTests : IDisposable
         var options = Options.Parse(flag == null ? ["analyze", Target] : ["analyze", Target, flag]);
         var run = CreateRun();
 
-        Assert.Equal(expected, NamingConfiguration.Resolve(run, options.ExperimentalNaming, environment));
+        var resolved = NamingConfiguration.Resolve(run, options.ExperimentalNaming, environment);
+        Assert.Equal(expected, resolved);
         Assert.Equal(flag == null && string.IsNullOrEmpty(environment), run.Inputs.ContainsKey(config));
     }
 
@@ -45,20 +46,34 @@ public sealed class ExperimentalNamingTests : IDisposable
         var closer = Path.Combine(directory.FullName, ".egconfig");
         var run = new AnalysisRun { Target = target, Scope = "workspace" };
 
-        Assert.True(NamingConfiguration.Resolve(run, null, null));
-        Assert.Equal("knownInputsOnly", InputHash.GetStatus(run));
+        var inherited = NamingConfiguration.Resolve(run, null, null);
+        Assert.True(inherited);
+        var initialStatus = InputHash.GetStatus(run);
+        Assert.Equal("knownInputsOnly", initialStatus);
+
         File.WriteAllText(closer, disabled);
-        Assert.Equal("stale", InputHash.GetStatus(run));
+        var nearerStatus = InputHash.GetStatus(run);
+        Assert.Equal("stale", nearerStatus);
+
         run = new AnalysisRun { Target = target, Scope = "workspace" };
-        Assert.False(NamingConfiguration.Resolve(run, null, null));
+        var directorySetting = NamingConfiguration.Resolve(run, null, null);
+        Assert.False(directorySetting);
+
         File.WriteAllText(target + ".egconfig", enabled);
-        Assert.Equal("stale", InputHash.GetStatus(run));
+        var projectStatus = InputHash.GetStatus(run);
+        Assert.Equal("stale", projectStatus);
+
         run = new AnalysisRun { Target = target, Scope = "workspace" };
-        Assert.True(NamingConfiguration.Resolve(run, null, null));
+        var projectSetting = NamingConfiguration.Resolve(run, null, null);
+        Assert.True(projectSetting);
+
         File.WriteAllText(target + ".egconfig", disabled);
-        Assert.Equal("stale", InputHash.GetStatus(run));
+        var changedStatus = InputHash.GetStatus(run);
+        Assert.Equal("stale", changedStatus);
+
         File.Delete(target + ".egconfig");
-        Assert.Equal("stale", InputHash.GetStatus(run));
+        var deletedStatus = InputHash.GetStatus(run);
+        Assert.Equal("stale", deletedStatus);
     }
 
     [Theory]
@@ -69,7 +84,8 @@ public sealed class ExperimentalNamingTests : IDisposable
         var config = Path.Combine(_folder.FullName, ".egconfig");
         File.WriteAllText(config, """{"experimentalNaming":true}""");
         var run = CreateRun();
-        Assert.True(NamingConfiguration.Resolve(run, null, null));
+        var resolved = NamingConfiguration.Resolve(run, null, null);
+        Assert.True(resolved);
         var original = run.Inputs[config];
         var content = JsonSerializer.Serialize(new { experimentalNaming = enabled });
         File.WriteAllText(config, content);
@@ -80,7 +96,8 @@ public sealed class ExperimentalNamingTests : IDisposable
         WorkspaceScan.RecordDocuments(project, run);
 
         Assert.Equal(original, run.Inputs[config]);
-        Assert.Equal(expected, InputHash.GetStatus(run));
+        var status = InputHash.GetStatus(run);
+        Assert.Equal(expected, status);
     }
 
     [Theory]
@@ -95,9 +112,14 @@ public sealed class ExperimentalNamingTests : IDisposable
     {
         File.WriteAllText(Target + ".egconfig", json);
 
-        Assert.Throws<InvalidDataException>(() => NamingConfiguration.Resolve(CreateRun(), null, null));
-        Assert.Throws<InvalidDataException>(() => NamingConfiguration.Resolve(CreateRun(), null, "maybe"));
-        Assert.True(NamingConfiguration.Resolve(CreateRun(), true, "maybe"));
+        var invalidConfig = CreateRun();
+        var invalidEnvironment = CreateRun();
+        var explicitSetting = CreateRun();
+
+        Assert.Throws<InvalidDataException>(() => NamingConfiguration.Resolve(invalidConfig, null, null));
+        Assert.Throws<InvalidDataException>(() => NamingConfiguration.Resolve(invalidEnvironment, null, "maybe"));
+        var resolved = NamingConfiguration.Resolve(explicitSetting, true, "maybe");
+        Assert.True(resolved);
     }
 
     [Fact]
@@ -149,7 +171,8 @@ public sealed class ExperimentalNamingTests : IDisposable
         var finding = Assert.Single(result.GetProperty("findings").EnumerateArray());
         Assert.Equal("EXP-NAM-001", finding.GetProperty("rule").GetString());
         Assert.Equal(1, finding.GetProperty("evidence").GetArrayLength());
-        Assert.Throws<InvalidDataException>(() => Report.Compare(store.Get(id), new SavedRun("off", disabled),
+        var saved = store.Get(id);
+        Assert.Throws<InvalidDataException>(() => Report.Compare(saved, new SavedRun("off", disabled),
             true, output));
     }
 

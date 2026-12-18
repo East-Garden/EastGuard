@@ -149,7 +149,33 @@ in an instance field remains an instance method.
 ### MET-04 · Make control flow explicit and name intermediate results
 
 Prefer an explicit `if` for an absent `Find` result. Use a successful `Get` result directly.
-Give a method result a descriptive name before passing it on. Pass a self-explanatory property directly.
+Give the result of a method call a descriptive name before passing it to another method or a
+constructor. Each business step must be understandable on its own, including awaited calls.
+A self-explanatory property may be passed directly. Receiver chaining alone is outside this rule.
+
+```csharp
+var customer = LoadCustomer(id);
+var invoice = CreateInvoice(customer);
+
+await SendInvoiceAsync(invoice, cancellationToken);
+```
+
+Both `CreateInvoice(LoadCustomer(id))` and `SendInvoiceAsync(await CreateInvoiceAsync(id), token)`
+hide a step. Four exceptions apply.
+
+1. Simple technical factories whose names explain the value and unit, such as `TimeSpan.FromSeconds(10)`
+   and `DateOnly.FromDateTime(DateTime.Today)`.
+2. Verified standard conversions, such as parameterless `ToString()` on an integer. Parsing and custom
+   mapping do not qualify.
+3. Simple test observations directly in assertions, such as `Assert.Equal(id, Assert.Single(results))`,
+   `Assert.Empty(Fake.GetCalls(repository))` and `Assert.NotNull(Assert.IsType<Customer>(result))`.
+   Call the method under test separately before asserting its result.
+4. Verified framework expressions such as `A.CallTo(() => repo.Save(A<int>.That.Matches(x => x == id)))`.
+   Apply the framework's contract. This gives no general exemption to lambdas or expression trees.
+
+For exceptions 1–3 the inner call must have no identifiable side effects or business logic and contain
+no further calls, awaits, conditional expressions or assignments. Verify the type, overload and contract.
+Review uncertain cases. Tests and external libraries have no general exemption.
 
 ### MET-05 · Group parameters by meaning
 

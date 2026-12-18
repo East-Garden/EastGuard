@@ -10,4 +10,16 @@
     <CompilerVisibleProperty Include="RootNamespace" />
     <CompilerVisibleProperty Include="TargetFramework" />
   </ItemGroup>
+  <ItemGroup>
+    <CompilerVisibleProperty Include="EastGuardProjectOutputs" />
+  </ItemGroup>
+  <!-- Command-line builds bind project outputs as PE references. Include reference assemblies as well. -->
+  <Target Name="EastGuardCollectProjectOutputs" BeforeTargets="GenerateMSBuildEditorConfigFileCore">
+    <ItemGroup>
+      <_EastGuardProject Include="@(ReferencePath)" Condition="'%(ReferencePath.ReferenceSourceTarget)' == 'ProjectReference'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <EastGuardProjectOutputs>@(_EastGuardProject->'%(FullPath)', '|')|@(_EastGuardProject->'%(ReferenceAssembly)', '|')</EastGuardProjectOutputs>
+    </PropertyGroup>
+  </Target>
 </Project>

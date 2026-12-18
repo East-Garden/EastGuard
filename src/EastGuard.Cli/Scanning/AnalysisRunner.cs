@@ -51,7 +51,8 @@ internal static class AnalysisRunner
 
                 if (extension == ".razor")
                 {
-                    var text = SourceText.From(await File.ReadAllTextAsync(run.Target, cancellationToken));
+                    var content = await File.ReadAllTextAsync(run.Target, cancellationToken);
+                    var text = SourceText.From(content);
                     var companion = run.Target + ".cs";
                     run.Inputs[companion] = File.Exists(companion) ? InputHash.Read(companion) : "";
                     ComponentScan.Analyze(run, run.Target, text, null, File.Exists(companion), cancellationToken);

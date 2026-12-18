@@ -51,7 +51,7 @@ internal sealed partial class FixSite
                 return ("Make property init-only", InitOnly(property));
             case "EG0119" when node is MethodDeclarationSyntax method:
                 return ("Make private method static", Insert(method.ReturnType.SpanStart, "static "));
-            case "EG0120":
+            case "EG0120" or "EG0341":
                 return ("Extract nested call to a local", ExtractCall(node, model));
             case "EG0131" when node.FirstAncestorOrSelf<VariableDeclarationSyntax>() is { } declaration:
                 return ("Use var and preserve the constructed type", UseVar(declaration, model));
@@ -147,9 +147,15 @@ internal sealed partial class FixSite
     {
         if (property.Initializer?.Value is not ArrayCreationExpressionSyntax { Initializer: { } items } array ||
             model.GetTypeInfo(array, Cancellation) is not { Type: IArrayTypeSymbol { Rank: 1 } type } info ||
-            !SymbolEqualityComparer.Default.Equals(type, info.ConvertedType) ||
-            !White(Gap(array.Type.GetLastToken(), items.OpenBraceToken)) || !Plain(array.Type) ||
-            !White(Gap(array.NewKeyword, array.Type.GetFirstToken())))
+            !SymbolEqualityComparer.Default.Equals(type, info.ConvertedType))
+        {
+            return null;
+        }
+
+        var initializerGap = Gap(array.Type.GetLastToken(), items.OpenBraceToken);
+        var typeGap = Gap(array.NewKeyword, array.Type.GetFirstToken());
+
+        if (!White(initializerGap) || !Plain(array.Type) || !White(typeGap))
         {
             return null;
         }

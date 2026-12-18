@@ -152,6 +152,62 @@ or structured items with `--json`. A manual item requires human judgment. A pend
 an unresolved configuration or rule ownership decision. Automated coverage counts only checks
 that ran.
 
+## MET-04 argument calls
+
+Name the result before passing it on. For example, split `Send(await LoadAsync(id))` into
+`var order = await LoadAsync(id);` and `Send(order);`. A property such as `order.Id` can go directly
+into the call. Receiver chains alone stay with the fluent and LINQ checks.
+
+EastGuard reports each argument call at its own method name. A call with two nested arguments can
+therefore have two findings. Parentheses, casts, null suppression, conditional access and `await`
+around a direct result are recognized. Method calls, explicit and target-typed creation and constructor
+initializers are eligible consumers. The `nameof` operator is outside the check.
+
+| First applicable outcome | Diagnostic |
+|---|---|
+| Incomplete syntax, missing binding or standalone file without a semantic model | EG0120 review |
+| Verified declarative matcher below | None |
+| Project method, awaited result, async method, framework Task or ValueTask result, or a call that itself takes another direct call | EG0341 violation |
+| Verified simple contract below | None |
+| Unknown external call, unsupported overload or uncertain simplicity | EG0120 review |
+
+Each level is independent. In `Consume(Math.Abs(Read()))` the call to `Abs` hides another
+argument call, and a project method `Read` also violates the rule. An approved leaf stays approved.
+The CLI scores MET-04 only on bound input. The analyzer defaults to a suggestion for EG0120 and
+a warning for EG0341. Projects promoting warnings to errors should review EG0341 before adoption.
+
+### Built-in contracts
+
+- **Time values.** One-parameter `TimeSpan.FromDays` and `FromHours` accept Int32 or Double.
+  `FromMinutes`, `FromSeconds`, `FromMilliseconds` and `FromMicroseconds` accept Int64 or Double.
+  `FromTicks` takes Int64. Also supported are `DateOnly.FromDateTime(DateTime)`,
+  `TimeOnly.FromDateTime(DateTime)` and the Int64 overloads of `DateTimeOffset.FromUnixTimeSeconds`
+  and `FromUnixTimeMilliseconds`.
+- **Conversions.** Parameterless `ToString()` declared by Boolean, Char, signed and unsigned 8-, 16-,
+  32- and 64-bit integers, Single, Double, Decimal or Guid. Parsing, formatting overloads, custom
+  mapping and general `Convert` calls have no exemption.
+- **Test observations.** xUnit `Assert.Single(IEnumerable)`, `Single<T>(IEnumerable<T>)`,
+  `IsType<T>(object)`, `IsAssignableFrom<T>(object)` and FakeItEasy `Fake.GetCalls(object)` qualify
+  directly in selected xUnit assertions. Outer signatures are two-argument `Equal` (strings, generic
+  values or generic enumerables), `Same` and `NotSame` on objects, single-argument `Empty` and
+  `NotEmpty` on IEnumerable, `True` and `False` on Boolean, `Null` and `NotNull` on object, and the
+  two synchronous `Single` signatures above. The method under test must run separately.
+- **Declarative calls.** FakeItEasy `A<T>.That.Matches(Expression<Func<T, bool>>)` must be a direct
+  argument of the call forming the expression body of a lambda passed to the Action or Func expression
+  overload of `A.CallTo`. Nested calls inside the predicate are still checked. An arbitrary expression
+  tree, lambda, test method or external assembly never grants blanket approval.
+
+For the first three groups, EastGuard checks the bound operation for simple reads, literals,
+built-in conversions, unary minus, `DateTime.Today` and nonvirtual auto-properties declared in the current
+assembly. Getters from other projects stay unverified in both hosts. Additional calls, awaits, branches, writes, custom operators and uncertain getters
+prevent automatic approval. The check cannot prove the behavior of deferred enumeration, evaluate
+domain intent or judge a local name. Calls buried in arbitrary arithmetic, interpolation or branching
+expressions are outside direct argument matching. Custom awaitables without an explicit await may
+need review. The same applies to unrecognized library versions and overloads.
+
+Use `eastguard explain MET-04` for the group and `eastguard show --rule EG0341` for violations.
+Standalone checks cannot verify exceptions. Rerun against the restored solution before acting.
+
 ## EG alignment and interactive reports
 
 ```sh

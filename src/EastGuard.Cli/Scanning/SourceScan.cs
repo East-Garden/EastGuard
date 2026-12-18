@@ -59,8 +59,10 @@ internal sealed class SourceScan
         }
         else
         {
-            syntax = SyntaxChecks.Analyze(root, text, cancellationToken)
-                .Concat(ReviewChecks.Analyze(root, cancellationToken))
+            var checks = SyntaxChecks.Analyze(root, text, cancellationToken);
+            var reviews = ReviewChecks.Analyze(root, cancellationToken);
+            syntax = checks
+                .Concat(reviews)
                 .OrderBy(o => o.Start)
                 .ToArray();
         }
@@ -69,7 +71,7 @@ internal sealed class SourceScan
         var rules = RuleCatalog.Current.Active
             .Concat(_run.ExperimentalNaming ? RuleCatalog.Current.Experimental : [])
             .Where(g => g.Scope is not ("razor" or "project" or "profile"))
-            .Where(g => g.Scope != "semantic" || input.Model != null)
+            .Where(g => g.Scope != "semantic" || input.Model != null || g.SyntaxReview)
             .Where(g => g.Scope != "workspace" || input.RootNamespace != null)
             .SelectMany(g => g.Ids)
             .Where(id => id != "STR-03" || supportsNamespaces)
@@ -100,10 +102,18 @@ internal sealed class SourceScan
             AddFinding(input, observation, text, cancellationToken);
         }
 
-        if (input.Model != null)
+        if (input.Model == null)
         {
-            var semantic = LinqCheck.Analyze(root, input.Model, cancellationToken)
-                .Concat(SemanticChecks.Analyze(root, input.Model, cancellationToken));
+            foreach (var observation in SemanticChecks.ReviewUnboundCalls(root, cancellationToken))
+            {
+                AddFinding(input, observation, text, cancellationToken);
+            }
+        }
+        else
+        {
+            var linq = LinqCheck.Analyze(root, input.Model, cancellationToken);
+            var checks = SemanticChecks.Analyze(root, input.Model, cancellationToken, input.Projects);
+            var semantic = linq.Concat(checks);
 
             foreach (var observation in semantic)
             {
@@ -134,7 +144,9 @@ internal sealed class SourceScan
         var bytes = Encoding.Unicode.GetBytes(text.ToString());
         var hash = Convert.ToHexString(SHA256.HashData(bytes));
 
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(config + hash)));
+        var keyBytes = SHA256.HashData(Encoding.UTF8.GetBytes(config + hash));
+
+        return Convert.ToHexString(keyBytes);
     }
 
     private void AddFinding(
@@ -154,7 +166,7 @@ internal sealed class SourceScan
         {
             Id = check.Id,
             Rule = group.Ids.Single(),
-            Kind = conflict != null || !group.CanReportViolation ? "review" : "violation",
+            Kind = conflict != null || check.ReviewOnly || !group.CanReportViolation ? "review" : "violation",
             Project = input.Project?.Name ?? "",
             ProjectPath = input.Project?.Path,
             Framework = input.Project?.Framework,
@@ -214,4 +226,5 @@ internal sealed record SourceInput(
     Runs.ProjectInfo? Project,
     FileStyle Style,
     SemanticModel? Model,
-    string? RootNamespace = null);
+    string? RootNamespace = null,
+    ProjectAssemblies? Projects = null);

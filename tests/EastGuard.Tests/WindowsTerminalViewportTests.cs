@@ -43,10 +43,14 @@ public sealed class WindowsTerminalViewportTests
         var misaligned = (double[])bounds.Clone();
         misaligned[4] += 8;
 
-        Assert.Null(WindowsTerminalViewport.FromVisibleRows(120, 39, bounds));
-        Assert.Null(WindowsTerminalViewport.FromVisibleRows(120, 40, clipped));
-        Assert.Null(WindowsTerminalViewport.FromVisibleRows(120, 40, misaligned));
-        Assert.Null(WindowsTerminalViewport.FromVisibleRows(0, 40, bounds));
+        var tooFewRows = WindowsTerminalViewport.FromVisibleRows(120, 39, bounds);
+        Assert.Null(tooFewRows);
+        var clippedSize = WindowsTerminalViewport.FromVisibleRows(120, 40, clipped);
+        Assert.Null(clippedSize);
+        var misalignedSize = WindowsTerminalViewport.FromVisibleRows(120, 40, misaligned);
+        Assert.Null(misalignedSize);
+        var noColumns = WindowsTerminalViewport.FromVisibleRows(0, 40, bounds);
+        Assert.Null(noColumns);
     }
 
     private static double[] CreateBounds(int columns, int rows, double cellWidth, double cellHeight)

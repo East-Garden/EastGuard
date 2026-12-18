@@ -1,4 +1,5 @@
 using System.Text;
+using EastGuard.Cli.Updates;
 
 namespace EastGuard.Cli.Banner;
 
@@ -61,6 +62,11 @@ internal static class ConsoleBanner
             {
                 return;
             }
+
+            var installation = CliInstallation.Detect();
+            var current = installation.Version.ToNormalizedString();
+            var available = await UpdateNotice.FindAvailableAsync(installation, options, cancellationToken);
+            layout = layout.WithVersion(terminal, current, available);
 
             if (windows != null)
             {

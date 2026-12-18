@@ -18,6 +18,7 @@ internal static class BannerRenderer
         if (wordmark == null)
         {
             AppendWordmark(color, WordmarkRenderer.Name, WordmarkRenderer.EastLength);
+            AppendText(color, layout.VersionText, ColorGradient.Description);
             color.Reset();
 
             return output.ToString();
@@ -25,8 +26,9 @@ internal static class BannerRenderer
 
         var full = layout.Mode == BannerMode.Full;
         var descriptionRow = wordmark.Rows.Length + 1;
-        var attributionRow = descriptionRow + 2;
-        var textHeight = (full ? attributionRow : descriptionRow) + 1;
+        var versionRow = descriptionRow + 1;
+        var attributionRow = versionRow + 2;
+        var textHeight = (full ? attributionRow : versionRow) + 1;
         var shield = layout.ShieldWidth > 0
             ? ShieldRenderer.Draw(layout.ShieldWidth, layout.ShieldHeight, aspectRatio)
             : [];
@@ -42,7 +44,8 @@ internal static class BannerRenderer
 
             var text = row - textTop;
             var showWordmark = text >= 0 && text < wordmark.Rows.Length;
-            var showText = showWordmark || text == descriptionRow || (full && text == attributionRow);
+            var showText = showWordmark || text == descriptionRow || text == versionRow
+                || (full && text == attributionRow);
 
             if (shield.Length > 0)
             {
@@ -67,6 +70,10 @@ internal static class BannerRenderer
             else if (text == descriptionRow)
             {
                 AppendText(color, WordmarkRenderer.Description, ColorGradient.Description);
+            }
+            else if (text == versionRow)
+            {
+                AppendText(color, layout.VersionText, ColorGradient.Attribution);
             }
             else if (full && text == attributionRow)
             {

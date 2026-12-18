@@ -11,7 +11,8 @@ internal static class Command
     private const string Help = """
         EastGuard · Personal Coding Standard 1.0
 
-        eastguard analyze <file.cs|file.razor|project.csproj|solution.sln[x]> [--profile roles.json] [--full] [--no-save]
+        eastguard analyze [file.cs|file.razor|project.csproj|solution.sln[x]] [--profile roles.json] [--full] [--no-save]
+                          [--report path.html] [--no-open] [--text | --json] [--file-scores]
                           [--experimental-naming | --no-experimental-naming]
         eastguard show [--run latest|id] [--rule ID] [--file text] [--project text]
                        [--symbol text] [--kind violation|review] [--limit N] [--offset N]
@@ -28,13 +29,17 @@ internal static class Command
         All commands support --json. Runs are stored per working directory or in --store <folder>.
         Banner options: --no-banner, --quiet, --no-color, --banner-mode auto|full|compact|minimal,
                         --banner-aspect-ratio <cell height / width>
-        Analyze reuses <target>.egsettings.json or <target>.egsettings.
+        Analyze looks for one .sln or .slnx in the current folder, then one .csproj if no solution exists.
+        It reuses <target>.egsettings.json or <target>.egsettings.
         For project and solution naming reviews, the flag overrides EASTGUARD_EXPERIMENTAL_NAMING
         and then .egconfig ({"experimentalNaming": true}). Default off. See rules --all.
         Interactive analysis offers to create a profile for ARK-02 when one is missing.
         Use --analyzer-graph <name.eastguard.graph.xml> to export the evaluated graph for the IDE analyzer.
         Use --file-scores with analyze or show to list EG alignment by file.
         Use --report <path.html> with analyze or show to export the entire scan as interactive HTML.
+        Analyze defaults to eastguard-report.html in the run store and opens it in interactive sessions.
+        Use --no-open to skip the browser. Use --text for terminal output only.
+        --json, --file-scores and --analyzer-graph skip the default HTML export.
         Use --no-progress with analyze to hide the interactive spinner.
         Analyze trusted projects only. MSBuild and source generators can run project code.
         """;

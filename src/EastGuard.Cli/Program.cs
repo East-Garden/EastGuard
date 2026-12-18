@@ -1,6 +1,5 @@
 using System.Globalization;
 using EastGuard.Cli.Banner;
-using EastGuard.Cli.Updates;
 
 namespace EastGuard.Cli;
 
@@ -27,7 +26,11 @@ internal static class Program
 
             var prompt = ProfilePrompt.ForConsole();
             var result = await Command.ExecuteAsync(options, Console.Out, prompt, cancellation.Token);
-            await UpdateNotice.TryWriteAsync(options, cancellation.Token);
+
+            if (!cancellation.IsCancellationRequested)
+            {
+                ReportBrowser.TryOpen(options);
+            }
 
             return result;
         }

@@ -23,15 +23,21 @@ pre-install `currentVersion`, `latestVersion`, `updateAvailable`, `canUpdate`, `
 case confirms the handoff only. Check the log for completion or failure. Explicit check and
 installation errors exit 2. A successful check exits 0 even when a newer release exists.
 
-During interactive use, installed copies check for updates after a command and write notices to
-standard error. GitHub receives a request for release metadata without any source, paths or findings.
-EastGuard records the last attempt in `EastGuard/last-update-check` under local application data.
+The startup banner shows the same version as `eastguard version`. During interactive use, installed
+copies also display a newer stable version in the banner when available. Run `eastguard update` to install it.
+GitHub receives a request for release metadata without any source, paths or findings.
+EastGuard caches the latest version and last attempt in `EastGuard/last-update-check` under local application data.
 It waits 24 hours between attempts, including after a network failure. Automatic checks use a
 two-second timeout and leave the original exit code unchanged. CI, redirected streams, `--quiet`,
-`--json`, version and update commands skip this check. Set `EASTGUARD_NO_UPDATE_CHECK=1` for
+`--no-banner`, `--json`, version and update commands skip this check. Set `EASTGUARD_NO_UPDATE_CHECK=1` for
 offline use. Explicit update commands still contact GitHub.
 
 ## Choose an input
+
+Run `eastguard analyze` from a trusted folder to select its single `.sln` or `.slnx` file.
+If there is no solution, EastGuard looks for a single `.csproj` in the same folder.
+It skips subfolders. If there are multiple candidates at the selected level or no matches,
+the command exits with code 2. Pass an explicit path to skip discovery.
 
 | Input | What EastGuard checks |
 | --- | --- |
@@ -126,7 +132,7 @@ For a workspace, the spinner shows which project is compiling and how many docum
 has reached in that project. Each target variant counts separately. The line clears before the
 report appears. Very short runs may finish before the first frame.
 
-Use `eastguard analyze ./App.slnx --no-progress` to hide the spinner and keep the text report.
+Use `eastguard analyze ./App.slnx --no-progress` to hide the spinner without changing the report format.
 EastGuard also skips progress for `--json`, redirected output or error streams, CI and `TERM=dumb`.
 
 ## Inspect findings and rules
@@ -241,6 +247,19 @@ check and failure counts, and raw violation and review totals. Filters and pagin
 application score and JSON alignment data unchanged.
 
 ### Explore the HTML report
+
+By default, `analyze` writes `eastguard-report.html` in the [run store](#manage-local-history)
+and prints its location. Each default export replaces the previous HTML file in that store.
+Use `--report` to keep a separate copy. With `--no-save` the HTML file is still written.
+Use `--no-save --text` to skip both history and HTML.
+
+In an interactive terminal, `analyze` opens the finished report in your default browser.
+Use `--no-open` to export without launching a browser. CI, redirected streams, `TERM=dumb`,
+`--quiet`, `--json` and `show` also skip the browser. If the browser fails to start,
+open the printed path manually. The analysis exit code stays the same.
+
+`--text` selects plain terminal output. `--json`, `--file-scores` and `--analyzer-graph` also
+skip the default export, and can be combined with an explicit `--report`.
 
 `--report <path.html>` writes the whole scan, including all findings, even when `show` filters or
 pages the terminal results. EastGuard creates parent directories and replaces an existing report.

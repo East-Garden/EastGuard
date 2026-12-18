@@ -27,6 +27,7 @@ public sealed class BannerTests
         var cell = new CellSize(width, height);
         var terminal = new TerminalCapabilities(columns, 25, true, ColorMode.TrueColor);
         var layout = BannerLayout.Select(BannerMode.Auto, terminal, cell.AspectRatio);
+        layout = layout.WithVersion(terminal, "1.0.0", "1.10.0");
         var rendered = BannerRenderer.Render(layout, cell.AspectRatio, terminal.Color);
         var plain = Regex.Replace(rendered, @"\x1b\[[0-9;]*m", "");
         var rows = plain.Split(Environment.NewLine);
@@ -34,9 +35,28 @@ public sealed class BannerTests
         Assert.Equal((double)height / width, cell.AspectRatio);
         Assert.All(rows, row => Assert.True(row.Length < columns, $"Line uses {row.Length} of {columns} columns."));
         Assert.Contains(WordmarkRenderer.Description, plain, StringComparison.Ordinal);
+        Assert.Contains("v1.0.0", plain);
+        Assert.Contains("v1.10.0 available", plain);
         Assert.Equal(layout.Mode == BannerMode.Full, plain.Contains(WordmarkRenderer.Attribution, StringComparison.Ordinal));
         Assert.EndsWith("\u001b[39m", rendered, StringComparison.Ordinal);
         Assert.DoesNotContain("\u001b[48;", rendered, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(120, "1.10.0", "EastGuard v1.0.0  |  v1.10.0 available  |  eastguard update")]
+    [InlineData(35, "1.10.0", "EastGuard v1.0.0 -> v1.10.0")]
+    [InlineData(35, null, "EastGuard v1.0.0")]
+    [InlineData(10, null, "EastGuard\nv1.0.0")]
+    public void Render_Minimal_FitsVersionAndUpdateInAvailableSpace(int columns, string? available, string expected)
+    {
+        var terminal = new TerminalCapabilities(columns, 25, Unicode: true, ColorMode.Monochrome);
+        var layout = BannerLayout.Select(BannerMode.Minimal, terminal, 2);
+        layout = layout.WithVersion(terminal, "1.0.0", available);
+
+        var rendered = BannerRenderer.Render(layout, 2, terminal.Color);
+
+        var normalized = rendered.ReplaceLineEndings("\n");
+        Assert.Equal(expected, normalized);
     }
 
     [Theory]

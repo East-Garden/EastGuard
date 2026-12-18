@@ -13,6 +13,7 @@ internal sealed record Options(string Command, string Argument)
     public string? Profile { get; init; }
     public string? AnalyzerGraph { get; init; }
     public string? ReportPath { get; init; }
+    public bool NoOpen { get; init; }
     public bool FileScores { get; init; }
     public string? File { get; init; }
     public string? Project { get; init; }
@@ -43,7 +44,7 @@ internal sealed record Options(string Command, string Argument)
             "analyze" =>
             [
                 "--store", "--full", "--no-save", "--profile", "--no-progress", "--analyzer-graph",
-                "--experimental-naming", "--no-experimental-naming", "--report", "--file-scores"
+                "--experimental-naming", "--no-experimental-naming", "--report", "--file-scores", "--text", "--no-open"
             ],
             "show" =>
             [
@@ -58,14 +59,14 @@ internal sealed record Options(string Command, string Argument)
             _ => throw new ArgumentException("Unknown command. See eastguard --help.")
         };
 
-        var argument = "";
+        string? argument = null;
         var values = new Dictionary<string, string>();
 
         for (var index = 1; index < args.Length; index++)
         {
             var key = args[index];
 
-            if (!key.StartsWith("--") && argument == "" && command is "analyze" or "compare" or "explain")
+            if (!key.StartsWith("--") && argument == null && command is "analyze" or "compare" or "explain")
             {
                 argument = key;
 
@@ -82,7 +83,7 @@ internal sealed record Options(string Command, string Argument)
 
             if (key is "--json" or "--file-scores" or "--all" or "--full" or "--no-save" or "--quiet" or "--no-banner"
                 or "--no-color" or "--no-progress" or "--experimental-naming" or "--no-experimental-naming"
-                or "--check")
+                or "--check" or "--text" or "--no-open")
             {
                 values.Add(key, "");
 
@@ -97,6 +98,11 @@ internal sealed record Options(string Command, string Argument)
             }
 
             values.Add(key, args[index]);
+        }
+
+        if (command == "analyze" && argument == null)
+        {
+            argument = AnalysisTarget.Discover(Environment.CurrentDirectory);
         }
 
         if (command is "analyze" or "compare" or "explain" && string.IsNullOrWhiteSpace(argument))
@@ -145,21 +151,38 @@ internal sealed record Options(string Command, string Argument)
             RuleCatalog.Current.GetRule(rule);
         }
 
-        return new Options(command, argument)
+        var store = values.GetValueOrDefault("--store") ?? RunStore.DefaultDirectory();
+        var json = values.ContainsKey("--json");
+        var text = values.ContainsKey("--text");
+        var fileScores = values.ContainsKey("--file-scores");
+
+        if (text && (json || reportPath != null))
         {
-            Store = values.GetValueOrDefault("--store") ?? RunStore.DefaultDirectory(),
+            throw new ArgumentException("Use --text without --json or --report.");
+        }
+
+        if (command == "analyze" && reportPath == null && !json && !text && !fileScores && analyzerGraph == null)
+        {
+            var directory = Path.GetFullPath(store);
+            reportPath = Path.Combine(directory, "eastguard-report.html");
+        }
+
+        return new Options(command, argument ?? "")
+        {
+            Store = store,
             Run = values.GetValueOrDefault("--run", "latest"),
             Rule = rule,
             Profile = values.GetValueOrDefault("--profile"),
             AnalyzerGraph = analyzerGraph,
             ReportPath = reportPath,
-            FileScores = values.ContainsKey("--file-scores"),
+            NoOpen = values.ContainsKey("--no-open"),
+            FileScores = fileScores,
             File = values.GetValueOrDefault("--file"),
             Project = values.GetValueOrDefault("--project"),
             Symbol = values.GetValueOrDefault("--symbol"),
             Kind = kind,
             Page = new Page(offset, limit),
-            Json = values.ContainsKey("--json"),
+            Json = json,
             Full = values.ContainsKey("--full"),
             ExperimentalNaming = naming || disableNaming ? naming : null,
             NoSave = values.ContainsKey("--no-save"),

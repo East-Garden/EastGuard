@@ -22,7 +22,10 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
         context.RegisterCompilationStartAction(start =>
         {
             var naming = NamingEnabled(start.Options, start.CancellationToken);
-            start.RegisterSemanticModelAction(document => AnalyzeDocument(document, naming));
+            var properties = start.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
+            properties.TryGetValue("build_property.EastGuardProjectOutputs", out var outputs);
+            var projects = new ProjectAssemblies(start.Compilation, outputs);
+            start.RegisterSemanticModelAction(document => AnalyzeDocument(document, naming, projects));
         });
         context.RegisterAdditionalFileAction(AnalyzeComponent);
         context.RegisterCompilationAction(AnalyzeProject);
@@ -47,7 +50,7 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
             NamingSettings.ReadConfig(config.ToString()) == true;
     }
 
-    private static void AnalyzeDocument(SemanticModelAnalysisContext context, bool naming)
+    private static void AnalyzeDocument(SemanticModelAnalysisContext context, bool naming, ProjectAssemblies projects)
     {
         var token = context.CancellationToken;
         var model = context.SemanticModel;
@@ -68,7 +71,7 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
             .Concat(ReviewChecks.Analyze(root, token))
             .Concat(DocumentChecks.Analyze(root, text, style, projectPath, rootNamespace, token))
             .Concat(LinqCheck.Analyze(root, model, token))
-            .Concat(SemanticChecks.Analyze(root, model, token));
+            .Concat(SemanticChecks.Analyze(root, model, token, projects));
         var language = ((CSharpParseOptions)tree.Options).LanguageVersion;
 
         foreach (var observation in observations)

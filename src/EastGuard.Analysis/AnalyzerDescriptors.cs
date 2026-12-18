@@ -23,7 +23,7 @@ internal static class AnalyzerDescriptors
             foreach (var check in group.Checks ?? [])
             {
                 var existingWarning = string.CompareOrdinal(check.Id, "EG0010") <= 0;
-                var review = group.ReviewOnly || group.Classification == "S";
+                var review = check.ReviewOnly || group.ReviewOnly || group.Classification == "S";
                 var severity = review && !existingWarning ? DiagnosticSeverity.Info : DiagnosticSeverity.Warning;
                 var message = group.Status == "experimental" ? "{0}" : check.Message + "{0}";
                 descriptors.Add(check.Id, new DiagnosticDescriptor(
@@ -69,6 +69,9 @@ internal static class AnalyzerDescriptors
     {
         [DataMember(Name = "id")]
         public string Id { get; set; } = "";
+
+        [DataMember(Name = "reviewOnly")]
+        public bool ReviewOnly { get; set; }
 
         [DataMember(Name = "message")]
         public string Message { get; set; } = "";

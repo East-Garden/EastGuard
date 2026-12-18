@@ -49,7 +49,7 @@ Varje rad motsvarar en originalrubrik. Grupperade ID:n bedöms tillsammans efter
 | MET-01 | M | Låt kontrollflödet styra vad som hör ihop | Avgör om en detalj skymmer flödet. |
 | MET-02 | S | Välj argument utifrån vad metoden behöver från varje objekt | Spåra flera argument från samma objekt. Bedöm mottagarens behov. |
 | MET-03 | S | Markera privata metoder som static när det är möjligt | Kontrollera privata metoders instansberoenden. Undanta t.ex. nödvändig instansbindning. |
-| MET-04 | S | Visa kontrollflödet och namnge mellanresultat | Hitta nästlade anrop och Find utan synlig hantering. Bedöm tydlighet. |
+| MET-04 | S | Visa kontrollflödet och namnge mellanresultat | Ursprunglig nivå S. Från 2026-12-18 gäller P i EastGuard. Namnge metodresultat före anrop och konstruktorer. Verifiera undantag för tekniska värden, konverteringar, testavläsningar och ramverksuttryck. Granska osäkra fall. |
 | MET-05 | S | Gruppera parametrar efter betydelse | Kräv känd pagineringstyp. Visa 4–5 parametrar som signal utan fast max. |
 
 ## 6. Namngivning

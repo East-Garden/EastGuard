@@ -22,7 +22,7 @@ public sealed class CatalogTests
         Assert.Equal(264, catalog.Groups.Length);
         Assert.Equal(271, ids.Count);
         Assert.Distinct(ids);
-        Assert.Equal(158, checks.Count);
+        Assert.Equal(159, checks.Count);
         Assert.Equal(3, catalog.Experimental.Length);
         var extra = catalog.Experimental
             .SelectMany(g => g.Checks)

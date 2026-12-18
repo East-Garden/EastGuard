@@ -52,9 +52,6 @@ public sealed class ReviewTests
     [InlineData("MET-02",
         "class C { void Run() { Run(a.Id,a.Name); } }",
         "class C { void Run() { Run(a.Id,b.Name); } }")]
-    [InlineData("MET-04",
-        "class C { void Run() { Run(Get()); } }",
-        "class C { void Run() { Run(item.Id); } }")]
     [InlineData("LINQ-03",
         "class C { void Run() { xs.Select(x => { Run(); return x; }); } }",
         "class C { void Run() { xs.Select(x => { return x; }); } }")]

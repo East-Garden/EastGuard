@@ -30,7 +30,7 @@ public sealed class AnalyzerTests
             var group = Assert.Single(groups, candidate => candidate.Checks.Any(check => check.Id == descriptor.Id));
             var check = Assert.Single(group.Checks, candidate => candidate.Id == descriptor.Id);
             Assert.True(descriptor.IsEnabledByDefault);
-            var review = group.ReviewOnly || group.Classification == "S";
+            var review = check.ReviewOnly || group.ReviewOnly || group.Classification == "S";
             var severity = review && string.CompareOrdinal(descriptor.Id, "EG0010") > 0
                 ? DiagnosticSeverity.Info
                 : DiagnosticSeverity.Warning;

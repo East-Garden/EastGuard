@@ -25,8 +25,9 @@ Other SDKs, older project formats, and IDE hosts need separate compatibility tes
 4. `EastGuard.Tests` exercises observable outcomes with xUnit. The CLI exposes internals to this
    test assembly. `Verify-Tool.ps1` invokes the locally installed package in separate processes.
 
-All implementation and documentation use English. The canonical rule IDs and the external standard
-remain unchanged. Synthetic examples intentionally include invalid code. Framework callbacks are
+All implementation and documentation use English. The canonical rule IDs remain stable. The approved
+MET-04 amendment is documented in the source archive. Synthetic examples intentionally include
+invalid code. Framework callbacks are
 used for cancellation, LINQ, and xUnit. No style exemption is configured for EastGuard itself.
 
 ## IDE quick actions
@@ -156,12 +157,12 @@ in English. The hash detects changes in the source, not translation errors.
 
 VAR-02 is a signal because replacing collection construction can change the concrete type or constructor
 behavior. FMT-07 and FMT-09 own the trailing comma and blank line before return, respectively.
-FMT-06 reviews initializer layout and FMT-08 checks adjacent control flow. Current technical classification gives 15 A, 22 P, 134 S
+FMT-06 reviews initializer layout and FMT-08 checks adjacent control flow. Current technical classification gives 15 A, 23 P, 133 S
 and 100 M. This assessment changes no requirements in the personal standard.
 
 ### Boundaries
 
-The 158 active IDs include narrow checks. Review signals based on identifier suffixes, attribute
+The 159 active IDs include narrow checks. Review signals based on identifier suffixes, attribute
 names and call shapes can match unrelated frameworks. For example, an `ItemRepository` method
 with `Add` and no direct save prompts a DB-05 review even when a helper completes the transaction.
 The check does not trace the helper. Confirm ownership, framework identity, side effects and runtime
@@ -210,6 +211,36 @@ behavior before acting. Test-specific candidates generally need a recognized met
   The Roslyn host supplies one compilation at a time, so the analyzer uses an exported snapshot
   of these evaluated edges and matches it by project path and target framework. Regenerate the
   snapshot when the graph inputs change. The evidence concerns project reachability.
+
+### MET-04 argument classification
+
+[SemanticChecks](../src/EastGuard.Analysis/Rules/SemanticChecks.cs) visits arguments in its existing
+document traversal. [NestedCallCheck](../src/EastGuard.Analysis/Rules/NestedCallCheck.cs) unwraps
+direct results before asking Roslyn for symbols. It inspects operations only for potential exemptions.
+The two hosts share this decision, the diagnostic span and the catalog. No bound result enters
+the syntax cache. The group is P. The per-check `reviewOnly` flag keeps EG0120 informational,
+while EG0341 contributes to alignment. `syntaxReview` enables review on standalone files without
+giving scoring credit for a semantic check.
+
+[ProjectAssemblies](../src/EastGuard.Analysis/Rules/ProjectAssemblies.cs) collects the current assembly
+and compilation references once per compilation. For compiler builds, the packaged props expose the
+full output and reference assembly paths of resolved project references through a compiler-visible
+property. Exact matches to PE references add the corresponding Roslyn assembly symbols. File-only
+libraries without that evidence remain external. Missing build metadata can therefore leave a review.
+No namespace, path prefix or organizational naming convention establishes ownership.
+
+[NestedCallContracts](../src/EastGuard.Analysis/Rules/NestedCallContracts.cs) normalizes reduced
+extension methods and constructed generics through their original definitions at the call site.
+Contracts use declaring type, signature, assembly name and public key token. See the
+[decision order and signatures](Usage.md#met-04-argument-calls). The test suite uses real xUnit
+and FakeItEasy metadata and an unsigned imitation. The package smoke test checks a project reference.
+
+Project additions could use the existing `.egconfig` transport with an exact assembly identity,
+a documentation member ID including parameter types and generic arity, and a restricted context.
+A name or namespace alone could silently approve unrelated overloads. The current reader only
+supports naming settings and its precedence depends on a naming switch. No project override is
+enabled for MET-04. Add verified contracts centrally with paired tests until both hosts can consume
+and validate the same independent configuration.
 
 ### Method naming
 

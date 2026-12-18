@@ -1,6 +1,6 @@
 {
   "standard": "1.0",
-  "sourceSha256": "F5EFE28AE2E5C8D6F793C120BE4FE1D4ACE9ACE3AC89BE5D6A7FC8542622A92A",
+  "sourceSha256": "0676EDF76FFE66FA60BFF8622E5211F4E1B6AB45FE779E3364CE25444BB820BA",
   "experimental": [
     {
       "ids": ["EXP-NAM-001"],
@@ -410,21 +410,27 @@
         "MET-04"
       ],
       "title": "Make control flow explicit and name intermediate results",
-      "classification": "S",
-      "method": "Find nested calls and Find results without visible handling. Assess clarity.",
+      "classification": "P",
+      "method": "Bind each method result passed to a method or constructor. Classify the inner call once.",
       "status": "partial",
-      "scope": "syntax",
-      "reviewOnly": true,
-      "exceptions": "Check project conventions and the standard guidance below. A candidate alone cannot establish a violation.",
-      "limitations": "Review a nested call used directly as an argument. C# syntax only. Verify symbol identity and intent.",
-      "action": "Prefer an explicit `if` for an absent `Find` result. Use a successful `Get` result directly. Give a method result a descriptive name before passing it on. Pass a self-explanatory property directly.",
+      "scope": "semantic",
+      "syntaxReview": true,
+      "exceptions": "Verified simple time factories, scalar conversions and test observations, plus FakeItEasy argument matchers in CallTo.",
+      "limitations": "Unknown contracts or incomplete binding require review. Receiver chains alone are outside this check. Review naming and control flow separately.",
+      "action": "Give each result a descriptive local name before passing it on. Preserve evaluation order and await asynchronous work separately.",
       "tests": "xUnit",
       "canFix": true,
       "checks": [
         {
           "id": "EG0120",
-          "message": "Review a nested call used directly as an argument.",
-          "reason": "Find nested calls and Find results without visible handling. Assess clarity."
+          "reviewOnly": true,
+          "message": "Review this argument call for a MET-04 exception.",
+          "reason": "The binding, method contract or argument simplicity could not be verified."
+        },
+        {
+          "id": "EG0341",
+          "message": "Name this method result before passing it as an argument.",
+          "reason": "Project code, asynchronous work and multiple levels of argument calls hide separate steps."
         }
       ]
     },

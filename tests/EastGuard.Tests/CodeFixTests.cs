@@ -42,8 +42,9 @@ public sealed class CodeFixTests
         ["EG0115", "class ItemRepository { int? GetCount() => null; }", "FindCount()"],
         ["EG0116", "class ItemRepository { int Get(int id) => id; }", "GetById(int id)"],
         ["EG0119", "class C { private int M() => 5; }", "private static int M()"],
-        ["EG0120", "class C { void M() { M2(F()); } int F() => 3; void M2(int n) {} }", "M2(fResult)"],
-        ["EG0120", "partial class C { partial void Consume(int x); partial void Consume(int x) {} " +
+        ["EG0120", "class C { void M() { Use(System.Math.Abs(-2)); } void Use(int n) {} }", "Use(absResult)"],
+        ["EG0341", "class C { void M() { M2(F()); } int F() => 3; void M2(int n) {} }", "M2(fResult)"],
+        ["EG0341", "partial class C { partial void Consume(int x); partial void Consume(int x) {} " +
             "int Compute() => 3; void M() { Consume(Compute()); } }", "Consume(computeResult);"],
         ["EG0124", "class C { int M() { var ctx = 3; return ctx; } }", "return context;"],
         ["EG0125", "using System; class C { Func<int,Func<int,int>> M() => a => b => a + b; }", "item => a + item"],
@@ -151,8 +152,8 @@ public sealed class CodeFixTests
     [InlineData("EG0004", "class C { void M() { if (true)\n#if !DEBUG\nreturn;\n#else\nM();\n#endif\n} }")]
     [InlineData("EG0005", "namespace A {} namespace B {}")]
     [InlineData("EG0119", "class C { int M() => 1; int N(C other) => other.M(); }")]
-    [InlineData("EG0120", "class C { bool More(int i) => true; int Next() => 0; void M() { while (More(Next())) {} } }")]
-    [InlineData("EG0120", "partial class C { partial void Consume(int x); int count; " +
+    [InlineData("EG0341", "class C { bool More(int i) => true; int Next() => 0; void M() { while (More(Next())) {} } }")]
+    [InlineData("EG0341", "partial class C { partial void Consume(int x); int count; " +
         "int Compute() => ++count; void M() { Consume(Compute()); } }")]
     [InlineData("EG0128", "class C { private int x, _x; }")]
     [InlineData("EG0124", "class C { void M() { var ctx = 1; { var context = 2; } } }")]

@@ -26,7 +26,7 @@ to surface incomplete analysis and keep judgment calls separate from violations.
 which checks ran and how much input they covered. Use `eastguard explain FMT-07` to inspect one check.
 
 The two original matrices have 262 rows and 271 IDs. EastGuard split two headings into separate
-entries, giving 264 groups. Totals by class stayed the same because two changes offset each other.
+entries, giving 264 groups. Initial totals by class stayed the same because two changes offset each other.
 
 | ID | Initial assessment | EastGuard decision |
 |---|---|---|
@@ -36,6 +36,13 @@ entries, giving 264 groups. Totals by class stayed the same because two changes 
 
 These are implementation decisions. The approved standard still governs meaning. A classification describes
 feasibility. Check the catalog's implementation status and the run's coverage before relying on a result.
+
+## MET-04 amendment · 18 December 2026
+
+The approved amendment to version 1.0 affects only MET-04. The original matrix column retains S
+for the historical assessment. The amended row records P in the live catalog. The current
+classification totals are 15 A, 23 P, 133 S and 100 M. The earlier texts remain in Git history.
+See the [current exceptions and diagnostic boundaries](../Usage.md#met-04-argument-calls).
 
 ## Provenance and verification
 

@@ -19,6 +19,12 @@ initial design and feasibility assessment. It includes a Swedish snapshot of thi
 | 0.2 · Rule extensions | FMT-07, FMT-09 and an opt-in project-level ARK-02 check. Paired migration exclusion. | Tests for exclusions, separate IDs, switches, graph reachability and missing roles. |
 | IDE integration | Roslyn analyzer package for every active CLI diagnostic, including Razor, project settings and an optional project graph snapshot. | Analyzer driver tests and a multi-project package smoke test. |
 
+## MET-04
+
+The approved 18 December amendment adds shared argument classification, a project reference
+check in the packaged analyzer smoke test and paired CLI and analyzer cases. See
+[diagnostic behavior](Usage.md#met-04-argument-calls) and [ownership](Architecture.md#met-04-argument-classification).
+
 ## IDE quick actions
 
 The analyzer package ships [quick actions](../README.md#ide-quick-actions) for selected C# findings.

@@ -9,7 +9,7 @@ internal sealed record Alignment(decimal? Score, int Checks, int Failed, FileAli
     {
         var canScore = run.Complete && run.Engine == AnalysisRun.GetEngine();
         var eligible = RuleCatalog.Current.Active
-            .Where(group => group.CanReportViolation)
+            .Where(group => group.CanReportViolation && (run.Scope != "syntax" || group.Scope != "semantic"))
             .SelectMany(group => group.Ids)
             .ToHashSet(StringComparer.Ordinal);
         var findings = run.Findings.ToLookup(finding => finding.File, StringComparer.Ordinal);

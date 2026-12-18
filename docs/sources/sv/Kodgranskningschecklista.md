@@ -9,6 +9,7 @@ Välj de avsnitt som berör ändringen. Följ ett verkligt användningsfall frå
 - [ ] Jag kan beskriva det ändrade beteendet, vem som berörs och vad som ska fungera precis som tidigare.
 - [ ] Ändringen följer projektets uttryckliga regler. Andras pågående arbete är bevarat och orelaterade ändringar har hållits utanför. (ARB-01, ARB-03, ARB-17)
 - [ ] Den som läser anropet kan följa villkor, fel, sidoeffekter och sparning i ordning. (KF-03, MET-04)
+- [ ] Metodresultat har beskrivande namn före andra anrop och konstruktorer, även vid await. Kontrollera typ och överlagring för enkla tekniska värden, standardkonverteringar och testavläsningar direkt i assertions. De saknar sidoeffekter, verksamhetslogik, ytterligare anrop, await, villkorsuttryck och tilldelningar. Testobjektet anropas separat. Deklarativa undantag följer verifierade ramverkskrav. (MET-04)
 - [ ] Föreslagna abstraktioner har ett konkret syfte. Regler som måste ge samma beslut delas på ett ställe. (KF-04 till KF-06, DRY-01)
 - [ ] Testerna skulle upptäcka den mest sannolika regressionen. Det framgår vilka kontroller som körts och vad som återstår. (TEST-01, TEST-44, TEST-50)
 

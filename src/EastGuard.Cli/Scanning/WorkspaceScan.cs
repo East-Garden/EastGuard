@@ -165,6 +165,8 @@ internal static class WorkspaceScan
 
         options.GlobalOptions.TryGetValue("build_property.RootNamespace", out var rootNamespace);
         ProjectReviews.Analyze(run, variant, compilation.Options);
+        options.GlobalOptions.TryGetValue("build_property.EastGuardProjectOutputs", out var outputs);
+        var projects = new ProjectAssemblies(compilation, outputs);
         var components = project.AdditionalDocuments
             .Where(d => d.FilePath?.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) == true)
             .ToArray();
@@ -196,7 +198,7 @@ internal static class WorkspaceScan
 
             var model = compilation.GetSemanticModel(unit.SyntaxTree);
             var style = FileStyle.FromProject(options.GetOptions(unit.SyntaxTree));
-            var input = new SourceInput(unit, variant, style, model, rootNamespace);
+            var input = new SourceInput(unit, variant, style, model, rootNamespace, projects);
             scan.Analyze(input, cancellationToken);
         }
 

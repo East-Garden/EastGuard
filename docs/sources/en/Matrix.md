@@ -50,7 +50,7 @@ manual or other verification (100). Feasibility alone gives no assurance that a 
 | MET-01 | M | Use control flow to decide what belongs together | Assess whether details obscure the flow. |
 | MET-02 | S | Choose arguments based on what the method needs from each object | Trace multiple arguments from the same object. Assess what the receiving method needs. |
 | MET-03 | S | Mark private methods static when possible | Check private methods for instance dependencies. Allow cases that require instance binding. |
-| MET-04 | S | Make control flow explicit and name intermediate results | Find nested calls and Find results without visible handling. Assess clarity. |
+| MET-04 | S | Make control flow explicit and name intermediate results | Originally S. Since 18 December 2026 EastGuard uses P. Name results before calls and constructors. Verify technical, conversion, assertion and framework contracts and review uncertainty. |
 | MET-05 | S | Group parameters by meaning | Require a known pagination type. Flag four or five parameters for review without imposing a maximum. |
 
 ## 6. Naming

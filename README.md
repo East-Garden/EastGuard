@@ -100,36 +100,6 @@ for the Windows handoff, offline use and JSON output. To move from a version wit
 download the new executable or use `dotnet tool update EastGuard.Cli --tool-path ./tools --source ./packages`
 with the downloaded package.
 
-## Terminal banner
-
-EastGuard shows a banner when standard output is an interactive terminal. It chooses the largest
-layout that fits the terminal, leaving the last column free to avoid wrapping. The full layout
-includes the shield, wordmark, description and attribution. Compact keeps the wordmark and
-description and includes a smaller shield when space permits. Minimal shows the EastGuard name.
-Terminals that report no usable dimensions or have fewer than 10 columns omit the banner.
-
-```powershell
-eastguard rules --banner-mode compact
-eastguard rules --banner-aspect-ratio 2.2
-eastguard rules --no-color
-eastguard rules --no-banner
-```
-
-Use `--banner-mode auto|full|compact|minimal` to set the largest layout allowed.
-`--banner-aspect-ratio` overrides detection with cell height divided by cell width. Use a
-decimal number from 0.5 to 8. EastGuard can measure the focused Windows Terminal pane automatically.
-If the pane cannot be measured and the terminal provides no physical cell dimensions, EastGuard
-estimates an 8 × 21 pixel cell in Windows Terminal and a 9 × 20 pixel cell in other terminals.
-The chosen ratio controls both the shield and the wordmark. For an optional session override,
-set `EASTGUARD_BANNER_ASPECT_RATIO`. The command-line option takes precedence.
-
-`--no-banner` and `--quiet` both suppress the startup banner while keeping the command's normal
-output. EastGuard also omits it for redirected standard output, CI and `--json`. Set `NO_COLOR` or
-pass `--no-color` for monochrome. The banner uses the terminal's existing background and supports
-true color, 256 colors, 16 colors and a text-only ASCII fallback.
-
-See [terminal implementation and host limits](docs/Architecture.md#terminal-banner).
-
 ## MET-04 argument calls
 
 The CLI and analyzer distinguish project and asynchronous calls (EG0341) from uncertain cases

@@ -79,10 +79,15 @@ public sealed class ProjectRoleProfileTests : IDisposable
         var prompt = new ProfilePrompt(input, output);
         var options = new Options("analyze", Target);
 
-        Assert.Null(await ProjectRoleProfile.SelectAsync(options with { Json = true }, prompt, CancellationToken.None));
-        Assert.Null(await ProjectRoleProfile.SelectAsync(options, null, CancellationToken.None));
+        var jsonOptions = options with { Json = true };
+        var jsonProfile = await ProjectRoleProfile.SelectAsync(jsonOptions, prompt, CancellationToken.None);
+        var unattended = await ProjectRoleProfile.SelectAsync(options, null, CancellationToken.None);
         var standalone = options with { Argument = source };
-        Assert.Null(await ProjectRoleProfile.SelectAsync(standalone, prompt, CancellationToken.None));
+        var fileProfile = await ProjectRoleProfile.SelectAsync(standalone, prompt, CancellationToken.None);
+
+        Assert.Null(jsonProfile);
+        Assert.Null(unattended);
+        Assert.Null(fileProfile);
         Assert.Equal("", output.ToString());
     }
 
@@ -105,7 +110,8 @@ public sealed class ProjectRoleProfileTests : IDisposable
         Assert.Equal(1, count);
         Assert.Equal("ARK-02", Assert.Single(run.Findings).Rule);
         Assert.Empty(run.Issues);
-        using var json = JsonDocument.Parse(await File.ReadAllTextAsync(DefaultProfile));
+        var profileText = await File.ReadAllTextAsync(DefaultProfile);
+        using var json = JsonDocument.Parse(profileText);
         var projects = json.RootElement.GetProperty("projects");
         Assert.Equal(4, projects.GetPropertyCount());
         Assert.Equal("startup", projects.GetProperty("Sample.Web.csproj").GetString());
@@ -121,14 +127,16 @@ public sealed class ProjectRoleProfileTests : IDisposable
         var run = new AnalysisRun { Target = Target, Scope = "workspace" };
 
         await profile.CreateAsync(solution, run, CancellationToken.None);
-        using var json = JsonDocument.Parse(await File.ReadAllTextAsync(DefaultProfile));
+        var profileText = await File.ReadAllTextAsync(DefaultProfile);
+        using var json = JsonDocument.Parse(profileText);
         var projects = json.RootElement.GetProperty("projects");
         Assert.Equal("presentation", projects.GetProperty("Sample.Web.csproj").GetString());
 
         const string edited = """{"projects":{"Sample.Web.csproj":"other"}}""";
         await File.WriteAllTextAsync(DefaultProfile, edited);
         await profile.CreateAsync(solution, run, CancellationToken.None);
-        Assert.Equal(edited, await File.ReadAllTextAsync(DefaultProfile));
+        var savedText = await File.ReadAllTextAsync(DefaultProfile);
+        Assert.Equal(edited, savedText);
     }
 
     public void Dispose()

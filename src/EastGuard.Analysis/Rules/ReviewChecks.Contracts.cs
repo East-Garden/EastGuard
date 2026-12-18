@@ -53,7 +53,10 @@ public static partial class ReviewChecks
                     Add(results, "EG0190", m.Identifier);
                 }
 
-                if (Unwrap(m.ReturnType) is NullableTypeSyntax nullable && Collection(nullable.ElementType))
+                var returnType = Unwrap(m.ReturnType);
+                var returnName = Name(returnType);
+
+                if (returnType is NullableTypeSyntax nullable && Collection(nullable.ElementType))
                 {
                     Add(results, "EG0185", m.Identifier);
                 }
@@ -76,7 +79,7 @@ public static partial class ReviewChecks
                 }
 
                 if (InType(m, "Repository") && m.Identifier.ValueText.StartsWith("Get", StringComparison.Ordinal) &&
-                    Unwrap(m.ReturnType) is NullableTypeSyntax)
+                    returnType is NullableTypeSyntax)
                 {
                     Add(results, "EG0115", m.Identifier);
                 }
@@ -87,7 +90,7 @@ public static partial class ReviewChecks
                     Add(results, "EG0116", m.Identifier);
                 }
 
-                if (InType(m, "Repository") && PublicContract(m) && Name(Unwrap(m.ReturnType)) == "List")
+                if (InType(m, "Repository") && PublicContract(m) && returnName == "List")
                 {
                     Add(results, "EG0146", m.Identifier);
                 }
@@ -121,13 +124,13 @@ public static partial class ReviewChecks
                     Add(results, "EG0199", m.Identifier);
                 }
 
-                if (InType(m, "Controller") && Name(Unwrap(m.ReturnType)).EndsWith("Dto", StringComparison.Ordinal) &&
-                    m.ParameterList.Parameters.Any(p => Name(p.Type) == Name(Unwrap(m.ReturnType))))
+                if (InType(m, "Controller") && returnName.EndsWith("Dto", StringComparison.Ordinal) &&
+                    m.ParameterList.Parameters.Any(p => Name(p.Type) == returnName))
                 {
                     Add(results, "EG0215", m.Identifier);
                 }
 
-                if (InType(m, "Controller") && Name(Unwrap(m.ReturnType)) is "ActionResult" or "IActionResult")
+                if (InType(m, "Controller") && returnName is "ActionResult" or "IActionResult")
                 {
                     Add(results, "EG0217", m.Identifier);
                 }

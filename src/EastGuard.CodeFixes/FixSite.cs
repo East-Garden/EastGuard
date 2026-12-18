@@ -56,7 +56,9 @@ internal sealed partial class FixSite
             return null;
         }
 
-        return new FixSite(context, diagnostic, root, await document.GetTextAsync(cancellation));
+        var text = await document.GetTextAsync(cancellation);
+
+        return new FixSite(context, diagnostic, root, text);
     }
 
     private void Offer(string title, Document changed)

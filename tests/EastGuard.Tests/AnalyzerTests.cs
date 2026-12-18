@@ -118,7 +118,8 @@ public sealed class AnalyzerTests
     public async Task AnalyzeDocument_CleanOrExcluded_ReturnsNoWarnings(
         string source, string path, LanguageVersion version)
     {
-        Assert.Empty(await AnalyzeAsync(source, path, version));
+        var diagnostics = await AnalyzeAsync(source, path, version);
+        Assert.Empty(diagnostics);
     }
 
     [Fact]
@@ -186,7 +187,8 @@ public sealed class AnalyzerTests
             new ArchitectureProject("Bridge.csproj", "Bridge", "net10.0", "Bridge", "other", [3]),
             new ArchitectureProject("App.csproj", "App", "net10.0", "App", "application", [])
         ]);
-        var graphFile = new InMemoryFile("Sample.eastguard.graph.xml", ArchitectureGraphFile.Write(graph));
+        var graphXml = ArchitectureGraphFile.Write(graph);
+        var graphFile = new InMemoryFile("Sample.eastguard.graph.xml", graphXml);
         var strict = new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary)
             .WithNullableContextOptions(NullableContextOptions.Enable)
             .WithGeneralDiagnosticOption(ReportDiagnostic.Error);

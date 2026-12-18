@@ -68,7 +68,8 @@ internal static class ConsoleBanner
             }
             else
             {
-                Console.WriteLine(BannerRenderer.Render(layout, ratio, terminal.Color));
+                var bannerText = BannerRenderer.Render(layout, ratio, terminal.Color);
+                Console.WriteLine(bannerText);
             }
         }
         catch (Exception)

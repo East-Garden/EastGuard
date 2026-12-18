@@ -34,23 +34,27 @@ public static class SyntaxChecks
             switch (node)
             {
                 case LocalFunctionStatementSyntax function:
-                    observations.Add(At("EG0001", function.Identifier));
+                    var localFunction = At("EG0001", function.Identifier);
+                    observations.Add(localFunction);
                     break;
                 case MemberDeclarationSyntax { Parent: InterfaceDeclarationSyntax } member:
                     if (FindImplementation(member) is SyntaxToken token)
                     {
-                        observations.Add(At("EG0002", token));
+                        var implementation = At("EG0002", token);
+                        observations.Add(implementation);
                     }
 
                     break;
                 case NamespaceDeclarationSyntax declaration:
-                    observations.Add(At("EG0005", declaration.NamespaceKeyword));
+                    var blockNamespace = At("EG0005", declaration.NamespaceKeyword);
+                    observations.Add(blockNamespace);
                     break;
                 case InitializerExpressionSyntax or CollectionExpressionSyntax
                     or AnonymousObjectCreationExpressionSyntax:
                     if (FormattingCheck.FindTrailingComma(node) is SyntaxToken comma)
                     {
-                        observations.Add(At("EG0009", comma));
+                        var trailingComma = At("EG0009", comma);
+                        observations.Add(trailingComma);
                     }
 
                     break;
@@ -58,17 +62,20 @@ public static class SyntaxChecks
                     FormattingCheck.CheckReturns(block, text, observations);
                     break;
                 case BaseTypeDeclarationSyntax { Parent: CompilationUnitSyntax } type when !hasGlobalType:
-                    observations.Add(At("EG0007", type.Identifier));
+                    var globalType = At("EG0007", type.Identifier);
+                    observations.Add(globalType);
                     hasGlobalType = true;
                     break;
                 case DelegateDeclarationSyntax { Parent: CompilationUnitSyntax } declaration when !hasGlobalType:
-                    observations.Add(At("EG0007", declaration.Identifier));
+                    var globalDelegate = At("EG0007", declaration.Identifier);
+                    observations.Add(globalDelegate);
                     hasGlobalType = true;
                     break;
                 case StatementSyntax or ElseClauseSyntax:
                     if (FindMissingBraces(node) is SyntaxToken keyword)
                     {
-                        observations.Add(At("EG0004", keyword));
+                        var missingBraces = At("EG0004", keyword);
+                        observations.Add(missingBraces);
                     }
 
                     break;

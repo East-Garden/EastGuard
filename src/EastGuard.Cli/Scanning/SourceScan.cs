@@ -59,8 +59,10 @@ internal sealed class SourceScan
         }
         else
         {
-            syntax = SyntaxChecks.Analyze(root, text, cancellationToken)
-                .Concat(ReviewChecks.Analyze(root, cancellationToken))
+            var checks = SyntaxChecks.Analyze(root, text, cancellationToken);
+            var reviews = ReviewChecks.Analyze(root, cancellationToken);
+            syntax = checks
+                .Concat(reviews)
                 .OrderBy(o => o.Start)
                 .ToArray();
         }
@@ -109,8 +111,9 @@ internal sealed class SourceScan
         }
         else
         {
-            var semantic = LinqCheck.Analyze(root, input.Model, cancellationToken)
-                .Concat(SemanticChecks.Analyze(root, input.Model, cancellationToken, input.Projects));
+            var linq = LinqCheck.Analyze(root, input.Model, cancellationToken);
+            var checks = SemanticChecks.Analyze(root, input.Model, cancellationToken, input.Projects);
+            var semantic = linq.Concat(checks);
 
             foreach (var observation in semantic)
             {
@@ -141,7 +144,9 @@ internal sealed class SourceScan
         var bytes = Encoding.Unicode.GetBytes(text.ToString());
         var hash = Convert.ToHexString(SHA256.HashData(bytes));
 
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(config + hash)));
+        var keyBytes = SHA256.HashData(Encoding.UTF8.GetBytes(config + hash));
+
+        return Convert.ToHexString(keyBytes);
     }
 
     private void AddFinding(

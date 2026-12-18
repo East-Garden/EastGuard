@@ -80,7 +80,8 @@ internal static class WorkspaceScan
 
             if (directory != null && !run.ProjectInventories.ContainsKey(directory))
             {
-                run.ProjectInventories.Add(directory, InputHash.Inventory(directory));
+                var inventory = InputHash.Inventory(directory);
+                run.ProjectInventories.Add(directory, inventory);
             }
 
             await AnalyzeProjectAsync(project, run, scan, projectProgress, cancellationToken);
@@ -121,7 +122,8 @@ internal static class WorkspaceScan
             // An additional file may already have supplied the naming setting for this run.
             if (document.FilePath is { } path && !run.Inputs.ContainsKey(path))
             {
-                run.Inputs.Add(path, InputHash.Read(path));
+                var documentHash = InputHash.Read(path);
+                run.Inputs.Add(path, documentHash);
             }
         }
     }
@@ -144,7 +146,8 @@ internal static class WorkspaceScan
         options.GlobalOptions.TryGetValue("build_property.TargetFramework", out var framework);
         var variant = new Runs.ProjectInfo(project.FilePath, project.Name, framework, project.DocumentIds.Count);
         run.Projects.Add(variant);
-        run.Inputs.TryAdd(project.FilePath, InputHash.Read(project.FilePath));
+        var projectHash = InputHash.Read(project.FilePath);
+        run.Inputs.TryAdd(project.FilePath, projectHash);
         RecordDocuments(project, run);
 
         var clock = Stopwatch.StartNew();

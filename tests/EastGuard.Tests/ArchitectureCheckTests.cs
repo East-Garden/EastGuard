@@ -36,7 +36,8 @@ public sealed class ArchitectureCheckTests : IDisposable
 
         Assert.Equal(1, count);
         Assert.Empty(_run.Issues);
-        Assert.Equal(InputHash.Read(Profile), _run.Inputs[Profile]);
+        var profileHash = InputHash.Read(Profile);
+        Assert.Equal(profileHash, _run.Inputs[Profile]);
         var finding = Assert.Single(_run.Findings);
         Assert.Equal("EG0011", finding.Id);
         Assert.Equal("ARK-02", finding.Rule);

@@ -33,7 +33,8 @@ public sealed class UpdateTests : IDisposable
     public async Task RunAsync_CheckOnly_ComparesStableReleaseWithoutDownloading(string current, bool expected)
     {
         var installation = new CliInstallation(NuGetVersion.Parse(current), _folder.FullName, null);
-        var handler = new ReleaseHandler(Metadata(Package));
+        var metadata = Metadata(Package);
+        var handler = new ReleaseHandler(metadata);
         using var http = new HttpClient(handler);
         var client = new GitHubReleaseClient(http, standalone: false);
         var options = Options.Parse(["update", "--check", "--json"]);
@@ -71,7 +72,8 @@ public sealed class UpdateTests : IDisposable
     [InlineData("EastGuard.Cli.1.9.0.nupkg")]
     public async Task GetLatestAsync_WrongAsset_RejectsMetadata(string name)
     {
-        using var http = new HttpClient(new ReleaseHandler(Metadata(name)));
+        var metadata = Metadata(name);
+        using var http = new HttpClient(new ReleaseHandler(metadata));
         var client = new GitHubReleaseClient(http, standalone: false);
 
         await Assert.ThrowsAsync<InvalidDataException>(() => client.GetLatestAsync(CancellationToken.None));
@@ -81,7 +83,8 @@ public sealed class UpdateTests : IDisposable
     public async Task RunAsync_UnsupportedInstall_RefusesBeforeDownload()
     {
         var installation = new CliInstallation(new NuGetVersion(1, 0, 0), null, null);
-        var handler = new ReleaseHandler(Metadata(Package));
+        var metadata = Metadata(Package);
+        var handler = new ReleaseHandler(metadata);
         using var http = new HttpClient(handler);
         var client = new GitHubReleaseClient(http, standalone: false);
         var options = Options.Parse(["update"]);
@@ -99,7 +102,8 @@ public sealed class UpdateTests : IDisposable
     {
         var path = Path.Combine(_folder.FullName, "cli");
         var installation = new CliInstallation(NuGetVersion.Parse(current), null, path);
-        var handler = new ReleaseHandler(Metadata(Executable));
+        var metadata = Metadata(Executable);
+        var handler = new ReleaseHandler(metadata);
         using var http = new HttpClient(handler);
         var client = new GitHubReleaseClient(http, standalone: true);
         var options = Options.Parse(["update"]);
@@ -117,7 +121,8 @@ public sealed class UpdateTests : IDisposable
         var path = Path.Combine(_folder.FullName, "renamed.exe");
         File.WriteAllText(path, "old");
         var installation = new CliInstallation(new NuGetVersion(1, 0, 0), null, path);
-        var handler = new ReleaseHandler(Metadata(Executable));
+        var metadata = Metadata(Executable);
+        var handler = new ReleaseHandler(metadata);
         using var http = new HttpClient(handler);
         var client = new GitHubReleaseClient(http, standalone: true);
         var options = Options.Parse(["update"]);
@@ -137,7 +142,8 @@ public sealed class UpdateTests : IDisposable
         var path = Path.Combine(_folder.FullName, "cli.exe");
         File.WriteAllText(path, "original");
         var installation = new CliInstallation(new NuGetVersion(1, 0, 0), null, path);
-        using var http = new HttpClient(new ReleaseHandler(Metadata(Executable), "corrupt"));
+        var metadata = Metadata(Executable);
+        using var http = new HttpClient(new ReleaseHandler(metadata, "corrupt"));
         var client = new GitHubReleaseClient(http, standalone: true);
         var options = Options.Parse(["update"]);
 
@@ -167,14 +173,16 @@ public sealed class UpdateTests : IDisposable
     {
         var options = Options.Parse(arguments.Split(' '));
 
-        Assert.Equal(expected, UpdateNotice.ShouldCheck(options, redirected, ci, disabled));
+        var shouldCheck = UpdateNotice.ShouldCheck(options, redirected, ci, disabled);
+        Assert.Equal(expected, shouldCheck);
     }
 
     [Fact]
     public async Task CheckAsync_SecondRunWithinDay_SkipsNetworkAndNotice()
     {
         var installation = new CliInstallation(new NuGetVersion(1, 0, 0), _folder.FullName, null);
-        var handler = new ReleaseHandler(Metadata(Package));
+        var metadata = Metadata(Package);
+        var handler = new ReleaseHandler(metadata);
         using var http = new HttpClient(handler);
         var client = new GitHubReleaseClient(http, standalone: false);
         using var error = new StringWriter();
@@ -217,10 +225,14 @@ public sealed class UpdateTests : IDisposable
             "tools", "net10.0", "any");
         var version = new NuGetVersion(1, 0, 0);
 
-        Assert.Equal(tools, CliInstallation.FindToolDirectory(path, shim, version));
-        Assert.Null(CliInstallation.FindToolDirectory(path, "dotnet", version));
-        Assert.Null(CliInstallation.FindToolDirectory(path, shim, new NuGetVersion(2, 0, 0)));
-        Assert.Null(CliInstallation.FindToolDirectory(tools, shim, version));
+        var installed = CliInstallation.FindToolDirectory(path, shim, version);
+        Assert.Equal(tools, installed);
+        var wrongShim = CliInstallation.FindToolDirectory(path, "dotnet", version);
+        Assert.Null(wrongShim);
+        var wrongVersion = CliInstallation.FindToolDirectory(path, shim, new NuGetVersion(2, 0, 0));
+        Assert.Null(wrongVersion);
+        var wrongPath = CliInstallation.FindToolDirectory(tools, shim, version);
+        Assert.Null(wrongPath);
     }
 
     [Fact]
@@ -240,7 +252,8 @@ public sealed class UpdateTests : IDisposable
 
     private static string Metadata(string name, string tag = "v1.10.0", bool draft = false, bool prerelease = false)
     {
-        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes("verified")));
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes("verified"));
+        var digest = Convert.ToHexString(hash);
 
         return $$"""
             {"tag_name":"{{tag}}","draft":{{JsonSerializer.Serialize(draft)}},

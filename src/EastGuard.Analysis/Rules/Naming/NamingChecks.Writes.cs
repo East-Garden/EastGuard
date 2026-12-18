@@ -31,10 +31,14 @@ public static partial class NamingChecks
         if (words.Length > 1 && words[0] == "current" && scope.ParameterCount == 0 &&
             scope.Returns.Count == 1 && Unwrap(scope.Returns[0]) is IIncrementOrDecrementOperation
                 { OperatorMethod: null, Target: IFieldReferenceOperation field } &&
-            IsThis(field.Instance) && !Incidental(Target(field.Field)) &&
-            Split(field.Field.Name).SequenceEqual(words.Skip(1)))
+            IsThis(field.Instance))
         {
-            return new Evidence($"changes {field.Field.Name} while returning the value", field);
+            var target = Target(field.Field);
+
+            if (!Incidental(target) && Split(field.Field.Name).SequenceEqual(words.Skip(1)))
+            {
+                return new Evidence($"changes {field.Field.Name} while returning the value", field);
+            }
         }
 
         if (!IsQuery(words))
@@ -49,8 +53,14 @@ public static partial class NamingChecks
                 : assignment;
         }
 
-        if (scope.Returns.Count != 1 ||
-            Unwrap(scope.Returns[0]) is not IMemberReferenceOperation returned || Incidental(Target(returned.Member)) ||
+        if (scope.Returns.Count != 1 || Unwrap(scope.Returns[0]) is not IMemberReferenceOperation returned)
+        {
+            return null;
+        }
+
+        var memberTarget = Target(returned.Member);
+
+        if (Incidental(memberTarget) ||
             returned.Instance is not IParameterReferenceOperation { Parameter.RefKind: RefKind.None } parameter ||
             !scope.IsExternal(parameter) || returned.Member is not (IFieldSymbol or IPropertySymbol) ||
             returned.Member is IPropertySymbol { IsIndexer: true })

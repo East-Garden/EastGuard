@@ -48,9 +48,14 @@ public static partial class NamingChecks
                     Property.Name: "Length", Property.ContainingType.SpecialType: SpecialType.System_Array,
                     Instance: IMemberReferenceOperation
                         { Type: IArrayTypeSymbol, Instance: IParameterReferenceOperation } items
-                } && !Incidental(Target(items.Member)))
+                })
             {
-                return new Evidence($"returns the length of {items.Member.Name}", result);
+                var target = Target(items.Member);
+
+                if (!Incidental(target))
+                {
+                    return new Evidence($"returns the length of {items.Member.Name}", result);
+                }
             }
 
             if (result is IFlowCaptureReferenceOperation &&

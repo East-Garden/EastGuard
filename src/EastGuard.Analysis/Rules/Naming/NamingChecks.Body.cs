@@ -165,16 +165,26 @@ public static partial class NamingChecks
                 return TryRecordOperation(binary.OperatorKind.ToString(), binary.Type);
             }
 
-            return result switch
+            if (result is IInvocationOperation call)
             {
-                IInvocationOperation call => TryRecordOperation(
-                    Target(call.TargetMethod), call.Instance?.Type ?? call.TargetMethod.ContainingType),
-                IUnaryOperation { OperatorMethod: null } unary =>
-                    TryRecordOperation(unary.OperatorKind.ToString(), unary.Type),
-                IMemberReferenceOperation member =>
-                    TryRecordOperation(Target(member.Member), member.Member.ContainingType),
-                _ => TryRecordOperation("value", result.Type)
-            };
+                var target = Target(call.TargetMethod);
+
+                return TryRecordOperation(target, call.Instance?.Type ?? call.TargetMethod.ContainingType);
+            }
+
+            if (result is IMemberReferenceOperation member)
+            {
+                var target = Target(member.Member);
+
+                return TryRecordOperation(target, member.Member.ContainingType);
+            }
+
+            if (result is IUnaryOperation { OperatorMethod: null } unary)
+            {
+                return TryRecordOperation(unary.OperatorKind.ToString(), unary.Type);
+            }
+
+            return TryRecordOperation("value", result.Type);
         }
 
         private bool AddCall(IInvocationOperation call)

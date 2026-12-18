@@ -45,7 +45,9 @@ internal static class Command
         ProfilePrompt? profilePrompt,
         CancellationToken cancellationToken)
     {
-        return await ExecuteAsync(Options.Parse(args), output, profilePrompt, cancellationToken);
+        var options = Options.Parse(args);
+
+        return await ExecuteAsync(options, output, profilePrompt, cancellationToken);
     }
 
     public static async Task<int> ExecuteAsync(

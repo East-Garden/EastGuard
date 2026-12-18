@@ -113,7 +113,8 @@ internal sealed record ProjectRoleProfile(string FilePath, bool Generate)
             .Distinct(comparer)
             .Order(StringComparer.Ordinal)
             .ToArray();
-        var hasPresentation = paths.Any(path => IsPresentation(GetSuffix(path)));
+        var suffixes = paths.Select(GetSuffix);
+        var hasPresentation = suffixes.Any(IsPresentation);
         var roles = new Dictionary<string, string>(comparer);
 
         foreach (var path in paths)
@@ -126,7 +127,9 @@ internal sealed record ProjectRoleProfile(string FilePath, bool Generate)
                 throw new InvalidDataException($"Project {path} cannot be expressed relative to the profile.");
             }
 
-            roles.Add(relative, InferRole(GetSuffix(path), hasPresentation));
+            var suffix = GetSuffix(path);
+            var role = InferRole(suffix, hasPresentation);
+            roles.Add(relative, role);
         }
 
         return roles;

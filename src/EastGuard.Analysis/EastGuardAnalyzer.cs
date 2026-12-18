@@ -67,11 +67,16 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
         var text = tree.GetText(token);
         options.GlobalOptions.TryGetValue("build_property.MSBuildProjectFullPath", out var projectPath);
         options.GlobalOptions.TryGetValue("build_property.RootNamespace", out var rootNamespace);
-        var observations = SyntaxChecks.Analyze(root, text, token)
-            .Concat(ReviewChecks.Analyze(root, token))
-            .Concat(DocumentChecks.Analyze(root, text, style, projectPath, rootNamespace, token))
-            .Concat(LinqCheck.Analyze(root, model, token))
-            .Concat(SemanticChecks.Analyze(root, model, token, projects));
+        var syntax = SyntaxChecks.Analyze(root, text, token);
+        var reviews = ReviewChecks.Analyze(root, token);
+        var document = DocumentChecks.Analyze(root, text, style, projectPath, rootNamespace, token);
+        var linq = LinqCheck.Analyze(root, model, token);
+        var semantic = SemanticChecks.Analyze(root, model, token, projects);
+        var observations = syntax
+            .Concat(reviews)
+            .Concat(document)
+            .Concat(linq)
+            .Concat(semantic);
         var language = ((CSharpParseOptions)tree.Options).LanguageVersion;
 
         foreach (var observation in observations)
@@ -86,7 +91,8 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
             var span = new TextSpan(observation.Start, observation.Length);
             var conflict = style.FindConflict(observation.Id);
             var detail = conflict == null ? "" : ". " + conflict;
-            context.ReportDiagnostic(Create(observation.Id, Location.Create(tree, span), detail));
+            var diagnostic = Create(observation.Id, Location.Create(tree, span), detail);
+            context.ReportDiagnostic(diagnostic);
         }
 
         if (naming)
@@ -94,8 +100,9 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
             foreach (var review in NamingChecks.Analyze(root, model, token))
             {
                 var evidence = review.Evidence.Select(span => Location.Create(tree, span));
-                context.ReportDiagnostic(Diagnostic.Create(AnalyzerDescriptors.ById[review.Id],
-                    Location.Create(tree, review.Identifier), evidence, properties: null, review.Message));
+                var diagnostic = Diagnostic.Create(AnalyzerDescriptors.ById[review.Id],
+                    Location.Create(tree, review.Identifier), evidence, properties: null, review.Message);
+                context.ReportDiagnostic(diagnostic);
             }
         }
     }
@@ -116,7 +123,8 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
         {
             var span = new TextSpan(observation.Start, observation.Length);
             var location = Location.Create(path, span, text.Lines.GetLinePositionSpan(span));
-            context.ReportDiagnostic(Create(observation.Id, location));
+            var diagnostic = Create(observation.Id, location);
+            context.ReportDiagnostic(diagnostic);
         }
     }
 
@@ -133,7 +141,8 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
 
         foreach (var id in ProjectChecks.Analyze(path, context.Compilation.Options))
         {
-            context.ReportDiagnostic(Create(id, location));
+            var diagnostic = Create(id, location);
+            context.ReportDiagnostic(diagnostic);
         }
 
         options.TryGetValue("build_property.TargetFramework", out var framework);
@@ -167,7 +176,8 @@ public sealed class EastGuardAnalyzer : DiagnosticAnalyzer
 
             foreach (var route in graph.FindApplicationRoutes(index, context.CancellationToken))
             {
-                context.ReportDiagnostic(Create("EG0011", location, route));
+                var diagnostic = Create("EG0011", location, route);
+                context.ReportDiagnostic(diagnostic);
             }
         }
     }

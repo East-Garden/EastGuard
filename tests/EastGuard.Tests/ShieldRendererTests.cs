@@ -59,7 +59,8 @@ public sealed class ShieldRendererTests
         var rootRow = nodeRows[0];
         Assert.Contains(nodeRows, row => CountRuns(row) == 2 && row.Length == rootRow.Length * 2);
         var leaves = nodeRows[^1];
-        Assert.Equal(4, CountRuns(leaves));
+        var runs = CountRuns(leaves);
+        Assert.Equal(4, runs);
         Assert.Equal(rootRow.Length * 4, leaves.Length);
     }
 

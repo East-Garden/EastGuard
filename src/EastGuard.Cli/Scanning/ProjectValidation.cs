@@ -61,7 +61,8 @@ internal static class ProjectValidation
 
             if (!run.Inputs.ContainsKey(file) && File.Exists(file))
             {
-                run.Inputs.Add(file, InputHash.Read(file));
+                var importHash = InputHash.Read(file);
+                run.Inputs.Add(file, importHash);
             }
         }
 

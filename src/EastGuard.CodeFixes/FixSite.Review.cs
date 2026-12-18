@@ -147,9 +147,15 @@ internal sealed partial class FixSite
     {
         if (property.Initializer?.Value is not ArrayCreationExpressionSyntax { Initializer: { } items } array ||
             model.GetTypeInfo(array, Cancellation) is not { Type: IArrayTypeSymbol { Rank: 1 } type } info ||
-            !SymbolEqualityComparer.Default.Equals(type, info.ConvertedType) ||
-            !White(Gap(array.Type.GetLastToken(), items.OpenBraceToken)) || !Plain(array.Type) ||
-            !White(Gap(array.NewKeyword, array.Type.GetFirstToken())))
+            !SymbolEqualityComparer.Default.Equals(type, info.ConvertedType))
+        {
+            return null;
+        }
+
+        var initializerGap = Gap(array.Type.GetLastToken(), items.OpenBraceToken);
+        var typeGap = Gap(array.NewKeyword, array.Type.GetFirstToken());
+
+        if (!White(initializerGap) || !Plain(array.Type) || !White(typeGap))
         {
             return null;
         }

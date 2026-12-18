@@ -50,7 +50,8 @@ internal static class BannerRenderer
 
                 for (var column = 0; column < line.Length; column++)
                 {
-                    color.Append(line[column], ColorGradient.At(column, layout.ShieldWidth));
+                    var shade = ColorGradient.At(column, layout.ShieldWidth);
+                    color.Append(line[column], shade);
                 }
 
                 if (showText)

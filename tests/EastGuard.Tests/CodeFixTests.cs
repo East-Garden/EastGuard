@@ -120,7 +120,8 @@ public sealed class CodeFixTests
     {
         using var workspace = new AdhocWorkspace();
         var document = CreateDocument(workspace, source);
-        var action = Assert.Single(await ActionsAsync(document, id));
+        var actions = await ActionsAsync(document, id);
+        var action = Assert.Single(actions);
         Assert.Equal(id, action.EquivalenceKey);
         var operations = await action.GetOperationsAsync(CancellationToken.None);
         var solution = Assert.Single(operations.OfType<ApplyChangesOperation>()).ChangedSolution;
@@ -136,7 +137,8 @@ public sealed class CodeFixTests
             Assert.Contains(expected, (await changed.GetTextAsync()).ToString());
         }
 
-        Assert.DoesNotContain(await DiagnosticsAsync(changed), d => d.Id == id);
+        var afterFix = await DiagnosticsAsync(changed);
+        Assert.DoesNotContain(afterFix, d => d.Id == id);
     }
 
     [Theory]
@@ -200,7 +202,10 @@ public sealed class CodeFixTests
     public async Task Register_UnsupportedShape_OffersNothing(string id, string source)
     {
         using var workspace = new AdhocWorkspace();
-        Assert.Empty(await ActionsAsync(CreateDocument(workspace, source), id));
+        var document = CreateDocument(workspace, source);
+        var actions = await ActionsAsync(document, id);
+
+        Assert.Empty(actions);
     }
 
     [Fact]
@@ -211,7 +216,8 @@ public sealed class CodeFixTests
         var other = first.Project.AddDocument("Other.cs",
             "using static Helpers; static class Helpers { public static int F() => 1; } partial class C { int Other() => F(); }");
 
-        Assert.Empty(await ActionsAsync(other.Project.GetDocument(first.Id)!, "EG0001"));
+        var actions = await ActionsAsync(other.Project.GetDocument(first.Id)!, "EG0001");
+        Assert.Empty(actions);
     }
 
     [Fact]
@@ -222,13 +228,15 @@ public sealed class CodeFixTests
         var other = original.Project.AddDocument("Caller.cs",
             "class Caller { int Read(C value) => value.UserID; string Text => \"UserID\"; }");
         var document = other.Project.GetDocument(original.Id)!;
-        var action = Assert.Single(await ActionsAsync(document, "EG0129"));
+        var actions = await ActionsAsync(document, "EG0129");
+        var action = Assert.Single(actions);
         var operations = await action.GetOperationsAsync(CancellationToken.None);
         var solution = Assert.Single(operations.OfType<ApplyChangesOperation>()).ChangedSolution;
         var caller = (await solution.GetDocument(other.Id)!.GetTextAsync()).ToString();
         Assert.Contains("value.UserId", caller);
         Assert.Contains("\"UserID\"", caller);
-        Assert.DoesNotContain(await DiagnosticsAsync(solution.GetDocument(document.Id)!), d => d.Id == "EG0129");
+        var diagnostics = await DiagnosticsAsync(solution.GetDocument(document.Id)!);
+        Assert.DoesNotContain(diagnostics, d => d.Id == "EG0129");
     }
 
     [Fact]
@@ -236,7 +244,8 @@ public sealed class CodeFixTests
     {
         using var workspace = new AdhocWorkspace();
         var before = CreateDocument(workspace, "class C { void M() { if (true) M(); } }");
-        var diagnostic = Assert.Single(await DiagnosticsAsync(before), d => d.Id == "EG0004");
+        var diagnostics = await DiagnosticsAsync(before);
+        var diagnostic = Assert.Single(diagnostics, d => d.Id == "EG0004");
         var after = before.WithText(SourceText.From("class C { void M() { if (true) { M(); } } }"));
         var context = new CodeFixContext(after, diagnostic, (_, _) => Assert.Fail("Stale fix"), CancellationToken.None);
         await new LayoutFixProvider().RegisterCodeFixesAsync(context);

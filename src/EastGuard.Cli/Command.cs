@@ -2,6 +2,7 @@ using System.Text.Json;
 using EastGuard.Cli.Catalog;
 using EastGuard.Cli.Runs;
 using EastGuard.Cli.Scanning;
+using EastGuard.Cli.Updates;
 
 namespace EastGuard.Cli;
 
@@ -18,6 +19,11 @@ internal static class Command
         eastguard rules [--all]
         eastguard checklist [--rule ID]
         eastguard explain <rule-id|diagnostic-id>
+        eastguard version | --version
+        eastguard update [--check]
+
+        Update checks GitHub Releases and installs the latest stable CLI. Use --check to preview only.
+        Set EASTGUARD_NO_UPDATE_CHECK=1 to disable automatic notices in interactive sessions.
 
         All commands support --json. Runs are stored per working directory or in --store <folder>.
         Banner options: --no-banner, --quiet, --no-color, --banner-mode auto|full|compact|minimal,
@@ -48,6 +54,11 @@ internal static class Command
         ProfilePrompt? profilePrompt,
         CancellationToken cancellationToken)
     {
+        if (options.Command is "update" or "version")
+        {
+            return await UpdateCommand.ExecuteAsync(options, output, cancellationToken);
+        }
+
         if (options.Command == "help")
         {
             output.WriteLine(Help);

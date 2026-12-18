@@ -16,11 +16,19 @@ dotnet restore EastGuard.slnx
 dotnet build EastGuard.slnx -c Release --no-restore -p:Version=$version
 dotnet test EastGuard.slnx -c Release --no-build
 dotnet run --project src/EastGuard.Cli -c Release --no-build -- analyze EastGuard.slnx --no-save
-dotnet pack src/EastGuard.Cli -c Release --no-build -o artifacts/packages -p:Version=$version
-./tests/Verify-Tool.ps1
+./scripts/Pack-Cli.ps1 -Version $version
+./tests/Verify-Tool.ps1 -Version $version
 dotnet pack src/EastGuard.Analysis -c Release --no-build -o artifacts/packages -p:Version=$version
 ./tests/Verify-Analyzer.ps1 -Version $version
 ```
+
+`./scripts/Pack-Cli.ps1` calculates the version from Git when you omit `-Version`. It builds
+`artifacts/packages/EastGuard.Cli.<version>.nupkg` and
+`artifacts/windows/EastGuard.Cli.<version>.win-x64.exe`. Use `-Distribution Tool` or
+`-Distribution Windows` for one format. CI checks the embedded version and update support
+of each packaged CLI with `--version --json`. Keep both filenames aligned with the
+[release client](../src/EastGuard.Cli/Updates/GitHubReleaseClient.cs). It matches the stable
+release tag, exact asset name and GitHub's SHA-256 digest.
 
 To try the package you built, install it with
 `dotnet tool install EastGuard.Cli --tool-path ./artifacts/tools --source ./artifacts/packages`.

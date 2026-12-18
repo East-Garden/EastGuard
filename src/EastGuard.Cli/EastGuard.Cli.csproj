@@ -10,6 +10,9 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <Description>Local Roslyn analysis for Personal Coding Standard 1.0</Description>
   </PropertyGroup>
+  <ItemGroup Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <AssemblyMetadata Include="EastGuardDistribution" Value="win-x64" />
+  </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Catalog/Rules.json" />
     <EmbeddedResource Include="Assets/eastguard-icon.svg" />

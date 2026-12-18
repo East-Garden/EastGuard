@@ -84,6 +84,22 @@ You can also set `EASTGUARD_EXPERIMENTAL_NAMING=true` before starting the CLI or
 Use `--no-experimental-naming` to turn them off for one CLI run.
 See [configuration order and limitations](docs/Usage.md#experimental-method-naming).
 
+## Update the CLI
+
+Installed copies check GitHub Releases once a day during interactive use. EastGuard only
+installs a release when you run `update`. Use the same executable you normally run.
+
+```sh
+eastguard --version
+eastguard update --check
+eastguard update
+```
+
+Set `EASTGUARD_NO_UPDATE_CHECK=1` to skip automatic checks. See the [update guide](docs/Usage.md#update-the-cli)
+for the Windows handoff, offline use and JSON output. To move from a version without this command,
+download the new executable or use `dotnet tool update EastGuard.Cli --tool-path ./tools --source ./packages`
+with the downloaded package.
+
 ## Terminal banner
 
 EastGuard shows a banner when standard output is an interactive terminal. It chooses the largest

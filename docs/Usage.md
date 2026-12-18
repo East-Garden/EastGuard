@@ -3,6 +3,34 @@
 Start with the [installation instructions](../README.md#get-started). The commands here assume
 `eastguard` is on your PATH. For a tool-path install, use the path to the executable instead.
 
+## Update the CLI
+
+Run `eastguard version` or `eastguard --version` to see the running version offline.
+`eastguard update --check` asks GitHub for the latest stable EastGuard release without downloading it.
+`eastguard update` checks again and installs only a newer version. Both commands support `--json`.
+The updater verifies the SHA-256 digest from GitHub before installation. It leaves analyzer
+references, settings and scan history alone.
+
+| How you run EastGuard | What happens when you run `update` |
+| --- | --- |
+| .NET global or `--tool-path` installation | The .NET SDK updates the installation that launched the command. On Windows, Windows PowerShell starts the SDK after EastGuard exits to release file locks. Wait a few seconds, then check `eastguard version`. The command prints the SDK log path. |
+| Windows x64 release executable | The new file keeps the same name and location. Rename the initial download to `eastguard.exe` for a stable command. A locked previous image can remain next to it as `*.exe.<id>.old`. You can remove that backup after all instances exit. |
+| Source checkout or local tool manifest | Use `update --check` for information. Update your checkout or manifest separately. |
+
+For automation, `version --json` returns `version` and `canUpdate`. Update JSON reports the
+pre-install `currentVersion`, `latestVersion`, `updateAvailable`, `canUpdate`, `updated` and
+`pendingLog`. A non-null `pendingLog` means Windows has scheduled the update. Exit 0 in that
+case confirms the handoff only. Check the log for completion or failure. Explicit check and
+installation errors exit 2. A successful check exits 0 even when a newer release exists.
+
+During interactive use, installed copies check for updates after a command and write notices to
+standard error. GitHub receives a request for release metadata without any source, paths or findings.
+EastGuard records the last attempt in `EastGuard/last-update-check` under local application data.
+It waits 24 hours between attempts, including after a network failure. Automatic checks use a
+two-second timeout and leave the original exit code unchanged. CI, redirected streams, `--quiet`,
+`--json`, version and update commands skip this check. Set `EASTGUARD_NO_UPDATE_CHECK=1` for
+offline use. Explicit update commands still contact GitHub.
+
 ## Choose an input
 
 | Input | What EastGuard checks |

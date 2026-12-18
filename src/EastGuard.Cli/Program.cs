@@ -1,5 +1,6 @@
 using System.Globalization;
 using EastGuard.Cli.Banner;
+using EastGuard.Cli.Updates;
 
 namespace EastGuard.Cli;
 
@@ -18,9 +19,22 @@ internal static class Program
         try
         {
             var options = Options.Parse(args);
-            await ConsoleBanner.TryWriteAsync(options, cancellation.Token);
 
-            return await Command.ExecuteAsync(options, Console.Out, ProfilePrompt.ForConsole(), cancellation.Token);
+            if (options.Command is not ("version" or "update"))
+            {
+                await ConsoleBanner.TryWriteAsync(options, cancellation.Token);
+            }
+
+            var result = await Command.ExecuteAsync(options, Console.Out, ProfilePrompt.ForConsole(), cancellation.Token);
+            await UpdateNotice.TryWriteAsync(options, cancellation.Token);
+
+            return result;
+        }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        {
+            Console.Error.WriteLine("The command timed out. Try again later.");
+
+            return 2;
         }
         catch (OperationCanceledException)
         {

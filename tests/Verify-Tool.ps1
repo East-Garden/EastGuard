@@ -1,4 +1,5 @@
 #requires -Version 7.0
+param([string]$Version)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $scenario = Join-Path $root "artifacts/verification/$([Guid]::NewGuid().ToString('N'))"
@@ -23,8 +24,15 @@ $originalNaming = $env:EASTGUARD_EXPERIMENTAL_NAMING
 Push-Location $scenario
 try {
     $env:EASTGUARD_EXPERIMENTAL_NAMING = $null
-    dotnet tool install EastGuard.Cli --tool-path $tools --source $packages
+    $selection = @()
+    if ($Version) { $selection = @('--version', $Version) }
+    dotnet tool install EastGuard.Cli --tool-path $tools --source $packages @selection
     if ($LASTEXITCODE) { throw 'Local installation failed.' }
+
+    $info = & $tool --version --json | ConvertFrom-Json
+    if ($LASTEXITCODE -or !$info.canUpdate -or !$info.version -or ($Version -and $info.version -ne $Version)) {
+        throw 'Expected an updatable tool with the packaged version.'
+    }
 
     $rules = & $tool rules --banner-mode full --banner-aspect-ratio 2.2 --json | ConvertFrom-Json
     if ($LASTEXITCODE -ne 0 -or !$rules.groups) { throw 'Expected a clean JSON rule catalog.' }

@@ -10,13 +10,13 @@ internal static class ConsoleBanner
         "TEAMCITY_VERSION", "BUILDKITE", "CIRCLECI", "TRAVIS", "APPVEYOR", "BITBUCKET_BUILD_NUMBER"
     ];
 
+    public static bool IsContinuousIntegration => CiVariables.Any(IsCiVariableSet);
+
     public static async Task TryWriteAsync(Options options, CancellationToken cancellationToken)
     {
         try
         {
-            var continuousIntegration = CiVariables.Any(IsCiVariableSet);
-
-            if (!TerminalCapabilities.ShouldShow(options, Console.IsOutputRedirected, continuousIntegration))
+            if (!TerminalCapabilities.ShouldShow(options, Console.IsOutputRedirected, IsContinuousIntegration))
             {
                 return;
             }

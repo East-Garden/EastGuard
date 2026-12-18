@@ -92,12 +92,13 @@ csharp_style_namespace_declarations = block_scoped
     dotnet restore Demo.slnx --source $packages -p:NuGetAudit=false -m:1
     if ($LASTEXITCODE) { throw 'Could not prepare the test projects.' }
 
-    $first = Invoke-EastGuardVerification @('analyze','Demo.slnx','--full','--report','scan.html')
+    $first = Invoke-EastGuardVerification @('analyze','--full','--report','scan.html')
     if ($first.alignment.files.Count -ne 2 -or $first.alignment.failed -ne 1 -or
         $first.alignment.score -ge 100 -or !(Select-String -Quiet -Path scan.html -Pattern 'EG alignment')) {
         throw 'Expected an interactive report and one scored failure across both client variants.'
     }
     if (Test-Path Demo.slnx.egsettings.json) { throw 'JSON analysis created a profile without consent.' }
+    if (Test-Path "$store/eastguard-report.html") { throw 'Explicit output also wrote a default report.' }
     if (!$first.complete -or $first.projects.Count -ne 3 -or $first.documents -ne 3 -or
         ($first.coverage | Where-Object rule -eq "STR-03").reviews -ne 2 -or
         ($first.coverage | Where-Object rule -eq "FL-02").reviews -ne 1 -or $first.violations -ne 2 -or $first.cacheHits) {
@@ -106,6 +107,12 @@ csharp_style_namespace_declarations = block_scoped
 
     $detail = Invoke-EastGuardVerification @('show','--project','Client','--symbol','Consumer.Run','--rule','EG0008')
     if ($detail.matched -ne 2) { throw 'Semantic filtering returned an unexpected result.' }
+
+    $summary = & $tool analyze --store $store --no-save --no-open
+    if ($LASTEXITCODE -or !($summary -like 'Interactive report written to *') -or
+        !(Select-String -Quiet -Path "$store/eastguard-report.html" -Pattern 'Demo.slnx')) {
+        throw 'Expected a default HTML report for the discovered solution.'
+    }
 
     $warm = Invoke-EastGuardVerification @('analyze','Demo.slnx')
     if ($warm.cacheHits -ne 3) { throw 'Expected reuse of unchanged syntax.' }
@@ -208,7 +215,14 @@ public class Item
         ($classic.coverage | Where-Object rule -eq "FL-02").reviews -ne 1) { throw 'Unexpected .sln results.' }
 
     Set-Content Lib/Source.cs 'namespace Library; public class Broken { Unknown value; }'
-    $broken = Invoke-EastGuardVerification @('analyze','Lib/Lib.csproj') 2
+    Push-Location Lib
+    try {
+        $broken = Invoke-EastGuardVerification @('analyze') 2
+    }
+    finally {
+        Pop-Location
+    }
+
     if ($broken.complete -or !($broken.issues -match 'CS0246')) {
         throw 'A missing type must mark the analysis as incomplete.'
     }

@@ -157,6 +157,7 @@ public sealed class UpdateTests : IDisposable
     [Theory]
     [InlineData("rules", false, false, null, true)]
     [InlineData("rules --json", false, false, null, false)]
+    [InlineData("rules --no-banner", false, false, null, false)]
     [InlineData("help --quiet", false, false, null, false)]
     [InlineData("help", true, false, null, false)]
     [InlineData("help", false, true, null, false)]
@@ -178,22 +179,43 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
-    public async Task CheckAsync_SecondRunWithinDay_SkipsNetworkAndNotice()
+    public async Task CheckAsync_SecondRunWithinDay_ShowsCachedVersionUntilInstalled()
     {
         var installation = new CliInstallation(new NuGetVersion(1, 0, 0), _folder.FullName, null);
         var metadata = Metadata(Package);
         var handler = new ReleaseHandler(metadata);
         using var http = new HttpClient(handler);
         var client = new GitHubReleaseClient(http, standalone: false);
-        using var error = new StringWriter();
         var stamp = Path.Combine(_folder.FullName, "stamp");
+        var updated = installation with { Version = new NuGetVersion(1, 10, 0) };
 
-        await UpdateNotice.CheckAsync(installation, client, stamp, error, CancellationToken.None);
-        await UpdateNotice.CheckAsync(installation, client, stamp, error, CancellationToken.None);
+        var first = await UpdateNotice.CheckAsync(installation, client, stamp, CancellationToken.None);
+        var second = await UpdateNotice.CheckAsync(installation, client, stamp, CancellationToken.None);
+        var current = await UpdateNotice.CheckAsync(updated, client, stamp, CancellationToken.None);
 
         Assert.Single(handler.Requests);
-        Assert.Contains("eastguard update", error.ToString());
-        Assert.Single(error.ToString().Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+        Assert.Equal("1.10.0", first);
+        Assert.Equal(first, second);
+        Assert.Null(current);
+    }
+
+    [Fact]
+    public async Task CheckAsync_ExpiredCache_RefreshesAvailableVersion()
+    {
+        var installation = new CliInstallation(new NuGetVersion(1, 0, 0), _folder.FullName, null);
+        var metadata = Metadata(Package);
+        var handler = new ReleaseHandler(metadata);
+        using var http = new HttpClient(handler);
+        var client = new GitHubReleaseClient(http, standalone: false);
+        var stamp = Path.Combine(_folder.FullName, "stamp");
+        File.WriteAllText(stamp, "1.5.0");
+        var expired = DateTime.UtcNow.AddDays(-2);
+        File.SetLastWriteTimeUtc(stamp, expired);
+
+        var available = await UpdateNotice.CheckAsync(installation, client, stamp, CancellationToken.None);
+
+        Assert.Single(handler.Requests);
+        Assert.Equal("1.10.0", available);
     }
 
     [Fact]
@@ -203,15 +225,15 @@ public sealed class UpdateTests : IDisposable
         var handler = new ReleaseHandler(null);
         using var http = new HttpClient(handler);
         var client = new GitHubReleaseClient(http, standalone: false);
-        using var error = new StringWriter();
         var stamp = Path.Combine(_folder.FullName, "stamp");
         var options = Options.Parse(["update", "--check"]);
 
-        await UpdateNotice.CheckAsync(installation, client, stamp, error, CancellationToken.None);
-        await UpdateNotice.CheckAsync(installation, client, stamp, error, CancellationToken.None);
+        var first = await UpdateNotice.CheckAsync(installation, client, stamp, CancellationToken.None);
+        var second = await UpdateNotice.CheckAsync(installation, client, stamp, CancellationToken.None);
 
         Assert.Single(handler.Requests);
-        Assert.Empty(error.ToString());
+        Assert.Null(first);
+        Assert.Null(second);
         await Assert.ThrowsAsync<HttpRequestException>(() =>
             UpdateCommand.RunAsync(options, TextWriter.Null, installation, client, CancellationToken.None));
     }

@@ -45,12 +45,17 @@ logic and source generators.
 
 ```sh
 dotnet restore ./App.slnx
-./tools/eastguard analyze ./App.slnx --report ./artifacts/scan.html
+./tools/eastguard analyze
 ./tools/eastguard show --kind review --limit 5
 ```
 
-Open `./artifacts/scan.html` in a browser to explore the full scan offline. The summary shows
-**EG alignment**, the percentage of scored checks without violations. Use `eastguard show --file-scores`
+EastGuard looks in the current folder for one `.sln` or `.slnx`, then one `.csproj` if there is no solution.
+Pass a path to choose among multiple matches. In a terminal, EastGuard opens the interactive HTML report
+in your browser when analysis finishes. Use `--no-open` to skip the browser, `--report ./artifacts/scan.html`
+to choose a destination, or `--text` for terminal output only.
+
+The summary shows **EG alignment**, the percentage of scored checks without violations.
+Use `eastguard show --file-scores`
 to see each analyzed file in the terminal. Review items have no penalty. See
 [scoring and interactive reports](docs/Usage.md#eg-alignment-and-interactive-reports) for limits.
 
@@ -86,7 +91,8 @@ See [configuration order and limitations](docs/Usage.md#experimental-method-nami
 
 ## Update the CLI
 
-Installed copies check GitHub Releases once a day during interactive use. EastGuard only
+The startup banner shows the CLI version. Installed copies check GitHub Releases once a day
+during interactive use and show newer versions in the banner until you update. EastGuard only
 installs a release when you run `update`. Use the same executable you normally run.
 
 ```sh

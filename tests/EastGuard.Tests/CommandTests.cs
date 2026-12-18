@@ -215,6 +215,55 @@ public sealed class CommandTests : IDisposable
 
         Assert.Equal(0, exit);
         Assert.Empty(_folder.GetFiles("*.json"));
+        var path = Path.Combine(_folder.FullName, "eastguard-report.html");
+        var report = ReadReport(path);
+        Assert.Equal(Source, report.GetProperty("target").GetString());
+        Assert.Contains(path, output.ToString());
+    }
+
+    [Theory]
+    [InlineData("--json")]
+    [InlineData("--text")]
+    [InlineData("--file-scores")]
+    [InlineData("--analyzer-graph App.eastguard.graph.xml")]
+    public void Parse_ExplicitOutput_SkipsDefaultHtml(string output)
+    {
+        var flags = output.Split(' ');
+
+        var options = Options.Parse(["analyze", Source, .. flags]);
+
+        Assert.Null(options.ReportPath);
+    }
+
+    [Theory]
+    [InlineData("analyze File.cs", true, true)]
+    [InlineData("analyze File.cs --report custom.html", true, true)]
+    [InlineData("analyze File.cs --no-open", true, false)]
+    [InlineData("analyze File.cs --quiet", true, false)]
+    [InlineData("analyze File.cs --text", true, false)]
+    [InlineData("analyze File.cs --json --report custom.html", true, false)]
+    [InlineData("analyze File.cs", false, false)]
+    [InlineData("show --report custom.html", true, false)]
+    public void CreateStartInfo_Invocation_OpensOnlyInteractiveAnalysisReports(
+        string command,
+        bool interactive,
+        bool expected)
+    {
+        var args = command.Split(' ');
+        var options = Options.Parse(args);
+
+        var start = ReportBrowser.CreateStartInfo(options, interactive);
+
+        Assert.Equal(expected, start != null);
+
+        if (start != null)
+        {
+            Assert.True(start.UseShellExecute);
+            Assert.NotNull(options.ReportPath);
+            var path = Path.GetFullPath(options.ReportPath);
+            var uri = new Uri(start.FileName);
+            Assert.Equal(path, uri.LocalPath);
+        }
     }
 
     [Theory]
@@ -361,7 +410,10 @@ public sealed class CommandTests : IDisposable
     [InlineData("show --offset -1")]
     [InlineData("show --kind error")]
     [InlineData("show --file")]
-    [InlineData("analyze")]
+    [InlineData("analyze File.cs --text --json")]
+    [InlineData("analyze File.cs --text --report demo.html")]
+    [InlineData("compare")]
+    [InlineData("explain")]
     [InlineData("show --no-progress")]
     [InlineData("analyze Example.cs --no-progress --no-progress")]
     [InlineData("analyze Demo.cs --rule CS-06")]

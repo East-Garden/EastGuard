@@ -77,7 +77,10 @@ bitmap wordmark and a shield with a seven-node tree in memory. Both use the same
 ratio, with the shield width rounded to the closest odd column count. The wordmark expands
 horizontally as cells get taller. Width is measured in cells before
 ANSI foreground sequences are added. The renderer assumes single-column block characters and
-keeps the terminal's current background.
+keeps the terminal's current background. The version line uses the same normalized version as
+`eastguard version`. When an update is available, the layout shortens the notice to fit the
+remaining columns. Installed copies cache the latest stable version for the daily check.
+Every banner compares it with the running version, so installing the update clears the notice.
 
 - Classic Windows Console uses the Win32 font dimensions when the visible console window owns
   the screen buffer. ConPTY's hidden window has an unrelated host font.

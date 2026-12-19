@@ -195,7 +195,7 @@ public sealed class NestedCallTests
         var review = Assert.Single(run.Findings, f => f.Rule == "MET-04");
         Assert.Equal("EG0120", review.Id);
         Assert.Equal("review", review.Kind);
-        var score = EastGuard.Cli.Alignment.Calculate(run);
+        var score = EastGuard.Cli.Readability.Calculate(run);
         Assert.Equal(0, score.Failed);
     }
 

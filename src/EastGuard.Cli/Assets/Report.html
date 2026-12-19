@@ -120,6 +120,7 @@
         tr { display: flex; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line) }
         td:first-child { width: 100% }
         td { border: none; padding: 2px 12px 2px 0 }
+        td.number { white-space: normal }
         td[data-label]::before { content: attr(data-label) " "; font-size: 12px; color: var(--muted) }
     }
 </style>
@@ -134,7 +135,7 @@
     <section class="card" id="metrics" aria-label="Scan totals">
         <div class="score">
             <div class="ring"></div>
-            <div><b>EG alignment</b><small id="basis"></small></div>
+            <div><b id="score-label">EastGuard readability score</b><small id="basis"></small></div>
         </div>
     </section>
     <section class="card" aria-label="Scan results">
@@ -159,6 +160,7 @@
 const $ = selector => document.querySelector(selector);
 const {summary: scan, rules} = JSON.parse($("#data").textContent);
 const {files, score, checks, failed} = scan.alignment;
+const scoreLabel = $("#score-label").textContent;
 const catalog = new Map(rules.flatMap(group => group.ids.map(id => [id, group])));
 const nameOf = path => path.split(/[\\/]/).pop();
 const percent = score => score == null ? "N/A" : score + "%";
@@ -240,7 +242,7 @@ function openView(title, choice, file, rule) {
 
 function fileTable(rows) {
     const table = element("table");
-    const headings = ["File", "EG alignment", "Violations", "Reviews"];
+    const headings = ["File", scoreLabel, "Violations", "Reviews"];
     const header = table.createTHead().insertRow();
     for (const label of headings) header.append(element("th", label));
     const body = table.createTBody();
@@ -255,7 +257,7 @@ function fileTable(rows) {
             const bar = element("progress");
             bar.max = 100;
             bar.value = item.score;
-            bar.setAttribute("aria-label", "EG alignment");
+            bar.setAttribute("aria-label", scoreLabel);
             score.append(bar);
         }
         score.append(percent(item.score));
@@ -315,7 +317,7 @@ function scanDetails() {
     function add(label, text) {
         list.append(element("dt", label), element("dd", text));
     }
-    add("EG alignment", "Each violation-capable rule checked on a file counts once across variants. " +
+    add(scoreLabel, "Each violation-capable rule checked on a file counts once across variants. " +
         "A violation fails that check. The application includes one ARK-02 check per tested presentation variant. " +
         "The percentage measures checks without violations. Reviews carry no penalty. " +
         "Incomplete scans, incompatible engines and files with only review checks have no score.");

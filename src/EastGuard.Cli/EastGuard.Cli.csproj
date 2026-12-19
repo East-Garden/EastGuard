@@ -8,7 +8,7 @@
     <ApplicationIcon>Assets/eastguard.ico</ApplicationIcon>
     <PackageIcon>eastguard-icon.png</PackageIcon>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <Description>Local Roslyn analysis for Personal Coding Standard 1.0</Description>
+    <Description>Local Roslyn analysis for EastGarden Readable Code Standard 1.0</Description>
   </PropertyGroup>
   <ItemGroup Condition="'$(PublishSingleFile)' == 'true' and '$(RuntimeIdentifier)' == 'win-x64'">
     <AssemblyMetadata Include="EastGuardDistribution" Value="win-x64" />

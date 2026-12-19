@@ -2,9 +2,9 @@
 
 **Use English throughout this project.** Write all code, identifiers, comments, test cases, diagnostics, CLI output,
 rule descriptions, documentation, and project communications in English. Preserve canonical rule IDs and API names.
-The [source archive](docs/sources/README.md) includes Swedish source documents alongside English editions.
-Keep this language exception confined to `docs/sources/sv`. The external standard remains authoritative
-in its original language. Run `tests/Verify-Sources.ps1` after updating the archive.
+The [implementation history](docs/sources/README.md) includes Swedish material in `docs/sources/sv`.
+The [standard](https://github.com/East-Garden/ReadableCodeStandard) is maintained separately.
+Its Swedish edition governs interpretation. See [verification](docs/Development.md#build-and-verify).
 
 EastGuard is a private, standalone tool. Use generic examples and synthetic test data only. Keep customer names,
 internal paths, reference code, and analysis results outside the project. Use anonymous aggregates for benchmarks.
@@ -32,7 +32,7 @@ internal paths, reference code, and analysis results outside the project. Use an
 
 ## Development and verification
 
-- Follow personal C# standard 1.0 and the global instructions. Inspect local requirements and Git status.
+- Follow the EastGarden Readable Code Standard 1.0 and the global instructions. Inspect local requirements and Git status.
   Preserve work in progress. Never change the meaning of the standard.
 - Start with the [plan](docs/Plan.md), [architecture](docs/Architecture.md), and [README](README.md).
   The [rule catalog](src/EastGuard.Cli/Catalog/Rules.json) drives the CLI and the coverage matrix.

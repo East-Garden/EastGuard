@@ -1,6 +1,6 @@
-# Regelmatris för Roslyn och personlig kodstandard 1.0
+# Regelmatris för Roslyn och EastGarden Readable Code Standard 1.0
 
-[Verktygsförslag](Verktygsforslag.md) · [Kodstandard](Personlig-kodstandard.md) · [Granskningschecklista](Kodgranskningschecklista.md)
+[Verktygsförslag](Verktygsforslag.md) · [Kodstandard](https://github.com/East-Garden/ReadableCodeStandard/blob/main/sv/Standard.md) · [Granskningschecklista](https://github.com/East-Garden/ReadableCodeStandard/blob/main/sv/Kodgranskningschecklista.md)
 
 Bedömning av möjlig funktionalitet 2026-12-15. **A** direkt kontroll i C#, **P** kontroll med deklarerade projektregler, **S** signal för granskning, **M** manuell bedömning eller annan verifiering. Kolumnen Kontroll avgränsar exakt vad verktyget tänks pröva. Varken A eller P innebär att en automatisk rättning är säker.
 
@@ -455,4 +455,4 @@ Varje rad motsvarar en originalrubrik. Grupperade ID:n bedöms tillsammans efter
 
 ## 38. Tillämpning och gränsfall
 
-Vägledning utan egna ID:n. Använd särskilt de fem gränsfallen som testfall för regelkombinationer. Kontrollera grundmodell kontra relationer, muterbarhet per lager, API-mappning kontra felöversättning, schemaändring kontra miljömandat och projektavsteg kontra permanent standardändring. Se [kapitel 38](Personlig-kodstandard.md#38-tillämpning-och-gränsfall).
+Vägledning utan egna ID:n. Använd särskilt de fem gränsfallen som testfall för regelkombinationer. Kontrollera grundmodell kontra relationer, muterbarhet per lager, API-mappning kontra felöversättning, schemaändring kontra miljömandat och projektavsteg kontra permanent standardändring. Se [kapitel 38](https://github.com/East-Garden/ReadableCodeStandard/blob/main/sv/Standard.md#38-tillämpning-och-gränsfall).

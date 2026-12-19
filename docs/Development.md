@@ -6,7 +6,18 @@ The [architecture guide](Architecture.md#adding-a-check) describes how to add or
 ## Build and verify
 
 Use the .NET 10 SDK, PowerShell 7, and a full Git checkout with tags. Run these commands from the
-repository root.
+repository root. For source verification, clone the standard once alongside EastGuard.
+CI checks out the same revision in `artifacts/standard`.
+
+```powershell
+git clone https://github.com/East-Garden/ReadableCodeStandard.git ../ReadableCodeStandard
+git -C ../ReadableCodeStandard checkout --detach e116562fb12c8200048db0e34089590147654122
+```
+
+Source checks run offline after checkout. For another location, pass `-StandardRoot <path>` to
+`Verify-Sources.ps1`. The script checks chapter and rule order, matrix classifications, checklist counts
+and the Swedish source hash. Review changes in meaning before updating the workflow pin, this revision
+and the catalog hash.
 
 ```powershell
 git fetch --tags
@@ -38,7 +49,7 @@ extract the workflow artifact into an empty directory and point `--source` to th
 ## Continuous integration
 
 The [EastGuard workflow](../.github/workflows/eastguard.yml) runs on pull requests to `main`, pushes
-to `main`, and manual dispatches. On Ubuntu with .NET 10, it verifies the source archive, builds and
+to `main`, and manual dispatches. On Ubuntu with .NET 10, it verifies the pinned standard, builds and
 tests Release, analyzes the solution, packs the CLI and analyzer, and runs both packaged smoke tests. Incomplete
 self-analysis or violations fail the workflow. Review findings are informational. The packaged
 smoke test covers ARK-02 with a roles profile. A Windows runner publishes the single-file x64 CLI

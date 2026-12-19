@@ -1,4 +1,4 @@
-# Personal Coding Standard 1.0 template for new projects.
+# EastGarden Readable Code Standard 1.0 template for new projects.
 # For existing projects, merge the relevant settings into the local configuration.
 root = true
 

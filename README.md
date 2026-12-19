@@ -2,7 +2,7 @@
 
 # EastGuard
 
-EastGuard is a local C# code review tool for [Personal Coding Standard 1.0](docs/sources/en/Standard.md).
+EastGuard is a local C# code review tool for [EastGarden Readable Code Standard 1.0](https://github.com/East-Garden/ReadableCodeStandard).
 Run it on a file, project, or solution to see which rules were checked, where findings occurred, and
 which decisions need a reviewer. Developers and coding agents can start with a short summary and
 retrieve individual findings as needed.
@@ -19,8 +19,10 @@ the corresponding inputs.
 - **Use automation to support judgment.** EastGuard identifies concrete patterns and surfaces
   review questions. Rule explanations describe the rationale, exceptions, and limits of each check.
 
-The [source archive](docs/sources/README.md) includes the English edition, the authoritative Swedish
-original, the review checklist, and guidance for coding agents.
+Read the [practical guide](https://github.com/East-Garden/ReadableCodeStandard/blob/main/en/Standard.md)
+for examples or the [formal specification](https://github.com/East-Garden/ReadableCodeStandard/blob/main/SPECIFICATION.md)
+for requirements. Use the same rule IDs with `eastguard explain` and the
+[review checklist](https://github.com/East-Garden/ReadableCodeStandard/blob/main/en/Review.md).
 
 ## Get started
 
@@ -205,7 +207,7 @@ without reading or writing local run history.
 | If you want to… | Read |
 | --- | --- |
 | Analyze a single file, filter or compare findings, and use JSON | [CLI guide](docs/Usage.md) |
-| Understand the rules, exceptions, and review checklist | [Source archive](docs/sources/README.md) |
+| Understand the rules, exceptions, and review checklist | [EastGarden Readable Code Standard](https://github.com/East-Garden/ReadableCodeStandard) |
 | Build, test, package, or maintain EastGuard | [Development and releases](docs/Development.md) |
 | Understand how checks work and what they cover | [Architecture](docs/Architecture.md) |
 | See what has been measured and what's next | [Evaluation](docs/Evaluation.md) · [Roadmap](docs/Plan.md) |

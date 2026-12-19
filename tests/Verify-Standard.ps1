@@ -1,6 +1,6 @@
 #requires -Version 7.0
 param(
-    [string]$Standard = (Join-Path $HOME '.codex/standards/personlig-kodstandard/1.0/Personlig-kodstandard.md')
+    [string]$Standard = (Join-Path $PSScriptRoot '../../ReadableCodeStandard/sv/Standard.md')
 )
 
 $ErrorActionPreference = 'Stop'

@@ -3,6 +3,7 @@
     <IsTestProject>true</IsTestProject>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="../../src/EastGuard.Browser/SingleFileReport.cs" Link="Browser/SingleFileReport.cs" />
     <ProjectReference Include="../../src/EastGuard.Cli/EastGuard.Cli.csproj" />
     <ProjectReference Include="../../src/EastGuard.CodeFixes/EastGuard.CodeFixes.csproj" />
     <None Include="$(NuGetPackageRoot)netstandard.library/2.0.3/build/netstandard2.0/ref/netstandard.dll"

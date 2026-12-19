@@ -26,6 +26,10 @@ for requirements. Use the same rule IDs with `eastguard explain` and the
 
 ## Get started
 
+[Check C# in your browser](https://east.garden/standard/check/). Paste a snippet or open a single
+`.cs` file. EastGuard checks it locally without uploading or executing your code. Use the CLI for
+project settings, type information and solution-wide checks.
+
 On Windows x64, download `EastGuard.Cli.<version>.win-x64.exe` from
 [GitHub Releases](https://github.com/East-Garden/EastGuard/releases) and run it directly. The
 executable requires the .NET 10 x64 runtime. Install the .NET 10 SDK to analyze projects or solutions.

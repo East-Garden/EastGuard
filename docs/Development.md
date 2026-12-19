@@ -46,6 +46,25 @@ To try the package you built, install it with
 Use `dotnet tool update` for an existing installation. To use a package from GitHub Actions,
 extract the workflow artifact into an empty directory and point `--source` to that directory.
 
+## Browser checks
+
+The [browser checker](https://east.garden/standard/check/) runs the standalone syntax, review and
+document checks in a Web Worker. It uses default settings and treats calls without type information
+as review candidates. Pasted code has no file name, so STR-08 is skipped. Syntax errors, generated
+files and empty input receive no score. The limit is 100,000 UTF-16 code units.
+
+The optional WebAssembly project stays outside the solution so ordinary builds only need the SDK.
+To test the published runtime, use the .NET 10 SDK and Node.js 24 from the repository root.
+
+```sh
+dotnet workload install wasm-tools
+dotnet publish src/EastGuard.Browser -c Release -o artifacts/checker
+node tests/Verify-Browser.mjs
+```
+
+The site hosts the JavaScript and WebAssembly files from `artifacts/checker/wwwroot/_framework`
+together. The CLI, analyzer packages and release process do not depend on these files.
+
 ## Continuous integration
 
 The [EastGuard workflow](../.github/workflows/eastguard.yml) runs on pull requests to `main`, pushes

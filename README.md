@@ -9,6 +9,23 @@ retrieve individual findings as needed.
 Its optional Roslyn analyzer runs the same 159 active diagnostics as the CLI when the host supplies
 the corresponding inputs.
 
+## License
+
+The [EastGuard Community License 1.0](LICENSE) makes the source available for personal use,
+internal business use and ordinary paid client work at no charge. You can use EastGuard in CI
+for a product you sell or to review a client's code. Your code keeps its own license.
+
+You can share original or modified versions for free with credit to the project and a copy
+of the license. Publishing your changes or contributing them back is voluntary.
+
+Selling EastGuard, bundling it with a paid product or offering its functionality as a paid
+service requires a separate written agreement. Contact [East Garden](mailto:info@eastgarden.se)
+before you start. This restriction places EastGuard outside the
+[Open Source Definition](https://opensource.org/osd).
+
+The [coding standard](https://github.com/East-Garden/ReadableCodeStandard) has its own
+[CC BY-SA 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/).
+
 ## The philosophy
 
 - **Keep the use case readable from top to bottom.** Prefer a direct flow and meaningful names.
@@ -215,3 +232,10 @@ without reading or writing local run history.
 | Build, test, package, or maintain EastGuard | [Development and releases](docs/Development.md) |
 | Understand how checks work and what they cover | [Architecture](docs/Architecture.md) |
 | See what has been measured and what's next | [Evaluation](docs/Evaluation.md) · [Roadmap](docs/Plan.md) |
+
+## Contribute
+
+[Help improve EastGuard](CONTRIBUTING.md) by sharing a small example of a missed or unexpected
+warning, adding a test or reviewing a fix. To change the rule itself,
+[propose a change to the standard](https://github.com/East-Garden/ReadableCodeStandard/issues/new)
+with the rule ID and an example.

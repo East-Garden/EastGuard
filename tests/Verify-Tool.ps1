@@ -94,7 +94,7 @@ csharp_style_namespace_declarations = block_scoped
 
     $first = Invoke-EastGuardVerification @('analyze','--full','--report','scan.html')
     if ($first.alignment.files.Count -ne 2 -or $first.alignment.failed -ne 1 -or
-        $first.alignment.score -ge 100 -or !(Select-String -Quiet -Path scan.html -Pattern 'EG alignment')) {
+        $first.alignment.score -ge 100 -or !(Select-String -Quiet -Path scan.html -Pattern 'EastGuard readability score')) {
         throw 'Expected an interactive report and one scored failure across both client variants.'
     }
     if (Test-Path Demo.slnx.egsettings.json) { throw 'JSON analysis created a profile without consent.' }

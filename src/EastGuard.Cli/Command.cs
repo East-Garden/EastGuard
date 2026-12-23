@@ -35,7 +35,7 @@ internal static class Command
         and then .egconfig ({"experimentalNaming": true}). Default off. See rules --all.
         Interactive analysis offers to create a profile for ARK-02 when one is missing.
         Use --analyzer-graph <name.eastguard.graph.xml> to export the evaluated graph for the IDE analyzer.
-        Use --file-scores with analyze or show to list EG alignment by file.
+        Use --file-scores with analyze or show to see the EastGuard readability score for each file.
         Use --report <path.html> with analyze or show to export the entire scan as interactive HTML.
         Analyze defaults to eastguard-report.html in the run store and opens it in interactive sessions.
         Use --no-open to skip the browser. Use --text for terminal output only.

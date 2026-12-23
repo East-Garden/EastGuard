@@ -77,10 +77,10 @@ Pass a path to choose among multiple matches. In a terminal, EastGuard opens the
 in your browser when analysis finishes. Use `--no-open` to skip the browser, `--report ./artifacts/scan.html`
 to choose a destination, or `--text` for terminal output only.
 
-The summary shows **EG alignment**, the percentage of scored checks without violations.
+The **EastGuard readability score** is the percentage of scored checks without violations.
 Use `eastguard show --file-scores`
 to see each analyzed file in the terminal. Review items have no penalty. See
-[scoring and interactive reports](docs/Usage.md#eg-alignment-and-interactive-reports) for limits.
+[scoring and interactive reports](docs/Usage.md#eastguard-readability-score-and-interactive-reports) for limits.
 
 If you have the source checkout, try EastGuard directly from the repository root.
 

@@ -14,7 +14,7 @@ internal static class Report
         var count = run.Files.Count(f => f.Rules.Length > 0);
         var generated = run.Files.Count(f => f.Generated);
         var excludedMigrations = run.Files.Count(f => f.ExcludedMigration);
-        var alignment = Alignment.Calculate(run);
+        var readability = Readability.Calculate(run);
         var coverage = GetCoverage(run);
         var checkedRules = coverage.Count(c => c.Checked && run.AvailableRules.Contains(c.Rule));
         var checkedExperimentalRules = coverage.Count(c => c.Checked) - checkedRules;
@@ -66,7 +66,7 @@ internal static class Report
                 ruleChecked,
                 totalRules = RuleCatalog.Current.Groups.Sum(g => g.Ids.Length),
                 coverage,
-                alignment,
+                alignment = readability, // Preserve the published JSON contract.
                 violations,
                 reviews,
                 run.Issues,
@@ -143,14 +143,14 @@ internal static class Report
 
         output.WriteLine($"Violations {violations} · Review items {reviews}");
 
-        var basis = alignment.Score == null
+        var basis = readability.Score == null
             ? "no comparable checks"
-            : $"{alignment.Checks - alignment.Failed} of {alignment.Checks} checks without violations";
-        output.WriteLine($"EG alignment {FormatScore(alignment.Score)} · {basis}");
+            : $"{readability.Checks - readability.Failed} of {readability.Checks} checks without violations";
+        output.WriteLine($"EastGuard readability score {FormatScore(readability.Score)} · {basis}");
 
         if (options.FileScores || options.File != null)
         {
-            foreach (var file in alignment.Files)
+            foreach (var file in readability.Files)
             {
                 if (options.File == null || file.Path.Contains(options.File, StringComparison.OrdinalIgnoreCase))
                 {

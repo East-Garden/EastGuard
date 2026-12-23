@@ -3,7 +3,7 @@ using EastGuard.Cli.Runs;
 
 namespace EastGuard.Tests;
 
-public sealed class AlignmentTests
+public sealed class ReadabilityTests
 {
     [Fact]
     public void Calculate_SharedFileAndRepeatedFindings_CountsEachCheckedRuleOncePerPath()
@@ -30,13 +30,13 @@ public sealed class AlignmentTests
             ]
         };
 
-        var result = Alignment.Calculate(run);
+        var result = Readability.Calculate(run);
 
         Assert.Equal(75m, result.Score);
         Assert.Equal(4, result.Checks);
         Assert.Equal(1, result.Failed);
         Assert.Equal(3, result.Files.Length);
-        Assert.Equal(new FileAlignment("Shared.cs", 66.67m, 3, 1, 3, 1), result.Files[0]);
+        Assert.Equal(new FileReadability("Shared.cs", 66.67m, 3, 1, 3, 1), result.Files[0]);
         Assert.Equal(100m, result.Files[1].Score);
         Assert.Null(result.Files[2].Score);
     }
@@ -57,7 +57,7 @@ public sealed class AlignmentTests
             ]
         };
 
-        var result = Alignment.Calculate(run);
+        var result = Readability.Calculate(run);
 
         Assert.Equal(66.67m, result.Score);
         Assert.Equal(100m, Assert.Single(result.Files).Score);
@@ -74,7 +74,7 @@ public sealed class AlignmentTests
             Files = [new("Demo.cs", "", "", false, ["FL-02"], [])]
         };
 
-        var result = Alignment.Calculate(run);
+        var result = Readability.Calculate(run);
 
         Assert.Null(result.Score);
         Assert.Null(Assert.Single(result.Files).Score);

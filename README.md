@@ -44,36 +44,44 @@ for requirements. Use the same rule IDs with `eastguard explain` and the
 
 ## Get started
 
-[Check C# in your browser](https://east.garden/standard/check/). Paste a snippet or open a single
-`.cs` file. EastGuard checks it locally without uploading or executing your code. Use the CLI for
-project settings, type information and solution-wide checks.
+### Install the CLI globally
 
-On Windows x64, download `EastGuard.Cli.<version>.win-x64.exe` from
-[GitHub Releases](https://github.com/East-Garden/EastGuard/releases) and run it directly. The
-executable requires the .NET 10 x64 runtime. Install the .NET 10 SDK to analyze projects or solutions.
-
-Install the .NET 10 SDK. Download the `EastGuard.Cli` package from
-[GitHub Releases](https://github.com/East-Garden/EastGuard/releases) and place the `.nupkg` in a
-`packages` directory under your working directory.
+With the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and curl, run this
+command in a trusted directory from PowerShell 7, Bash or Zsh. In Windows PowerShell 5.1,
+use `curl.exe` in place of `curl`.
 
 ```sh
-dotnet tool install EastGuard.Cli --tool-path ./tools --source ./packages
-./tools/eastguard explain CS-06
+curl -fsSL https://raw.githubusercontent.com/East-Garden/EastGuard/1d098609c68c50776b2b1789277e5322fdfd5cc4/scripts/Install.cs | dotnet run -
 ```
 
-On Windows, use `./tools/eastguard.exe`. The example explains the rule on local function declarations.
+This runs the [pinned installer](https://github.com/East-Garden/EastGuard/blob/1d098609c68c50776b2b1789277e5322fdfd5cc4/scripts/Install.cs)
+with the SDK. It downloads the latest stable CLI from GitHub Releases, verifies its SHA-256 digest
+and runs `dotnet tool install --global` for your account. You can use `eastguard` across projects.
+If the shell cannot find it, reopen the terminal and check your [tools path](docs/Usage.md#installation-options).
 
-Then restore a **trusted** project or solution and review its results. Replace
+### Try a review
+
+```sh
+eastguard --version
+eastguard explain MET-04
+eastguard analyze ./Example.cs --no-save
+```
+
+Replace `Example.cs` with a C# file. For a quick check without installation, try the
+[browser checker](https://east.garden/standard/check/). For the Windows x64 executable or a manual
+package install, see [installation options](docs/Usage.md#installation-options).
+
+For a full scan, restore a **trusted** project or solution and review its results. Replace
 `./App.slnx` with your own solution path. Project and solution analysis can execute build
 logic and source generators.
 
 ```sh
 dotnet restore ./App.slnx
-./tools/eastguard analyze
-./tools/eastguard show --kind review --limit 5
+eastguard analyze ./App.slnx
+eastguard show --kind review --limit 5
 ```
 
-EastGuard looks in the current folder for one `.sln` or `.slnx`, then one `.csproj` if there is no solution.
+With no path, EastGuard looks in the current folder for one `.sln` or `.slnx`, then one `.csproj` if there is no solution.
 Pass a path to choose among multiple matches. In a terminal, EastGuard opens the interactive HTML report
 in your browser when analysis finishes. Use `--no-open` to skip the browser, `--report ./artifacts/scan.html`
 to choose a destination, or `--text` for terminal output only.
@@ -122,19 +130,19 @@ An agent can use these offline without installing any tools or changing the proj
 For Codex, send this prompt once per agent environment.
 
 ```text
-Use $skill-installer to install skills/eastguard from East-Garden/EastGuard.
+Use $skill-installer to install https://github.com/East-Garden/EastGuard/tree/main/skills/eastguard
 ```
 
 In the next turn, try `Use $eastguard to review the current diff and explain any MET-04 findings.`
 For other agents that support SKILL.md, copy the complete `skills/eastguard` folder into the
 agent's user skills directory.
 
-For offline scans, download `EastGuard.Skill.<version>.zip` from a
-[release with a skill package](https://github.com/East-Garden/EastGuard/releases) and extract
+For offline scans, download `EastGuard.Skill.<version>.zip` from the
+[latest release](https://github.com/East-Garden/EastGuard/releases/latest) and extract
 the included `eastguard` folder into the skills directory instead. For Codex this defaults to
 `~/.codex/skills`. Check that `eastguard/SKILL.md` sits directly under that directory.
 
-The skill can use an existing EastGuard CLI. With Python 3 and the .NET 10 SDK, its
+The skill can use the [global CLI](#install-the-cli-globally). With Python 3 and the .NET 10 SDK, its
 `scripts/install_cli.py` helper can also install a private copy under `~/.eastguard/tools`.
 The ZIP includes the matching CLI package. The GitHub folder install downloads a pinned release
 on first setup. Both paths verify the package's SHA-256 digest before installation.
@@ -152,9 +160,8 @@ eastguard update
 ```
 
 Set `EASTGUARD_NO_UPDATE_CHECK=1` to skip automatic checks. See the [update guide](docs/Usage.md#update-the-cli)
-for the Windows handoff, offline use and JSON output. To move from a version without this command,
-download the new executable or use `dotnet tool update EastGuard.Cli --tool-path ./tools --source ./packages`
-with the downloaded package.
+for the Windows handoff, offline use and JSON output. For older versions, follow the
+[manual installation instructions](docs/Usage.md#installation-options).
 
 ## IDE and build warnings
 

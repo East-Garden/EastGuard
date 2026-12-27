@@ -44,7 +44,14 @@ of each packaged CLI with `--version --json`. Keep both filenames aligned with t
 [release client](../src/EastGuard.Cli/Updates/GitHubReleaseClient.cs). It matches the stable
 release tag, exact asset name and GitHub's SHA-256 digest.
 
-To try the package you built, install it with
+The [global installer](../scripts/Install.cs) is a standalone .NET 10 file-based app. The
+[public command](../README.md#install-the-cli-globally) pins its source while selecting the
+latest stable GitHub release at runtime. To test a change, pipe the source into `dotnet run -`
+in a disposable user profile and verify `dotnet tool list --global` and `eastguard --version`.
+Check that a damaged package fails digest verification before installation. Update the installer
+revision in the EastGuard README, standard README and website together when changing that file.
+
+To try a local build independently of the global tool, install it with
 `dotnet tool install EastGuard.Cli --tool-path ./artifacts/tools --source ./artifacts/packages`.
 Use `dotnet tool update` for an existing installation. To use a package from GitHub Actions,
 extract the workflow artifact into an empty directory and point `--source` to that directory.

@@ -1,7 +1,27 @@
 # EastGuard CLI guide
 
-Start with the [installation instructions](../README.md#get-started). The commands here assume
-`eastguard` is on your PATH. For a tool-path install, use the path to the executable instead.
+Start with the [one-command global install](../README.md#install-the-cli-globally) or
+[install the agent skill](../README.md#install-the-agent-skill) for use across repositories.
+
+## Installation options
+
+The global install provides `eastguard` for your account. Verify it with `eastguard --version`.
+If the command is missing, check `dotnet tool list --global` and add the
+[.NET tools directory](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-tool-install#installation-locations)
+to PATH if needed. The default is `%USERPROFILE%\.dotnet\tools` on Windows or
+`$HOME/.dotnet/tools` on macOS and Linux. To remove the global tool, run
+`dotnet tool uninstall --global EastGuard.Cli`.
+
+For manual installation, choose an asset from [GitHub Releases](https://github.com/East-Garden/EastGuard/releases/latest).
+
+- **Windows x64 executable.** Download `EastGuard.Cli.<version>.win-x64.exe` and run it directly
+  with the .NET 10 x64 runtime. Use the .NET 10 SDK for project or solution analysis.
+  You can rename the file to `eastguard.exe` and put it in a trusted directory on PATH.
+- **.NET tool package.** Put `EastGuard.Cli.<version>.nupkg` alone in `./packages`. With the .NET
+  10 SDK, run `dotnet tool install --global EastGuard.Cli --source ./packages`. For an isolated
+  installation, replace `--global` with `--tool-path ./tools` and invoke `./tools/eastguard`
+  (`./tools/eastguard.exe` on Windows). To update a tool that predates `eastguard update`,
+  substitute `tool update` for `tool install` and use the original installation location.
 
 ## Update the CLI
 

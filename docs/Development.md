@@ -5,8 +5,9 @@ The [architecture guide](Architecture.md#adding-a-check) describes how to add or
 
 ## Build and verify
 
-Use the .NET 10 SDK, PowerShell 7, and a full Git checkout with tags. Run these commands from the
-repository root. For source verification, clone the standard once alongside EastGuard.
+Use the .NET 10 SDK, PowerShell 7 and a full Git checkout with tags. The agent skill scripts also
+use Python 3. Run these commands from the repository root. For source verification, clone the standard
+once alongside EastGuard.
 CI checks out the same revision in `artifacts/standard`.
 
 ```powershell
@@ -29,6 +30,8 @@ dotnet test EastGuard.slnx -c Release --no-build
 dotnet run --project src/EastGuard.Cli -c Release --no-build -- analyze EastGuard.slnx --no-save
 ./scripts/Pack-Cli.ps1 -Version $version
 ./tests/Verify-Tool.ps1 -Version $version
+python -I scripts/pack_skill.py $version
+python -I tests/verify_skill.py $version
 dotnet pack src/EastGuard.Analysis -c Release --no-build -o artifacts/packages -p:Version=$version
 ./tests/Verify-Analyzer.ps1 -Version $version
 ```
@@ -45,6 +48,24 @@ To try the package you built, install it with
 `dotnet tool install EastGuard.Cli --tool-path ./artifacts/tools --source ./artifacts/packages`.
 Use `dotnet tool update` for an existing installation. To use a package from GitHub Actions,
 extract the workflow artifact into an empty directory and point `--source` to that directory.
+
+## Agent skill
+
+Install the [skill](../README.md#install-the-agent-skill) directly from source or distribute
+`artifacts/packages/EastGuard.Skill.<version>.zip`. The archive contains one `eastguard` folder.
+Packing includes the local CLI package and writes its version and digest only inside the ZIP.
+The smoke test checks rejection of a damaged package, offline installation, reuse and a saved finding
+in a temporary user profile. The Python scripts use only the standard library.
+
+When updating the standard pin, update the source links in [Sync-Skill.ps1](../scripts/Sync-Skill.ps1)
+and [SKILL.md](../skills/eastguard/SKILL.md). After reviewing upstream changes, run
+`./scripts/Sync-Skill.ps1 -StandardRoot ../ReadableCodeStandard` to refresh both English references
+and the EastGuard license. Source verification checks these copies, allowing for line endings
+and the standalone links.
+
+To update the direct install, copy the stable CLI package version and its GitHub release SHA-256
+digest into [cli.json](../skills/eastguard/assets/cli.json). Test the helper in a fresh user profile.
+Keep the pin on an available release so a source install works before the next release ships.
 
 ## Browser checks
 
@@ -97,7 +118,7 @@ Pull requests verify the proposed version. Successful pushes and manual runs on 
 keep the tested packages and Windows executable as Actions artifacts for 14 days, subject to
 repository policy.
 When the version increases and the commit is still at the tip of `main`, the release job tags
-that commit and attaches both tested `.nupkg` files and `EastGuard.Cli.<version>.win-x64.exe` to a
+that commit and attaches both tested `.nupkg` files, the agent skill ZIP and `EastGuard.Cli.<version>.win-x64.exe` to a
 GitHub Release with generated notes. Reserve stable tags for this workflow. A rerun after publication
 sees the tag and skips the release.
 GitHub Releases and Actions artifacts are the package delivery channels.

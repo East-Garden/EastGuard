@@ -17,6 +17,7 @@ $english = foreach ($part in $parts) {
 $swedish = Get-Content -LiteralPath $standard
 
 & "$PSScriptRoot/Verify-Standard.ps1" -Standard $standard
+& "$PSScriptRoot/../scripts/Sync-Skill.ps1" -StandardRoot $StandardRoot -Check
 
 function Get-SourceHeadings([string[]]$Lines) {
     foreach ($line in $Lines) {

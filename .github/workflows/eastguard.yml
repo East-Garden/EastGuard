@@ -86,6 +86,11 @@ jobs:
         shell: pwsh
         run: ./tests/Verify-Tool.ps1 -Version $env:PACKAGE_VERSION
 
+      - name: Package and verify offline agent skill
+        run: |
+          python3 -I scripts/pack_skill.py "$PACKAGE_VERSION"
+          python3 -I tests/verify_skill.py "$PACKAGE_VERSION"
+
       - name: Pack and verify analyzer
         shell: pwsh
         run: |
@@ -104,6 +109,7 @@ jobs:
           path: |
             artifacts/packages/EastGuard.Cli.${{ steps.version.outputs.version }}.nupkg
             artifacts/packages/EastGuard.Analyzers.${{ steps.version.outputs.version }}.nupkg
+            artifacts/packages/EastGuard.Skill.${{ steps.version.outputs.version }}.zip
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -195,14 +201,16 @@ jobs:
           [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           package="EastGuard.Cli.$VERSION.nupkg"
           analyzer="EastGuard.Analyzers.$VERSION.nupkg"
+          skill="EastGuard.Skill.$VERSION.zip"
           executable="EastGuard.Cli.$VERSION.win-x64.exe"
           test -s "$package"
           test -s "$analyzer"
+          test -s "$skill"
           test -s "$executable"
           head=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then
             echo "Skipping superseded commit $GITHUB_SHA."
             exit 0
           fi
-          gh release create "v$VERSION" "$package" "$analyzer" "$executable" --target "$GITHUB_SHA" \
+          gh release create "v$VERSION" "$package" "$analyzer" "$executable" "$skill" --target "$GITHUB_SHA" \
             --title "EastGuard $VERSION" --generate-notes

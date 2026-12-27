@@ -47,7 +47,7 @@ release tag, exact asset name and GitHub's SHA-256 digest.
 The [global installer](../scripts/Install.cs) is a standalone .NET 10 file-based app. The
 [public command](../README.md#install-the-cli-globally) pins its source while selecting the
 latest stable GitHub release at runtime. To test a change, pipe the source into `dotnet run -`
-in a disposable user profile and verify `dotnet tool list --global` and `eastguard --version`.
+from an empty directory in a disposable user profile. Verify `dotnet tool list --global` and `eastguard --version`.
 Check that a damaged package fails digest verification before installation. Update the installer
 revision in the EastGuard README, standard README and website together when changing that file.
 

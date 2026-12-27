@@ -46,9 +46,11 @@ for requirements. Use the same rule IDs with `eastguard explain` and the
 
 ### Install the CLI globally
 
-With the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and curl, run this
-command in a trusted directory from PowerShell 7, Bash or Zsh. In Windows PowerShell 5.1,
-use `curl.exe` in place of `curl`.
+Use the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and curl in PowerShell 7,
+Bash or Zsh. In Windows PowerShell 5.1, replace `curl` with `curl.exe`.
+
+**Run this in a trusted folder without a project file**, such as your home folder.
+If the folder contains a `.csproj`, `dotnet run -` can start that project instead of the installer.
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/East-Garden/EastGuard/1d098609c68c50776b2b1789277e5322fdfd5cc4/scripts/Install.cs | dotnet run -

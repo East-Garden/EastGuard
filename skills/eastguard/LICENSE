@@ -1,0 +1,65 @@
+EastGuard Community License 1.0
+
+Scope
+
+This license covers the EastGuard source code, binaries, assets and
+documentation distributed under it, including modified versions ("EastGuard").
+Each copyright holder grants you the non-exclusive permissions below for
+their own material. Third-party components and the EastGarden Readable Code
+Standard retain their own licenses.
+
+Free use
+
+Subject to the conditions below, anyone may use, copy, build, modify, run,
+host and distribute EastGuard worldwide without paying a license fee.
+
+You may use EastGuard for personal projects, education, internal business
+work and paid client work. For example, a company may run it in its build
+pipeline and a consultant may use it to review a client's code and deliver a
+report. You may sell software that you develop or check with EastGuard.
+Using EastGuard does not change the license of the code you check.
+
+Sharing EastGuard
+
+When you distribute EastGuard, in source or binary form, include this license
+and retain existing copyright notices. Credit the original project as
+"EastGuard by East Garden and contributors" and include the project URL
+https://github.com/East-Garden/EastGuard in the distribution or its
+accompanying documentation. If you offer a hosted version to others,
+provide the same credit, URL and license in the service or its documentation.
+
+You may share modified versions free of charge without publishing their source
+code or submitting changes to the project. Contributions are welcome.
+
+When a separate agreement is required
+
+The following uses require a separate written agreement with the relevant
+rights holders before you begin, whether you act directly or through others.
+
+- Sell, rent or license copies of EastGuard for a fee.
+- Include EastGuard in a product or package supplied for payment, even if
+  you do not charge separately for EastGuard.
+- Offer customers paid access to EastGuard's functionality, including
+  through a hosted service, an API or a subscription feature.
+
+These conditions apply equally to modified versions. Charging for your work
+as a developer or reviewer is allowed when EastGuard remains a tool you use
+and the customer receives only your work product. Any license fee is set by
+the separate agreement.
+
+To request an agreement, contact East Garden at info@eastgarden.se. The agreement
+identifies the legal parties and the rights covered. Contributors retain
+their copyright. A contribution under this license grants no additional
+commercial licensing rights. Obtain separate permission from each affected
+rights holder for any additional rights you need.
+
+Other rights and liability
+
+This license grants no trademark rights or right to imply endorsement.
+It does not limit rights you have under applicable law without a license.
+
+To the extent permitted by law, EastGuard is provided "as is", without any
+express or implied warranty, including merchantability, fitness for a
+particular purpose or non-infringement. To the extent permitted by law,
+the copyright holders and contributors are not liable for claims or damages
+arising from the use or distribution of EastGuard.

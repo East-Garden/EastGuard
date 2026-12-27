@@ -1,0 +1,4 @@
+interface:
+  display_name: "EastGuard"
+  short_description: "Apply the EastGarden standard and review C# with EastGuard"
+  default_prompt: "Use $eastguard to review the current changes against the EastGarden Readable Code Standard."

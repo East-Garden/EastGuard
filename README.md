@@ -5,7 +5,8 @@
 EastGuard is a local C# code review tool for [EastGarden Readable Code Standard 1.0](https://github.com/East-Garden/ReadableCodeStandard).
 Run it on a file, project, or solution to see which rules were checked, where findings occurred, and
 which decisions need a reviewer. Developers and coding agents can start with a short summary and
-retrieve individual findings as needed.
+retrieve individual findings as needed. [Install the agent skill](#install-the-agent-skill)
+to use the standard and CLI across projects.
 Its optional Roslyn analyzer runs the same 159 active diagnostics as the CLI when the host supplies
 the corresponding inputs.
 
@@ -111,6 +112,32 @@ To enable the checks for a project, put this JSON in a file named `.egconfig` in
 You can also set `EASTGUARD_EXPERIMENTAL_NAMING=true` before starting the CLI or build.
 Use `--no-experimental-naming` to turn them off for one CLI run.
 See [configuration order and limitations](docs/Usage.md#experimental-method-naming).
+
+## Install the agent skill
+
+The [EastGuard skill](skills/eastguard/SKILL.md) works across C# and .NET repositories.
+It includes all 271 rule IDs, the English specification and the review checklist.
+An agent can use these offline without installing any tools or changing the project.
+
+For Codex, send this prompt once per agent environment.
+
+```text
+Use $skill-installer to install skills/eastguard from East-Garden/EastGuard.
+```
+
+In the next turn, try `Use $eastguard to review the current diff and explain any MET-04 findings.`
+For other agents that support SKILL.md, copy the complete `skills/eastguard` folder into the
+agent's user skills directory.
+
+For offline scans, download `EastGuard.Skill.<version>.zip` from a
+[release with a skill package](https://github.com/East-Garden/EastGuard/releases) and extract
+the included `eastguard` folder into the skills directory instead. For Codex this defaults to
+`~/.codex/skills`. Check that `eastguard/SKILL.md` sits directly under that directory.
+
+The skill can use an existing EastGuard CLI. With Python 3 and the .NET 10 SDK, its
+`scripts/install_cli.py` helper can also install a private copy under `~/.eastguard/tools`.
+The ZIP includes the matching CLI package. The GitHub folder install downloads a pinned release
+on first setup. Both paths verify the package's SHA-256 digest before installation.
 
 ## Update the CLI
 

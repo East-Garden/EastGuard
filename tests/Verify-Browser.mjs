@@ -32,5 +32,6 @@ assert.equal(analyze("class Sample { }", "Sample.g.cs").score, null);
 assert.equal(analyze(" ".repeat(100_001)).score, null);
 const invalid = analyze("class {");
 assert.equal(invalid.score, null);
+assert.match(invalid.issue, /EastGuard readability score/);
 assert.equal(invalid.findings[0].kind, "error");
 console.log("EastGuard browser checks passed.");

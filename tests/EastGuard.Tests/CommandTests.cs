@@ -321,16 +321,17 @@ public sealed class CommandTests : IDisposable
 
         Assert.Empty(_folder.GetFiles("*.eastguard.json"));
         Assert.Empty(json.GetProperty("findings").EnumerateArray());
-        var alignment = json.GetProperty("alignment");
-        var file = Assert.Single(alignment.GetProperty("files").EnumerateArray());
+        var readability = json.GetProperty("alignment");
+        var file = Assert.Single(readability.GetProperty("files").EnumerateArray());
         Assert.Equal(Source, file.GetProperty("path").GetString());
-        Assert.Equal(1, alignment.GetProperty("failed").GetInt32());
-        Assert.Equal(alignment.GetProperty("score").GetDecimal(), file.GetProperty("score").GetDecimal());
+        Assert.Equal(1, readability.GetProperty("failed").GetInt32());
+        Assert.Equal(readability.GetProperty("score").GetDecimal(), file.GetProperty("score").GetDecimal());
         var html = File.ReadAllText(path);
+        Assert.Contains("EastGuard readability score", html);
         Assert.DoesNotContain("PRIVATE_STRING", html);
         Assert.DoesNotContain("cacheKey", html);
         var report = ReadReport(path);
-        Assert.Equal(alignment.GetRawText(), report.GetProperty("alignment").GetRawText());
+        Assert.Equal(readability.GetRawText(), report.GetProperty("alignment").GetRawText());
         Assert.True(report.GetProperty("findings").GetArrayLength() >= 25);
     }
 
@@ -368,9 +369,9 @@ public sealed class CommandTests : IDisposable
 
         var report = ReadReport(path);
         Assert.Equal(complete, report.GetProperty("complete").GetBoolean());
-        var alignment = report.GetProperty("alignment");
-        Assert.Equal(JsonValueKind.Null, alignment.GetProperty("score").ValueKind);
-        var file = Assert.Single(alignment.GetProperty("files").EnumerateArray());
+        var readability = report.GetProperty("alignment");
+        Assert.Equal(JsonValueKind.Null, readability.GetProperty("score").ValueKind);
+        var file = Assert.Single(readability.GetProperty("files").EnumerateArray());
         Assert.Equal(JsonValueKind.Null, file.GetProperty("score").ValueKind);
     }
 
@@ -399,7 +400,7 @@ public sealed class CommandTests : IDisposable
         var exit = await Command.ExecuteAsync(args, output, null, CancellationToken.None);
 
         Assert.Equal(0, exit);
-        Assert.Contains("EG alignment 100%", output.ToString());
+        Assert.Contains("EastGuard readability score 100%", output.ToString());
         Assert.Contains("100%  " + Path.GetRelativePath(Environment.CurrentDirectory, Source), output.ToString());
     }
 

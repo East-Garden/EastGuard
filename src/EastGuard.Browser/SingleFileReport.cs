@@ -41,7 +41,7 @@ internal sealed record SingleFileReport(
 
         if (errors.Length > 0)
         {
-            return Incomplete("Fix the C# syntax before checking alignment. Showing up to 10 errors.", errors);
+            return Incomplete("Fix the C# syntax to see your EastGuard readability score. Showing up to 10 errors.", errors);
         }
 
         if (root.Members.Count == 0)

@@ -3,9 +3,9 @@ using EastGuard.Cli.Runs;
 
 namespace EastGuard.Cli;
 
-internal sealed record Alignment(decimal? Score, int Checks, int Failed, FileAlignment[] Files)
+internal sealed record Readability(decimal? Score, int Checks, int Failed, FileReadability[] Files)
 {
-    public static Alignment Calculate(AnalysisRun run)
+    public static Readability Calculate(AnalysisRun run)
     {
         var canScore = run.Complete && run.Engine == AnalysisRun.GetEngine();
         var eligible = RuleCatalog.Current.Active
@@ -13,7 +13,7 @@ internal sealed record Alignment(decimal? Score, int Checks, int Failed, FileAli
             .SelectMany(group => group.Ids)
             .ToHashSet(StringComparer.Ordinal);
         var findings = run.Findings.ToLookup(finding => finding.File, StringComparer.Ordinal);
-        var files = new List<FileAlignment>();
+        var files = new List<FileReadability>();
 
         // A linked or multi-targeted file gets one opportunity per rule across all its variants.
         var paths = run.Files
@@ -33,7 +33,7 @@ internal sealed record Alignment(decimal? Score, int Checks, int Failed, FileAli
                 .Intersect(rules)
                 .Count();
             var score = Percentage(rules.Count, failed, canScore);
-            files.Add(new FileAlignment(group.Key, score, rules.Count, failed, violations.Length, reviews));
+            files.Add(new FileReadability(group.Key, score, rules.Count, failed, violations.Length, reviews));
         }
 
         // ARK-02 is checked once per presentation variant, even if it reports several routes.
@@ -47,9 +47,9 @@ internal sealed record Alignment(decimal? Score, int Checks, int Failed, FileAli
             .ThenBy(file => file.Path, StringComparer.Ordinal)
             .ToArray();
 
-        var alignmentScore = Percentage(checks, failures, canScore);
+        var overallScore = Percentage(checks, failures, canScore);
 
-        return new Alignment(alignmentScore, checks, failures, ordered);
+        return new Readability(overallScore, checks, failures, ordered);
     }
 
     private static decimal? Percentage(int checks, int failed, bool canScore)
@@ -66,4 +66,4 @@ internal sealed record Alignment(decimal? Score, int Checks, int Failed, FileAli
     }
 }
 
-internal sealed record FileAlignment(string Path, decimal? Score, int Checks, int Failed, int Violations, int Reviews);
+internal sealed record FileReadability(string Path, decimal? Score, int Checks, int Failed, int Violations, int Reviews);

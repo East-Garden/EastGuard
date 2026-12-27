@@ -222,7 +222,7 @@ document traversal. [NestedCallCheck](../src/EastGuard.Analysis/Rules/NestedCall
 direct results before asking Roslyn for symbols. It inspects operations only for potential exemptions.
 The two hosts share this decision, the diagnostic span and the catalog. No bound result enters
 the syntax cache. The group is P. The per-check `reviewOnly` flag keeps EG0120 informational,
-while EG0341 contributes to alignment. `syntaxReview` enables review on standalone files without
+while EG0341 affects the EastGuard readability score. `syntaxReview` enables review on standalone files without
 giving scoring credit for a semantic check.
 
 [ProjectAssemblies](../src/EastGuard.Analysis/Rules/ProjectAssemblies.cs) collects the current assembly

@@ -214,7 +214,7 @@ need review. The same applies to unrecognized library versions and overloads.
 Use `eastguard explain MET-04` for the group and `eastguard show --rule EG0341` for violations.
 Standalone checks cannot verify exceptions. Rerun against the restored solution before acting.
 
-## EG alignment and interactive reports
+## EastGuard readability score and interactive reports
 
 ```sh
 eastguard analyze ./App.slnx --file-scores --report ./artifacts/scan.html
@@ -223,7 +223,7 @@ eastguard show --run latest --report ./artifacts/saved.html
 eastguard analyze ./Example.cs --no-save --json --report ./artifacts/example.html
 ```
 
-The **EG alignment** percentage measures how many scored checks ran without a violation.
+The **EastGuard readability score** is the percentage of scored checks without violations.
 A check is one standard rule capable of reporting violations on one analyzed file path. For example,
 if 10 such rules ran and two produced violations, that file scores 80%. Repeated violations of
 either rule still count as two failed checks in total. A linked or multi-targeted file gets one
@@ -241,10 +241,10 @@ to two decimal places. Only a run with zero failed checks can reach 100%.
   check the coverage before drawing conclusions about adherence to the full standard.
 
 Use `--file-scores` with `analyze` or `show` for text output ordered by lowest score first.
-`show --file` also displays scores for matching paths. JSON includes `alignment.score`,
-`alignment.checks`, `alignment.failed` and `alignment.files`. Each file includes its path, score,
-check and failure counts, and raw violation and review totals. Filters and paging leave the
-application score and JSON alignment data unchanged.
+`show --file` also displays scores for matching paths. For compatibility, JSON keeps the readability
+score in `alignment.score`, with `alignment.checks`, `alignment.failed` and `alignment.files`.
+Each file includes its path, score, check and failure counts, and raw violation and review totals.
+Filters and paging leave the application score and file scores unchanged.
 
 ### Explore the HTML report
 
